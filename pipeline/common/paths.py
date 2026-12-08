@@ -47,3 +47,32 @@ def load_yaml(name: str) -> dict:
 def force_flag() -> bool:
     import sys
     return "--force" in sys.argv
+
+# Tunisia bounding box (lon_min, lat_min, lon_max, lat_max) with a small margin, from COD-AB admin0.
+TUN_BBOX = (7.4, 30.1, 11.7, 37.6)
+
+
+def crop_remote(url: str, dest: Path, force: bool = False, bbox=TUN_BBOX) -> Path:
+    """Window-read a (global) remote GeoTIFF over HTTP range requests and save the Tunisia crop."""
+    import rasterio
+    from rasterio.windows import from_bounds
+
+    if dest.exists() and not force:
+        print(f"  cached: {dest.relative_to(ROOT)}")
+        return dest
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    print(f"  window-reading {url}")
+    with rasterio.Env(GDAL_HTTP_MAX_RETRY="5", GDAL_HTTP_RETRY_DELAY="3"):
+        with rasterio.open(f"/vsicurl/{url}") as src:
+            win = from_bounds(*bbox, transform=src.transform).round_offsets().round_lengths()
+            data = src.read(1, window=win)
+            prof = src.profile | {"height": data.shape[0], "width": data.shape[1],
+                                  "transform": src.window_transform(win), "tiled": True,
+                                  "blockxsize": 256, "blockysize": 256, "compress": "deflate"}
+            scales, offsets = src.scales, src.offsets
+    tmp = dest.with_suffix(".part.tif")
+    with rasterio.open(tmp, "w", **prof) as dst:
+        dst.write(data, 1)
+        dst.scales, dst.offsets = scales, offsets
+    tmp.rename(dest)
+    return dest

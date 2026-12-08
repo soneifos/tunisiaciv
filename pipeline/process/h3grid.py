@@ -50,6 +50,10 @@ def main() -> None:
     ov[["unit_id", "deleg_id", "gov_id", "a", "geometry"]].to_crs("EPSG:4326").to_parquet(
         units_path("h3_x_admin2"))
     hexes.to_parquet(units_path("h3"))
+    # land part of each hex (hex ∩ Tunisia), used for raster zonal stats so sea pixels never count
+    land_geom = ov[["unit_id", "geometry"]].dissolve("unit_id").to_crs("EPSG:4326").reset_index()
+    hexes[["unit_id"]].merge(land_geom, on="unit_id").pipe(gpd.GeoDataFrame, crs="EPSG:4326").to_parquet(
+        units_path("h3_land"))
     print(f"  h3 res {H3_RES}: {len(hexes)} hexes, delegations covered: {hexes.deleg_id.nunique()}/"
           f"{len(deleg)}, land {hexes.land_km2.sum():,.0f} km2 (delegations {deleg.area_km2.sum():,.0f})")
     missing = set(deleg.unit_id) - set(ov.deleg_id)

@@ -14,3 +14,14 @@ def zonal(raster, ops: list[str], level: str, units=None) -> pd.DataFrame:
     df = exact_extract(raster, u[["unit_id", "geometry"]], ops, include_cols=["unit_id"],
                        output="pandas", strategy="feature-sequential")
     return pd.DataFrame(df)
+
+
+# zonal stats are computed on land geometry: delegations/governorates as-is, hexes clipped to Tunisia
+ZONAL_UNITS = {"admin1": "admin1", "admin2": "admin2", "h3": "h3_land"}
+
+
+def zonal_levels(raster, ops: list[str], levels=("admin1", "admin2", "h3")) -> dict[str, pd.DataFrame]:
+    out = {}
+    for level in levels:
+        out[level] = zonal(raster, ops, level, units=load_units(ZONAL_UNITS[level]))
+    return out
