@@ -86,8 +86,9 @@ global_raster:
     access: download
     notes: >-
       Free account required: downloads redirect to an OpenID login (eogauth.mines.edu), checked 2026-12-08.
-      Replaced by harmonized_ntl for Phase 1. Could be added later with an EOG account (GitHub secret).
-    status: blocked
+      Replaced by harmonized_ntl for Phase 1. Account created 2026-12-08: will replace harmonized_ntl once
+      EOG_USER / EOG_PASS are in .env (fetcher authenticates with an OpenID token).
+    status: todo (account ok, credentials pending)
   harmonized_ntl:
     name: Harmonized DMSP/VIIRS night-time lights 1992-2024 (Li, Zhou, Zhao & Zhao), 30 arc-sec
     url: https://doi.org/10.6084/m9.figshare.9828827.v10
@@ -194,22 +195,27 @@ live:
     name: NASA FIRMS active fires
     url: https://firms.modaps.eosdis.nasa.gov
     access: api
-    notes: free MAP_KEY -> store as GitHub secret FIRMS_MAP_KEY
+    notes: >-
+      free MAP_KEY -> local .env + GitHub secret FIRMS_MAP_KEY. Key validated 2026-12-08
+      (mapkey_status: 5000 transactions / 10 min).
     refresh: daily (GitHub Action)
-    status: todo
+    status: todo (key ok)
   copernicus_marine:
     name: Copernicus Marine (sea temperature, waves)
     url: https://marine.copernicus.eu
     access: api
-    notes: free account -> secrets CMEMS_USER / CMEMS_PASS
+    notes: free account -> secrets CMEMS_USER / CMEMS_PASS. Account created 2026-12-08; credentials pending in .env.
     refresh: daily (GitHub Action)
-    status: todo
+    status: todo (account ok)
   openaq:
     name: OpenAQ air quality
     url: https://openaq.org
     access: api
-    notes: free API key -> secret OPENAQ_KEY
-    status: todo
+    notes: >-
+      free API key -> local .env + GitHub secret OPENAQ_KEY. Key validated 2026-12-08, but the v3 API
+      lists only 1 location in Tunisia (iso=TN): an air-quality lens would cover almost nothing — show as
+      point markers only, never interpolated.
+    status: todo (key ok, very sparse)
   gdelt:
     name: GDELT news events by location
     url: https://www.gdeltproject.org
