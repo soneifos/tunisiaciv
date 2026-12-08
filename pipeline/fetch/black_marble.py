@@ -30,6 +30,13 @@ def find_year(h: dict) -> tuple[int, dict[str, str]]:
 
 
 def main() -> None:
+    try:
+        fetch()
+    except RuntimeError as e:  # optional source: harmonized_ntl stays in use until this works
+        print(f"  SKIPPED black_marble: {e}")
+
+
+def fetch() -> None:
     d = raw_dir(SOURCE_ID)
     h = {"Authorization": f"Bearer {secret('EARTHDATA_TOKEN')}", "User-Agent": "tunisiaciv-pipeline"}
     year, files = find_year(h)
