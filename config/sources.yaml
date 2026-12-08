@@ -178,14 +178,35 @@ global_vector:
     name: OpenStreetMap Tunisia extract (Geofabrik) + Overpass API
     url: https://download.geofabrik.de/africa/tunisia.html
     access: download
-    license: ODbL (attribution required)
-    status: todo
+    license: ODbL 1.0 (attribution "© OpenStreetMap contributors" required; derived databases share-alike)
+    accessed: 2026-12-08
+    notes: >-
+      Geofabrik extract tunisia-261207.osm.pbf (snapshot 2026-12-07). POIs by category (amenity/shop/tourism/
+      railway/aeroway...), landuse=industrial area, place=city/town. OSM is incomplete in Tunisia: e.g. 799
+      pharmacies and 2,869 schools are mapped, below official counts; counts are a lower bound and labelled so.
+    status: processed
+  osm_access:
+    name: Distance to nearest service (derived from OSM POIs + WorldPop)
+    url: https://download.geofabrik.de/africa/tunisia.html
+    access: derived
+    license: ODbL 1.0 (derived from OSM) + CC BY 4.0 (WorldPop)
+    accessed: 2026-12-08
+    notes: >-
+      Population-weighted mean straight-line distance (km) from ~1 km WorldPop 2024 cells to the nearest OSM
+      hospital / pharmacy / school. Straight line, not road travel time; inherits OSM incompleteness.
+    status: processed
   wikidata:
     name: Wikidata SPARQL (heritage, museums, notable people)
     url: https://query.wikidata.org
     access: api
-    license: CC0
-    status: todo
+    license: CC0 1.0
+    accessed: 2026-12-08
+    notes: >-
+      SPARQL (query.wikidata.org): heritage sites (archaeological sites, ancient cities, ksour, forts, Roman
+      monuments, items with a heritage designation P1435), religious buildings (mosque, zawiya, church, synagogue,
+      mausoleum, madrasa), UNESCO World Heritage components (P757), deceased people born in Tunisia (P19, P570).
+      Counts reflect Wikidata coverage, not an official inventory.
+    status: processed
   unesco:
     name: UNESCO World Heritage list
     url: https://whc.unesco.org
