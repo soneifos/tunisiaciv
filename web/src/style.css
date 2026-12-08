@@ -107,3 +107,19 @@ code { font-size: 11px; background: rgba(107,84,52,.12); padding: 0 3px; border-
   #card { display: none; }
   .lens .lb { display: none; }
 }
+
+/* Phase 2: sparse hexes, caveats, markers, City View */
+.nodata i.hatch { background: repeating-linear-gradient(135deg, #d9d2c3 0 3px, rgba(59,42,23,.45) 3px 4.5px); }
+.caveat { font-size: 11.5px; line-height: 1.35; margin: 8px 0 0; padding: 5px 7px; background: rgba(227,179,65,.18); border-left: 3px solid #a37c12; border-radius: 3px; }
+fieldset.markers { margin: 10px 0 0; padding: 6px 8px; border: 1px solid rgba(107,84,52,.45); border-radius: 4px; font-size: 12.5px; }
+fieldset.markers legend { font-variant: small-caps; padding: 0 4px; }
+fieldset.markers label { display: block; cursor: pointer; margin: 2px 0; }
+.kind { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-soft); margin-bottom: 2px; }
+ul.people { list-style: none; margin: 4px 0; padding: 0; }
+ul.people li { padding: 2px 0; border-bottom: 1px dotted rgba(107,84,52,.35); display: flex; justify-content: space-between; gap: 8px; }
+.yrs { color: var(--ink-soft); font-size: 11.5px; white-space: nowrap; }
+#card h4 { margin: 10px 0 2px; font-size: 13px; font-variant: small-caps; }
+#card a, #tooltip a { color: #6e2450; }
+#card { max-height: calc(100% - var(--below-bar, 84px) - 40px); overflow: auto; }
+.meter { display: inline-block; width: 70px; height: 8px; margin-right: 6px; vertical-align: middle; background: rgba(107,84,52,.2); border-radius: 4px; overflow: hidden; }
+.meter i { display: block; height: 100%; background: #a37c12; }

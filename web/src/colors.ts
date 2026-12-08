@@ -12,6 +12,10 @@ export const RAMPS: Record<string, string[]> = {
   water: ['#eef3f6', '#b3d2e6', '#6aa3cf', '#3270a8', '#183f70'],
   population: ['#f6ecf3', '#d9b4cf', '#ad7cab', '#784b81', '#452752'],
   terrain: ['#f4ead2', '#d8c08e', '#b08f5a', '#7d6142', '#4a3828'],
+  science: ['#eef0f8', '#bcc3e6', '#8590cf', '#5559a8', '#2e2d6e'],
+  culture: ['#f9eef2', '#ecbfd2', '#d987ad', '#b0507f', '#6e2450'],
+  faith: ['#eef6f4', '#b9dcd4', '#7cbcae', '#418d7f', '#1c574c'],
+  amenities: ['#fdeeee', '#f4bdb7', '#e58377', '#c04f44', '#7e2620'],
 };
 // metric -> ramp for raw-metric views
 export const METRIC_RAMP: Record<string, string> = {
@@ -26,9 +30,23 @@ export const METRIC_RAMP: Record<string, string> = {
   builtup_share: 'production',
   bare_share: 'gold',
   nightlights_radiance: 'gold',
+  industrial_area: 'production',
+  schools_per_1000: 'science',
+  heritage_sites: 'culture',
+  museums_theatres: 'culture',
+  hotels: 'culture',
+  places_of_worship_density: 'faith',
+  historic_religious_sites: 'faith',
+  dist_hospital: 'amenities',
+  dist_pharmacy: 'amenities',
 };
+// metrics where a lower value is better: their ramp is reversed so dark = better everywhere
+export const REVERSED = new Set(['dist_hospital', 'dist_pharmacy']);
 export function rampFor(lensOrView: string, metric: string | null): string[] {
-  if (metric && METRIC_RAMP[metric]) return RAMPS[METRIC_RAMP[metric]];
+  if (metric && METRIC_RAMP[metric]) {
+    const r = RAMPS[METRIC_RAMP[metric]];
+    return REVERSED.has(metric) ? [...r].reverse() : r;
+  }
   return RAMPS[lensOrView] ?? RAMPS.terrain;
 }
 

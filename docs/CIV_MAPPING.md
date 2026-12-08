@@ -1,7 +1,8 @@
 # Civ mapping — real data → game concepts
 
 Each yield is a 0–10 score per unit (hex or delegation), computed from normalized metrics
-(percentile rank inside Tunisia, documented weights). Raw values are always kept and shown on hover.
+(percentile rank inside Tunisia, or a 0-anchored scale capped at the 99th percentile; documented weights).
+Raw values are always kept and shown on hover.
 
 | Civ concept | Meaning in TunisiaCiv | Main sources |
 |---|---|---|
@@ -44,10 +45,41 @@ weather now, heritage sites nearby, internet speed, short advisor summary.
   delegations are not the majority parent of any hex — use the delegation view for them.
 
 ### Lens scores
-Score (0–10) = weighted mean of the **percentile ranks** of the lens metrics, computed separately per level
+Score (0–10) = weighted mean of per-metric **components**, computed separately per level
 (delegations among delegations, hexes among hexes). Only metrics that exist are used and the weights
 are renormalised; missing metrics are listed in the UI as "pas encore de données". A unit missing any
 used metric gets no score (never partially filled). Raw metric views colour by quantiles.
+
+Component scale (`scale` in `config/metrics.yaml`, decided in Phase 2):
+| scale | formula | used for |
+|---|---|---|
+| `percentile` (default) | rank among units of the level × 10 | continuous metrics: rainfall, per-1,000 rates, distances |
+| `linear` | 10 × value / p99, capped at 10 | shares with many zeros: cropland, built-up, industrial land |
+| `log` | 10 × log(1+value) / log(1+p99), capped at 10 | counts and very skewed values: night lights, heritage, hotels, museums |
+
+Why: with pure percentiles, a near-empty unit inherits a rank among ties or among tiny values — a rural hex at
+3 nW/cm²/sr scored 9.3/10 Gold and half of all hexes scored ≥ 5 on Production. The anchored scales keep the
+ranking (Spearman ≥ 0.97 vs. percentiles on Food/Production/Gold) but put "almost nothing" near 0:
+Gold h3 median 5.0 → 0.1, Production delegation median 5.0 → 0.2, Food h3 median 5.3 → 2.6.
+`higher_is_better: false` (distances) mirrors the component (10 − x).
+
+### Sparse hexes
+Per-resident measures (schools / places of worship per 1,000) and population-weighted distances are not
+computed for hexes with < 100 estimated residents or < 1 km² of land (1,887 of 4,117 hexes, mostly Saharan
+south). They are hatched on the map and labelled "peu habité" — null by design, not missing data.
+
+### Phase 2 sources (OSM, Wikidata)
+- **OSM** (Geofabrik snapshot 2026-12-07): POI counts are what is *mapped*, a lower bound (e.g. 799 pharmacies,
+  2,869 schools). The UI shows a caveat on every OSM-based metric. Distances are straight-line from ~1 km WorldPop
+  cells to the nearest mapped service, population-weighted; where OSM misses a service they are overestimated.
+- **Wikidata** (2026-12-08): heritage = archaeological sites, ancient cities, ksour, forts, Roman monuments and
+  items with a cultural designation (listed monument of Tunisia, World Heritage part/tentative); natural-only
+  designations (Ramsar, biosphere) are excluded. Religious buildings are counted once, as religious heritage.
+  **Wonders** = the 10 inscribed World Heritage properties (P757, components and extensions merged).
+  **Great People** = deceased humans whose birthplace (P19) is in Tunisia, at the birthplace coordinates,
+  ordered by number of Wikipedia articles; names and years only (no living persons, no descriptions).
+- **Science** currently has only `schools_per_1000`, which favours small rural delegations (one school for few
+  residents); it will be balanced by higher-education share and internet speed in Phases 3–4.
 
 Weight changes vs. the original table:
 - **Gold** uses `nightlights_radiance` (mean VIIRS radiance, NASA Black Marble 2025) instead of

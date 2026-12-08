@@ -5,9 +5,9 @@ import { cellToBoundary, cellToLatLng } from 'h3-js';
 import { feature, mesh } from 'topojson-client';
 import type { Topology, GeometryCollection } from 'topojson-specification';
 import type { Feature, FeatureCollection, Polygon, Point } from 'geojson';
-import { FOG, INK, NO_DATA, TERRAIN_STYLE, rampFor } from './colors';
+import { FOG, INK, NO_DATA, REVERSED, TERRAIN_STYLE, rampFor } from './colors';
 import {
-  getJSON, getLens, type Hexes, type Index, type LensData, type Level, type Provenance, type Values,
+  getJSON, getLens, type Hexes, type Index, type LensData, type Level, type Markers, type Provenance, type Values,
 } from './data';
 import './style.css';
 
@@ -26,7 +26,18 @@ let prov: Provenance;
 let deleg: Record<string, DelegProps> = {};
 let hexDeleg: Record<string, string> = {};
 let hexTerrain: Record<string, string | null> = {};
+let hexSparse: Record<string, boolean> = {};
+let sparseRule = { min_pop: 100, min_land_km2: 1 };
+let markers: Markers;
 let ids: Record<Level, string[]> = { h3: [], admin2: [] };
+// marker groups shown on the map (toggled in the legend)
+const MARKER_GROUPS = {
+  wonders: { label: '🏛️ Merveilles (UNESCO)', layers: ['wonders'], on: true },
+  sites: { label: '🏺 Patrimoine & sites religieux', layers: ['sites'], on: true },
+  people: { label: '⭐ Personnalités (lieu de naissance)', layers: ['births'], on: false },
+  places: { label: '🏙️ Villes', layers: ['places-city', 'places-town'], on: true },
+};
+const MARKER_LAYERS = Object.values(MARKER_GROUPS).flatMap((g) => g.layers);
 let current: { data: LensData; values: Values | null; classMode: boolean } | null = null;
 
 // ------------------------------------------------------------------ formatting
@@ -55,6 +66,7 @@ const map = new MLMap({
   attributionControl: { compact: true, customAttribution: 'Données : voir 📜 Sources' },
   dragRotate: false,
 });
+if (import.meta.env.DEV) (window as unknown as { __map: MLMap }).__map = map; // for screenshot scripts
 
 function glyphImage(emoji: string): ImageData {
   const c = document.createElement('canvas');
@@ -66,16 +78,119 @@ function glyphImage(emoji: string): ImageData {
   ctx.fillText(emoji, 24, 27);
   return ctx.getImageData(0, 0, 48, 48);
 }
+// round parchment badge with an emoji, for point markers
+function badgeImage(emoji: string, ring: string): ImageData {
+  const c = document.createElement('canvas');
+  c.width = c.height = 52;
+  const ctx = c.getContext('2d')!;
+  ctx.beginPath();
+  ctx.arc(26, 26, 22, 0, Math.PI * 2);
+  ctx.fillStyle = '#f6ecd0';
+  ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = ring;
+  ctx.stroke();
+  ctx.font = '26px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(emoji, 26, 28);
+  return ctx.getImageData(0, 0, 52, 52);
+}
+// city label "Tunis · تونس" drawn on a canvas (no glyph server needed; the browser shapes Arabic)
+function labelImage(fr: string, ar: string, big: boolean): ImageData {
+  const r = 2, pad = 4;
+  const f1 = `${big ? 'bold 14px' : '12px'} Palatino, "Book Antiqua", Georgia, serif`;
+  const f2 = `${big ? '14px' : '12px'} "Geeza Pro", "Noto Naskh Arabic", serif`;
+  const c = document.createElement('canvas');
+  const ctx = c.getContext('2d')!;
+  const sep = ar && ar !== fr ? '  ' : '';
+  ctx.font = f1;
+  const w1 = ctx.measureText(fr + sep).width;
+  ctx.font = f2;
+  const w2 = sep ? ctx.measureText(ar).width : 0;
+  const h = big ? 22 : 19;
+  c.width = Math.ceil((w1 + w2 + pad * 2) * r);
+  c.height = h * r;
+  ctx.scale(r, r);
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  const draw = (t: string, x: number, font: string) => {
+    ctx.font = font;
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(246, 236, 208, 0.92)';
+    ctx.strokeText(t, x, h / 2);
+    ctx.fillStyle = INK;
+    ctx.fillText(t, x, h / 2);
+  };
+  draw(fr, pad, f1);
+  if (sep) draw(ar, pad + w1, f2);
+  return ctx.getImageData(0, 0, c.width, c.height);
+}
+function hatchImage(): ImageData {
+  const c = document.createElement('canvas');
+  c.width = c.height = 16;
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = NO_DATA;
+  ctx.fillRect(0, 0, 16, 16);
+  ctx.strokeStyle = 'rgba(59, 42, 23, 0.45)';
+  ctx.lineWidth = 2;
+  for (const o of [-16, 0, 16]) { ctx.beginPath(); ctx.moveTo(o, 16); ctx.lineTo(o + 16, 0); ctx.stroke(); }
+  return ctx.getImageData(0, 0, 16, 16);
+}
+
+type PointFC = FeatureCollection<Point, Record<string, unknown>>;
+const pointFC = <T>(rows: T[], f: (r: T, i: number) => [number, number, Record<string, unknown>]): PointFC => ({
+  type: 'FeatureCollection',
+  features: rows.map((r, i) => {
+    const [lon, lat, properties] = f(r, i);
+    return { type: 'Feature', properties, geometry: { type: 'Point', coordinates: [lon, lat] } };
+  }),
+});
+function addMarkerLayers() {
+  map.addImage('m-wonder', badgeImage('🏛️', '#a37c12'), { pixelRatio: 2 });
+  map.addImage('m-heritage', badgeImage('🏺', '#7d6142'), { pixelRatio: 2 });
+  map.addImage('m-religious', badgeImage('🛐', '#418d7f'), { pixelRatio: 2 });
+  map.addImage('m-people', badgeImage('⭐', '#6e2450'), { pixelRatio: 2 });
+  markers.places.forEach(([fr, ar, kind], i) => map.addImage(`pl-${i}`, labelImage(fr, ar, kind === 'city'), { pixelRatio: 2 }));
+
+  map.addSource('wonders', { type: 'geojson', data: pointFC(markers.wonders, ([qid, , , lon, lat], i) => [lon, lat, { i, qid }]) });
+  map.addSource('sites', { type: 'geojson', data: pointFC(markers.sites, ([qid, k, , , lon, lat, sl], i) => [lon, lat, { i, qid, k, sl }]) });
+  map.addSource('births', { type: 'geojson', data: pointFC(markers.births, ([, lon, lat, , ppl], i) => [lon, lat, { i, n: ppl.length }]) });
+  map.addSource('places', { type: 'geojson', data: pointFC(markers.places, ([, , kind, lon, lat], i) => [lon, lat, { i, kind }]) });
+
+  map.addLayer({ id: 'sites', type: 'symbol', source: 'sites', minzoom: 7.5,
+    layout: { 'icon-image': ['match', ['get', 'k'], 'r', 'm-religious', 'm-heritage'],
+      'icon-size': ['interpolate', ['linear'], ['zoom'], 7.5, 0.5, 11, 0.8], 'symbol-sort-key': ['-', 0, ['get', 'sl']] } });
+  map.addLayer({ id: 'births', type: 'symbol', source: 'births', minzoom: 6,
+    layout: { 'icon-image': 'm-people', 'icon-allow-overlap': true, 'icon-ignore-placement': true,
+      'icon-size': ['interpolate', ['linear'], ['get', 'n'], 1, 0.45, 30, 0.75, 300, 1] } });
+  map.addLayer({ id: 'wonders', type: 'symbol', source: 'wonders',
+    layout: { 'icon-image': 'm-wonder', 'icon-allow-overlap': true, 'icon-ignore-placement': true,
+      'icon-size': ['interpolate', ['linear'], ['zoom'], 5, 0.6, 9, 1] } });
+  // labels last: placed first, so site badges give way to city names
+  map.addLayer({ id: 'places-town', type: 'symbol', source: 'places', minzoom: 8, filter: ['==', ['get', 'kind'], 'town'],
+    layout: { 'icon-image': ['concat', 'pl-', ['to-string', ['get', 'i']]], 'icon-anchor': 'top', 'icon-offset': [0, 6] } });
+  map.addLayer({ id: 'places-city', type: 'symbol', source: 'places', minzoom: 5.5, filter: ['==', ['get', 'kind'], 'city'],
+    layout: { 'icon-image': ['concat', 'pl-', ['to-string', ['get', 'i']]], 'icon-anchor': 'top', 'icon-offset': [0, 6] } });
+  applyMarkerVisibility();
+}
+function applyMarkerVisibility() {
+  for (const g of Object.values(MARKER_GROUPS))
+    for (const l of g.layers) map.setLayoutProperty(l, 'visibility', g.on ? 'visible' : 'none');
+}
 
 async function init() {
-  const [idx, hexes, topo, pv] = await Promise.all([
+  const [idx, hexes, topo, pv, mk] = await Promise.all([
     getJSON<Index>('index.json'),
     getJSON<Hexes>('geo/hexes.json'),
     getJSON<Topology<{ delegations: GeometryCollection<DelegProps> }>>('geo/delegations.topo.json'),
     getJSON<Provenance>('provenance.json'),
+    getJSON<Markers>('markers.json'),
   ]);
   index = idx;
   prov = pv;
+  markers = mk;
+  sparseRule = hexes.sparse_rule;
   const obj = topo.objects.delegations;
   const delegFC = feature(topo, obj) as unknown as FeatureCollection<Polygon, DelegProps>;
   delegFC.features.forEach((f) => (deleg[f.properties.id] = f.properties));
@@ -83,9 +198,10 @@ async function init() {
 
   const hexFC: FeatureCollection<Polygon> = { type: 'FeatureCollection', features: [] };
   const hexPts: FeatureCollection<Point> = { type: 'FeatureCollection', features: [] };
-  for (const [h, di, t] of hexes.cells) {
+  for (const [h, di, t, sp] of hexes.cells) {
     hexDeleg[h] = hexes.delegations[di];
     hexTerrain[h] = t;
+    hexSparse[h] = sp === 1;
     ids.h3.push(h);
     hexFC.features.push({ type: 'Feature', properties: { id: h, t: t ?? 'none' },
       geometry: { type: 'Polygon', coordinates: [cellToBoundary(h, true)] } } as Feature<Polygon>);
@@ -109,6 +225,10 @@ async function init() {
     paint: { 'line-color': '#f3e3b8', 'line-width': 10, 'line-blur': 8, 'line-opacity': 0.55 } });
   map.addLayer({ id: 'deleg-fill', type: 'fill', source: 'deleg', paint: { 'fill-color': NO_DATA, 'fill-opacity': 0.95 } });
   map.addLayer({ id: 'hex-fill', type: 'fill', source: 'hex', paint: { 'fill-color': NO_DATA, 'fill-opacity': 0.95 } });
+  // hatching over sparse hexes whose current value is null by design (feature-state 'sp')
+  map.addImage('hatch', hatchImage(), { pixelRatio: 2 });
+  map.addLayer({ id: 'hex-sparse', type: 'fill', source: 'hex',
+    paint: { 'fill-pattern': 'hatch', 'fill-opacity': ['case', ['boolean', ['feature-state', 'sp'], false], 1, 0] } });
   map.addLayer({ id: 'hex-line', type: 'line', source: 'hex',
     paint: { 'line-color': INK, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 5, 0.12, 9, 0.35], 'line-width': 0.6 } });
   map.addLayer({ id: 'deleg-line', type: 'line', source: 'deleg-lines',
@@ -123,6 +243,7 @@ async function init() {
       paint: { 'line-color': '#fff6d8', 'line-width': 3,
         'line-opacity': ['case', ['boolean', ['feature-state', 'hover'], false], 1, 0] } });
   }
+  addMarkerLayers();
 
   buildLensBar();
   bindLevel();
@@ -163,6 +284,7 @@ async function render() {
     map.setLayoutProperty(`${SRC[lv]}-hover`, 'visibility', vis);
   }
   map.setLayoutProperty('hex-line', 'visibility', state.level === 'h3' ? 'visible' : 'none');
+  map.setLayoutProperty('hex-sparse', 'visibility', state.level === 'h3' ? 'visible' : 'none');
   map.setLayoutProperty('glyphs', 'visibility', state.level === 'h3' && classMode ? 'visible' : 'none');
 
   let breaks: number[] = [];
@@ -171,13 +293,16 @@ async function render() {
     for (const [t, s] of Object.entries(TERRAIN_STYLE)) m.push(t, s.color);
     m.push(NO_DATA);
     map.setPaintProperty('hex-fill', 'fill-color', m as ExpressionSpecification);
+    for (const id of ids.h3) map.setFeatureState({ source: 'hex', id }, { sp: false });
   } else {
     const present = Object.values(values!).filter((v): v is number => v !== null);
     const norm = state.metric === 'score' ? (v: number) => v / 10 : percentileNormalizer(present);
     if (state.metric !== 'score') breaks = quantiles(present);
     for (const id of ids[state.level]) {
       const v = values![id];
-      map.setFeatureState({ source: src, id }, { v: v === null || v === undefined ? null : norm(v) });
+      const isNull = v === null || v === undefined;
+      map.setFeatureState({ source: src, id }, { v: isNull ? null : norm(v),
+        sp: state.level === 'h3' && isNull && hexSparse[id] });
     }
     const interp: unknown[] = ['interpolate', ['linear'], ['feature-state', 'v']];
     ramp.forEach((c, i) => interp.push(i / (ramp.length - 1), c));
@@ -257,26 +382,47 @@ function renderLegend(ramp: string[], breaks: number[]) {
       <div class="ticks">${ticks.map((t) => `<span>${t}</span>`).join('')}</div>
       ${state.metric !== 'score' ? `<div class="unit">${index.metrics[state.metric].pct ? '%' : index.metrics[state.metric].unit}</div>` : ''}
       <p class="note">${state.metric === 'score'
-        ? 'Score 0–10 = rang centile moyen pondéré parmi les unités tunisiennes (10 = le plus élevé).'
-        : 'Couleurs par quantiles (min, Q1, médiane, Q3, max) : les valeurs extrêmes n’écrasent pas la carte.'}</p>`;
+        ? 'Score 0–10 = moyenne pondérée des composantes (10 = le plus élevé). Chaque composante est soit un rang centile parmi les unités tunisiennes, soit la valeur rapportée au 99<sup>e</sup> centile (échelle linéaire, ou logarithmique pour les comptages) : 0 = rien.'
+        : `Couleurs par quantiles (min, Q1, médiane, Q3, max) : les valeurs extrêmes n’écrasent pas la carte.${
+          REVERSED.has(state.metric) ? ' Plus foncé = plus proche.' : ''}`}</p>`;
   }
+  const shown = state.metric === 'score' ? (index.lenses.find((x) => x.id === state.active)?.available ?? []) : [state.metric];
   let lensInfo = '';
   if (isLens(state.active)) {
     const l = index.lenses.find((x) => x.id === state.active)!;
     const wsum = l.available.reduce((a, m) => a + l.weights[m], 0);
-    lensInfo = `<p class="note">Indicateurs (poids effectif) : ${l.available.map((m) => `${label(m)} (${Math.round((l.weights[m] / wsum) * 100)} %)`).join(', ')}${
+    lensInfo = `<p class="note">Indicateurs (poids effectif, échelle) : ${l.available.map((m) =>
+      `${label(m)} (${Math.round((l.weights[m] / wsum) * 100)} %, ${SCALE_FR[index.metrics[m].scale]}${index.metrics[m].higher_is_better ? '' : ', inversé'})`).join(', ')}${
       l.missing.length ? `<br><b>Pas encore de données</b> (exclu du score) : ${l.missing.map(planned).join(', ')}` : ''}</p>`;
   }
-  const src = sourcesLine(state.metric === 'score' ? (index.lenses.find((x) => x.id === state.active)?.available ?? []) : [state.metric]);
+  const caveats = caveatsFor(shown);
+  const sparse = state.level === 'h3' && !current!.classMode && ids.h3.some((h) => hexSparse[h] && current!.values![h] == null);
   el.innerHTML = `<h2>${def.icon} ${def.label.fr} <span class="ar" dir="rtl">${def.label.ar}</span></h2>
-    ${select}${body}${lensInfo}
+    ${select}${body}${lensInfo}${caveats}
     <div class="nodata"><i style="background:${NO_DATA}"></i> aucune donnée</div>
-    <p class="src">${src}</p>
-    <p class="lvl">${state.level === 'h3' ? 'Hexagones H3 (~36 km²)' : '264 délégations (COD-AB 2022)'}</p>`;
+    ${sparse ? `<div class="nodata"><i class="hatch"></i> peu habité (&lt; ${sparseRule.min_pop} hab.) : mesure par habitant non calculée</div>` : ''}
+    <p class="src">${sourcesLine(shown)}</p>
+    <p class="lvl">${state.level === 'h3' ? 'Hexagones H3 (~36 km²)' : '264 délégations (COD-AB 2022)'}</p>
+    <fieldset class="markers"><legend>Marqueurs</legend>${Object.entries(MARKER_GROUPS).map(([k, g]) =>
+      `<label><input type="checkbox" data-group="${k}" ${g.on ? 'checked' : ''}> ${g.label}</label>`).join('')}</fieldset>`;
   $('#metric')?.addEventListener('change', (e) => {
     state.metric = (e.target as HTMLSelectElement).value;
     render();
   });
+  el.querySelectorAll<HTMLInputElement>('.markers input').forEach((cb) => cb.addEventListener('change', () => {
+    MARKER_GROUPS[cb.dataset.group as keyof typeof MARKER_GROUPS].on = cb.checked;
+    applyMarkerVisibility();
+  }));
+}
+const SCALE_FR = { percentile: 'centile', linear: 'linéaire', log: 'log' } as const;
+// data-quality caveats for the metrics on screen (sources that only count what is documented)
+function caveatsFor(metrics: string[]): string {
+  const sids = new Set(metrics.map((m) => index.metrics[m]?.levels[state.level]?.source_id));
+  const out: string[] = [];
+  if (sids.has('osm') || sids.has('osm_access'))
+    out.push('OpenStreetMap ne compte que ce qui est cartographié : les comptages sont des minimums et les distances peuvent être surestimées là où la carte est incomplète.');
+  if (sids.has('wikidata')) out.push('Wikidata : sites documentés dans Wikidata, pas un inventaire officiel.');
+  return out.map((t) => `<p class="caveat">⚠️ ${t}</p>`).join('');
 }
 function sourcesLine(metrics: string[]): string {
   const parts = new Set<string>();
@@ -306,52 +452,142 @@ function unitHTML(id: string): string {
     const t = hexTerrain[id];
     h += `<div class="hexinfo">Hexagone de la délégation · ${t ? `${TERRAIN_STYLE[t].glyph} ${index.terrain[t].fr}` : 'terrain : aucune donnée'}</div>`;
   }
+  const sparse = lvl === 'h3' && hexSparse[id];
+  const nullText = sparse ? 'peu habité' : 'aucune donnée';
   if (isLens(state.active)) {
     const s = data.score?.[id];
-    h += `<div class="score">${defOf(state.active).icon} ${defOf(state.active).label.fr} : <b>${s == null ? 'aucune donnée' : `${nf(1).format(s)} / 10`}</b></div>`;
+    h += `<div class="score">${defOf(state.active).icon} ${defOf(state.active).label.fr} : <b>${s == null ? nullText : `${nf(1).format(s)} / 10`}</b></div>`;
   }
   const rows = Object.entries(data.metrics).map(([m, vals]) => {
     const est = index.metrics[m]?.levels[lvl]?.estimated ? ' <span class="est">estimé</span>' : '';
     const on = m === state.metric ? ' class="on"' : '';
-    return `<tr${on}><td>${label(m)}</td><td>${fmt(m, vals[id])}${est}</td></tr>`;
+    return `<tr${on}><td>${label(m)}</td><td>${vals[id] == null ? nullText : fmt(m, vals[id])}${est}</td></tr>`;
   });
+  if (sparse && rows.length && Object.values(data.metrics).some((v) => v[id] == null))
+    h += `<div class="hexinfo">Moins de ${sparseRule.min_pop} habitants estimés (ou fragment côtier) : les mesures par habitant ne sont pas calculées.</div>`;
   if (rows.length) h += `<table>${rows.join('')}</table>`;
   h += `<div class="src">${sourcesLine(Object.keys(data.metrics))}</div>`;
   return h;
 }
+// markers are queried first so they win over the polygon underneath
+function hit(point: { x: number; y: number }): { marker?: MapGeoJSONFeature; unit?: MapGeoJSONFeature } {
+  const visible = MARKER_LAYERS.filter((l) => map.getLayoutProperty(l, 'visibility') !== 'none');
+  const marker = map.queryRenderedFeatures([[point.x - 4, point.y - 4], [point.x + 4, point.y + 4]], { layers: visible })[0];
+  if (marker) return { marker };
+  return { unit: map.queryRenderedFeatures([point.x, point.y], { layers: [FILL[state.level]] })[0] };
+}
 function bindHover() {
   const tip = $('#tooltip');
-  for (const lv of ['h3', 'admin2'] as Level[]) {
-    map.on('mousemove', FILL[lv], (e) => {
-      const f = e.features?.[0] as MapGeoJSONFeature | undefined;
-      if (!f || state.level !== lv) return;
-      const id = String(f.id);
-      if (hovered !== id) {
-        if (hovered) map.removeFeatureState({ source: SRC[lv], id: hovered }, 'hover');
-        hovered = id;
-        map.setFeatureState({ source: SRC[lv], id }, { hover: true });
-        tip.innerHTML = unitHTML(id);
-      }
-      tip.classList.remove('hidden');
-      const pad = 16, r = tip.getBoundingClientRect();
-      const x = e.originalEvent.clientX + pad + r.width > innerWidth ? e.originalEvent.clientX - r.width - pad : e.originalEvent.clientX + pad;
-      const y = Math.min(e.originalEvent.clientY + pad, innerHeight - r.height - 8);
-      tip.style.transform = `translate(${x}px, ${y}px)`;
-      map.getCanvas().style.cursor = 'pointer';
-    });
-    map.on('mouseleave', FILL[lv], () => {
+  let tipKey: string | null = null;
+  map.on('mousemove', (e) => {
+    const { marker, unit } = hit(e.point);
+    const key = marker ? `${marker.layer.id}:${marker.properties.i}` : unit ? `u:${unit.id}` : null;
+    if (!key) {
       clearHover();
+      tipKey = null;
       map.getCanvas().style.cursor = '';
-    });
-    map.on('click', FILL[lv], (e) => {
-      const f = e.features?.[0];
-      if (!f || state.level !== lv) return;
-      const card = $('#card');
-      card.innerHTML = `<button class="close" aria-label="Fermer">✕</button>${unitHTML(String(f.id))}`;
-      card.classList.remove('hidden');
-      card.querySelector('.close')!.addEventListener('click', closeCard);
-    });
+      return;
+    }
+    if (key !== tipKey) {
+      tipKey = key;
+      if (hovered) map.removeFeatureState({ source: SRC[state.level], id: hovered }, 'hover');
+      hovered = null;
+      if (unit) {
+        hovered = String(unit.id);
+        map.setFeatureState({ source: SRC[state.level], id: hovered }, { hover: true });
+      }
+      tip.innerHTML = marker ? markerHTML(marker.layer.id, Number(marker.properties.i), false) : unitHTML(String(unit!.id));
+    }
+    tip.classList.remove('hidden');
+    const pad = 16, r = tip.getBoundingClientRect();
+    const x = e.originalEvent.clientX + pad + r.width > innerWidth ? e.originalEvent.clientX - r.width - pad : e.originalEvent.clientX + pad;
+    const y = Math.min(e.originalEvent.clientY + pad, innerHeight - r.height - 8);
+    tip.style.transform = `translate(${x}px, ${y}px)`;
+    map.getCanvas().style.cursor = 'pointer';
+  });
+  map.on('mouseout', () => { clearHover(); tipKey = null; });
+  map.on('click', async (e) => {
+    const { marker, unit } = hit(e.point);
+    if (marker?.layer.id.startsWith('places-')) return openCard(await cityView(Number(marker.properties.i)));
+    if (marker) return openCard(markerHTML(marker.layer.id, Number(marker.properties.i), true));
+    if (unit) openCard(unitHTML(String(unit.id)));
+  });
+}
+function openCard(html: string) {
+  const card = $('#card');
+  card.innerHTML = `<button class="close" aria-label="Fermer">✕</button>${html}`;
+  card.classList.remove('hidden');
+  card.querySelector('.close')!.addEventListener('click', closeCard);
+}
+
+// ------------------------------------------------------------------ markers: tooltip / card content
+const esc = (s: string | null | undefined) => (s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const wd = (qid: string, text: string) => `<a href="https://www.wikidata.org/wiki/${qid}" target="_blank" rel="noopener">${text}</a>`;
+const yr = (y: number | null) => (y == null ? '?' : y < 0 ? `${-y} av. J.-C.` : String(y));
+const lifespan = (b: number | null, d: number | null) => `${yr(b)} – ${yr(d)}`;
+const where = (did: string) => (deleg[did] ? `${deleg[did].name_fr} · gouvernorat ${deleg[did].gov_fr}` : '');
+const names = (fr: string, ar: string | null) =>
+  `<div class="names"><b>${esc(fr)}</b>${ar && ar !== fr ? ` <span class="ar" dir="rtl">${esc(ar)}</span>` : ''}</div>`;
+
+function markerHTML(layer: string, i: number, full: boolean): string {
+  const srcWD = '<div class="src">Source : Wikidata (CC0)</div>';
+  if (layer === 'wonders') {
+    const [qid, fr, ar, , , did] = markers.wonders[i];
+    return `<div class="kind">🏛️ Merveille — patrimoine mondial de l’UNESCO</div>${names(fr, ar)}
+      <div class="gov">${where(did)}</div>${full ? `<p>${wd(qid, 'Fiche Wikidata ↗')}</p>` : ''}${srcWD}`;
   }
+  if (layer === 'sites') {
+    const [qid, k, fr, ar, , , , did] = markers.sites[i];
+    return `<div class="kind">${k === 'r' ? '🛐 Site religieux historique' : '🏺 Site patrimonial'}</div>${names(fr, ar)}
+      <div class="gov">${where(did)}</div>${full ? `<p>${wd(qid, 'Fiche Wikidata ↗')}</p>` : ''}${srcWD}`;
+  }
+  if (layer === 'births') {
+    const [, , , did, ppl] = markers.births[i];
+    const n = full ? 30 : 6;
+    const list = ppl.slice(0, n).map(([qid, fr, , b, d]) => `<li>${full ? wd(qid, esc(fr)) : esc(fr)} <span class="yrs">${lifespan(b, d)}</span></li>`).join('');
+    return `<div class="kind">⭐ Personnalités nées ici</div><div class="gov">${where(did)}</div>
+      <ul class="people">${list}</ul>${ppl.length > n ? `<p class="note">… et ${ppl.length - n} autres${full ? '' : ' (cliquer pour la liste)'}</p>` : ''}
+      <p class="note">Personnes décédées, nées à cet endroit selon Wikidata ; classées par nombre d’articles Wikipédia.</p>${srcWD}`;
+  }
+  const [fr, ar, kind, , , did] = markers.places[i];
+  return `<div class="kind">${kind === 'city' ? '🏙️ Ville' : '🏘️ Localité'}</div>${names(fr, ar)}<div class="gov">${where(did)}</div>
+    <p class="note">Cliquer pour la vue de la ville.</p><div class="src">Source : OpenStreetMap (ODbL)</div>`;
+}
+const km = (a: [number, number], b: [number, number]) => {
+  const R = 6371, r = Math.PI / 180;
+  const dLat = (b[1] - a[1]) * r, dLon = (b[0] - a[0]) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+};
+
+// City View: the delegation's yields, nearby wonders & heritage, notable people born in the delegation
+async function cityView(i: number): Promise<string> {
+  const [fr, ar, kind, lon, lat, did] = markers.places[i];
+  const d = deleg[did];
+  const lenses = index.lenses.filter((l) => l.available.length);
+  const [pop, ...datas] = await Promise.all([getLens('population'), ...lenses.map((l) => getLens(l.id))]);
+  const yields = lenses.map((l, k) => {
+    const s = datas[k].levels.admin2.score?.[did];
+    const w = s == null ? 0 : Math.round(s * 10);
+    return `<tr><td>${l.icon} ${l.label.fr}</td><td><span class="meter"><i style="width:${w}%"></i></span> ${s == null ? 'aucune donnée' : nf(1).format(s)}</td></tr>`;
+  }).join('');
+  const here: [number, number] = [lon, lat];
+  const near = [
+    ...markers.wonders.map(([qid, f, , lo, la]) => ({ qid, f, icon: '🏛️', d: km(here, [lo, la]), rank: 1e6 })),
+    ...markers.sites.map(([qid, k, f, , lo, la, sl]) => ({ qid, f, icon: k === 'r' ? '🛐' : '🏺', d: km(here, [lo, la]), rank: sl })),
+  ].filter((x) => x.d <= 15).sort((a, b) => b.rank - a.rank || a.d - b.d)
+    .filter((x, k, arr) => arr.findIndex((y) => y.qid === x.qid) === k); // a wonder is also a heritage item
+  const people = markers.births.filter((b) => b[3] === did).flatMap((b) => b[4]);
+  const p = pop.levels.admin2.metrics.population?.[did];
+  return `<div class="kind">${kind === 'city' ? '🏙️ Vue de la ville' : '🏘️ Vue de la localité'}</div>${names(fr, ar)}
+    <div class="gov">Délégation ${d.name_fr} · gouvernorat ${d.gov_fr} · <span dir="rtl">${d.gov_ar}</span></div>
+    <div class="hexinfo">Population de la délégation (RGPH 2024) : <b>${p == null ? 'aucune donnée' : nf(0).format(p)}</b></div>
+    <h4>Rendements de la délégation</h4><table class="yields">${yields}</table>
+    <h4>Patrimoine à moins de 15 km (${near.length})</h4>
+    ${near.length ? `<ul class="people">${near.slice(0, 6).map((x) => `<li>${x.icon} ${wd(x.qid, esc(x.f))} <span class="yrs">${nf(0).format(x.d)} km</span></li>`).join('')}</ul>` : '<p class="note">Aucun site documenté dans Wikidata.</p>'}
+    ${people.length ? `<h4>Personnalités nées ici (${people.length})</h4><p class="note">Lieux de naissance (Wikidata) situés dans la délégation ; personnes décédées.</p><ul class="people">${people.slice(0, 5).map(([qid, f, , b, dd]) =>
+      `<li>${wd(qid, esc(f))} <span class="yrs">${lifespan(b, dd)}</span></li>`).join('')}</ul>` : ''}
+    <div class="src">Sources : ${sourceName('ins_rgph')}, OpenStreetMap (ODbL), Wikidata (CC0) — scores au niveau de la délégation.</div>`;
 }
 function closeCard() {
   $('#card').classList.add('hidden');

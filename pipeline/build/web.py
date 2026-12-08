@@ -107,7 +107,7 @@ def series_dict(s: pd.Series, nd=6) -> dict:
 def write_json(rel: str, obj) -> int:
     p = WEB_DATA / rel
     p.parent.mkdir(parents=True, exist_ok=True)
-    txt = json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
+    txt = json.dumps(obj, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     p.write_text(txt)
     size = len(txt.encode())
     flag = "  <-- OVER 2 MB" if size > MAX_BYTES else ""
@@ -123,6 +123,38 @@ def build_geo(deleg) -> None:
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(topo.to_json())
     print(f"  geo/delegations.topo.json: {p.stat().st_size / 1e3:.0f} kB")
+
+
+def build_markers() -> None:
+    """markers.json: Wonders (UNESCO), heritage & religious sites, Great People by birthplace, city/town labels.
+    Compact arrays; coordinates rounded to ~10 m. Sources: wikidata (CC0), osm (ODbL)."""
+    c = lambda v: round(float(v), 4)  # noqa: E731
+    txt = lambda v: v if isinstance(v, str) and v else None  # noqa: E731
+    sites = pd.read_parquet(PROCESSED / "wikidata_sites.parquet").sort_values("sitelinks", ascending=False)
+    people = pd.read_parquet(PROCESSED / "wikidata_people.parquet").sort_values("sitelinks", ascending=False)
+    places = pd.read_parquet(PROCESSED / "osm_places.parquet")
+    births = []
+    for (place, lon, lat, did), g in people.groupby(["place", "lon", "lat", "deleg_id"], sort=False):
+        births.append([place, c(lon), c(lat), did, [[r.qid, r.name_fr, txt(r.name_ar), None if pd.isna(r.birth_year)
+                                                     else int(r.birth_year), None if pd.isna(r.death_year)
+                                                     else int(r.death_year)] for r in g.itertuples()]])
+    out = {
+        "fields": {"wonders": ["qid", "fr", "ar", "lon", "lat", "deleg"],
+                   "sites": ["qid", "kind", "fr", "ar", "lon", "lat", "sitelinks", "deleg"],
+                   "births": ["place_qid", "lon", "lat", "deleg", "people[qid, fr, ar, birth, death]"],
+                   "places": ["fr", "ar", "kind", "lon", "lat", "deleg"]},
+        "sources": {"wonders": "wikidata", "sites": "wikidata", "births": "wikidata", "places": "osm"},
+        "wonders": [[r.qid, r.name_fr, txt(r.name_ar), c(r.lon), c(r.lat), r.deleg_id]
+                    for r in sites[sites.kind == "wonder"].itertuples()],
+        "sites": [[r.qid, r.kind[0], txt(r.name_fr) or r.qid, txt(r.name_ar), c(r.lon), c(r.lat), int(r.sitelinks), r.deleg_id]
+                  for r in sites[sites.kind != "wonder"].itertuples()],
+        "births": births,
+        "places": [[txt(r.name_fr) or r.name, txt(r.name_ar) or r.name, r.place, c(r.lon), c(r.lat), r.deleg_id]
+                   for r in places.itertuples()],
+    }
+    write_json("markers.json", out)
+    print(f"  markers: {len(out['wonders'])} wonders, {len(out['sites'])} sites, {len(people)} people at "
+          f"{len(births)} birthplaces, {len(out['places'])} places")
 
 
 # ---------------------------------------------------------------- main
@@ -160,6 +192,8 @@ def main() -> None:
                                   "cells": [[h, d_index[d], terrain.get(h), int(sp)]
                                             for h, d, sp in zip(hexes.unit_id, hexes.deleg_id, sparse)]})
     sparse_ids = set(hexes.unit_id[sparse])
+
+    build_markers()
 
     # lenses and views
     index = {"generated": datetime.now(UTC).isoformat(timespec="seconds"), "levels": list(LEVELS),
@@ -214,6 +248,7 @@ def main() -> None:
                                   "period": m["period"], "levels": levels}
         prov["metrics"][name] = {"label": m["label"]["en"], "period": m["period"], "levels": levels}
         used_sources |= {v["source_id"] for v in levels.values()}
+    used_sources |= {"wikidata", "osm"}  # markers.json
     for sid in sorted(used_sources):
         s = sources[sid]
         prov["sources"][sid] = {k: (str(s[k]) if s.get(k) is not None else None)

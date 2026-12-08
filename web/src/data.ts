@@ -14,6 +14,8 @@ export interface MetricMeta {
   unit: string;
   pct: boolean;
   period: string;
+  scale: 'percentile' | 'linear' | 'log';
+  higher_is_better: boolean;
   levels: Partial<Record<Level, MetricLevelMeta>>;
 }
 export interface LensDef {
@@ -53,7 +55,15 @@ export interface LensData {
 export interface Hexes {
   res: number;
   delegations: string[];
-  cells: [string, number, string | null][];
+  sparse_rule: { min_pop: number; min_land_km2: number };
+  cells: [string, number, string | null, number][];
+}
+// markers.json (see pipeline/build/web.py build_markers)
+export interface Markers {
+  wonders: [string, string, string | null, number, number, string][];
+  sites: [string, 'h' | 'r', string, string | null, number, number, number, string][];
+  births: [string, number, number, string, [string, string, string | null, number | null, number | null][]][];
+  places: [string, string, 'city' | 'town', number, number, string][];
 }
 export interface Source {
   name: string;

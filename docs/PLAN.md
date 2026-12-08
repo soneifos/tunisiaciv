@@ -24,12 +24,18 @@ Tick boxes as you go. Each phase must end with a working map.
       (Science, Culture, Faith, Amenities shown as "bientôt" until Phase 2/3 data exists; QA: `make qa`)
 
 ## Phase 2 — OpenStreetMap & Wikidata
-- [ ] Geofabrik Tunisia extract → POIs: hospitals, clinics, pharmacies, schools, universities,
+- [x] Geofabrik Tunisia extract → POIs: hospitals, clinics, pharmacies, schools, universities,
       train/louage stations, ports, airports, hotels, museums, places of worship, markets
-- [ ] Access scores: distance from each hex to nearest hospital / school / pharmacy
-- [ ] Wikidata SPARQL: archaeological sites, UNESCO sites, museums, notable people by birthplace
-      → "Wonders" and "Great People" markers
-- [ ] City View: one card per major city (Tunis, Sfax, Sousse, Kairouan, Bizerte, Gabès, …)
+      (snapshot 2026-12-07; + landuse=industrial, place=city/town; counts flagged as lower bound in the UI)
+- [x] Access scores: distance from each hex to nearest hospital / school / pharmacy
+      (population-weighted, straight line, from ~1 km WorldPop cells; `osm_access`)
+- [x] Wikidata SPARQL: archaeological sites, UNESCO sites, museums, notable people by birthplace
+      → "Wonders" and "Great People" markers (10 wonders, 998 heritage/religious sites, 1,516 people)
+- [x] City View: one card per city/town label (22 cities + 131 towns from OSM): delegation yields,
+      census population, heritage within 15 km, people born there
+- [x] Lenses Science, Culture, Faith, Amenities live (partial until Phase 3–4 metrics exist)
+- [x] Score scaling decided: percentile / linear / log per metric (docs/CIV_MAPPING.md "Lens scores")
+- [x] Sparse hexes (< 100 residents) hatched as "peu habité" instead of "no data"; QA treats them as expected
 
 ## Phase 3 — Official Tunisian data
 - [ ] INS RGPH 2024 (+ 2014): population, households, housing, water/electricity/sewage access,
