@@ -33,8 +33,7 @@ def download(url: str, dest: Path, force: bool = False, timeout: float = 600) ->
                       headers={"User-Agent": "tunisiaciv-pipeline"}) as r:
         r.raise_for_status()
         with open(tmp, "wb") as f:
-            for chunk in r.iter_bytes(1 << 20):
-                f.write(chunk)
+            f.writelines(r.iter_bytes(1 << 20))
     tmp.rename(dest)
     print(f"  saved {dest.relative_to(ROOT)} ({dest.stat().st_size / 1e6:.1f} MB)")
     return dest

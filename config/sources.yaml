@@ -86,9 +86,24 @@ global_raster:
     access: download
     notes: >-
       Free account required: downloads redirect to an OpenID login (eogauth.mines.edu), checked 2026-12-08.
-      Replaced by harmonized_ntl for Phase 1. Account created 2026-12-08: will replace harmonized_ntl once
-      EOG_USER / EOG_PASS are in .env (fetcher authenticates with an OpenID token).
-    status: todo (account ok, credentials pending)
+      Account created 2026-12-08. EOG programmatic (scripted) downloads require a paid subscription
+      ("Non-commercial users can request programmatic access ... for a nominal fee"); browser downloads are
+      free. Data licence: CC BY 4.0. Not used: black_marble (NASA, free and scriptable) chosen instead.
+    status: blocked (scripted access is paid)
+  black_marble:
+    name: NASA Black Marble VNP46A4 — VIIRS annual night lights, collection 2 (15 arc-sec)
+    url: https://ladsweb.modaps.eosdis.nasa.gov/archive/allData/5200/VNP46A4/
+    access: download
+    license: NASA EOSDIS open data — free, no restrictions; cite the product (Román et al. 2018, doi:10.5067/VIIRS/VNP46A4.002)
+    citation: Román, M.O. et al. (2018). NASA's Black Marble nighttime lights product suite. Remote Sensing of Environment 210:113-143
+    accessed: 2026-12-08
+    notes: >-
+      Chosen over EOG VNL (EOG scripted downloads need a paid subscription; manual downloads are free).
+      Tiles h18v05 + h19v05, latest year with both (2025 available on 2026-12-08). Needs a free Earthdata
+      token (EARTHDATA_TOKEN). Downloads currently redirect to Earthdata login: the account must authorize
+      the LAADS DAAC application once (sign in at ladsweb.modaps.eosdis.nasa.gov). Replaces harmonized_ntl
+      once fetched. Radiance does not saturate in cities (unlike the DN 0-63 product).
+    status: blocked (LAADS app authorization pending)
   harmonized_ntl:
     name: Harmonized DMSP/VIIRS night-time lights 1992-2024 (Li, Zhou, Zhao & Zhao), 30 arc-sec
     url: https://doi.org/10.6084/m9.figshare.9828827.v10
