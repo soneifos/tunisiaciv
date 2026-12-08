@@ -20,12 +20,12 @@ metrics:
       admin2: {source_id: ins_rgph, method: "Census population / land area (COD-AB)"}
       admin1: {source_id: ins_rgph, method: "Census population / land area (COD-AB)"}
       h3: {source_id: worldpop, estimated: true, method: "Estimated hex population / land area of hex"}
-  nightlights_mean:
+  nightlights_radiance:
     label: {fr: Lumières nocturnes, ar: الأضواء الليلية, en: Night lights}
-    unit: "DN (0–63)"
-    period: "2024"
-    source_id: harmonized_ntl
-    method: "Mean simVIIRS digital number over the unit; pixels with DN ≤ 7 treated as unlit (authors' advice)"
+    unit: nW/cm²/sr
+    period: "2025 (annual composite)"
+    source_id: black_marble
+    method: "Mean VIIRS radiance over the unit (NASA Black Marble VNP46A4, all angles, snow-free)"
   rainfall_annual:
     label: {fr: Pluie annuelle, ar: التساقطات السنوية, en: Annual rainfall}
     unit: mm/an

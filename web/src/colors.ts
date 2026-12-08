@@ -25,7 +25,7 @@ export const METRIC_RAMP: Record<string, string> = {
   cropland_share: 'food',
   builtup_share: 'production',
   bare_share: 'gold',
-  nightlights_mean: 'gold',
+  nightlights_radiance: 'gold',
 };
 export function rampFor(lensOrView: string, metric: string | null): string[] {
   if (metric && METRIC_RAMP[metric]) return RAMPS[METRIC_RAMP[metric]];

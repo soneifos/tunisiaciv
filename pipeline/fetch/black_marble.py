@@ -34,7 +34,7 @@ def find_year(h: dict) -> tuple[int, dict[str, str]]:
 def main() -> None:
     try:
         fetch()
-    except RuntimeError as e:  # optional source: harmonized_ntl stays in use until this works
+    except RuntimeError as e:  # needs a valid token; the Gold lens has no night-light data without it
         print(f"  SKIPPED black_marble: {e}")
 
 

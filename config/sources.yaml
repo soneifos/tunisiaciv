@@ -101,9 +101,10 @@ global_raster:
       Chosen over EOG VNL (EOG scripted downloads need a paid subscription; manual downloads are free).
       Tiles h18v05 + h19v05, latest year with both (2025 available on 2026-12-08). Needs a free Earthdata
       token (EARTHDATA_TOKEN). Downloads currently redirect to Earthdata login: the account must authorize
-      the LAADS DAAC application once (sign in at ladsweb.modaps.eosdis.nasa.gov). Replaces harmonized_ntl
-      once fetched. Radiance does not saturate in cities (unlike the DN 0-63 product).
-    status: blocked (LAADS app authorization pending)
+      the LAADS DAAC application once (sign in at ladsweb.modaps.eosdis.nasa.gov) and use a token generated
+      after that. Radiance does not saturate in cities (unlike the DN 0-63 product). Fill = -999.9, float32
+      already in physical units. Used for the Gold lens since 2026-12-08.
+    status: processed
   harmonized_ntl:
     name: Harmonized DMSP/VIIRS night-time lights 1992-2024 (Li, Zhou, Zhao & Zhao), 30 arc-sec
     url: https://doi.org/10.6084/m9.figshare.9828827.v10
@@ -113,8 +114,10 @@ global_raster:
       Scientific Data 7:168 (CC BY 4.0). Cite the dataset; confirm terms before public deployment.
     citation: Li, X., Zhou, Y., Zhao, M., Zhao, X. (2020). Harmonization of DMSP and VIIRS nighttime light data from 1992-2024 at the global scale. figshare. doi:10.6084/m9.figshare.9828827.v10
     accessed: 2026-12-08
-    notes: 2024 layer is simulated-DMSP-like DN (0-63) derived from VIIRS; pixels DN<=7 treated as unlit.
-    status: processed
+    notes: >-
+      2024 layer is simulated-DMSP-like DN (0-63) derived from VIIRS. Used in Phase 1, then removed
+      (2026-12-08) because the licence is unstated: replaced by black_marble. Not published.
+    status: superseded
   esa_worldcover:
     name: ESA WorldCover 10 m 2021 v200
     url: https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/

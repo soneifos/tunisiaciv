@@ -12,9 +12,8 @@ lenses:
   gold:
     label: {fr: Or, ar: الذهب, en: Gold}
     icon: "💰"
-    # nightlights_mean replaces nightlights_per_capita: the light product saturates at DN 63 in dense
-    # cities, so per-capita brightness ranks the densest (and richest) districts lowest. See CIV_MAPPING.
-    metrics: {nightlights_mean: 0.6, household_wealth_index: 0.4}
+    # mean radiance (NASA Black Marble) instead of nightlights_per_capita; see CIV_MAPPING.
+    metrics: {nightlights_radiance: 0.6, household_wealth_index: 0.4}
   science:
     label: {fr: Science, ar: العلوم, en: Science}
     icon: "🔬"

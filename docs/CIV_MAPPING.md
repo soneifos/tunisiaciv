@@ -50,9 +50,11 @@ are renormalised; missing metrics are listed in the UI as "pas encore de donnée
 used metric gets no score (never partially filled). Raw metric views colour by quantiles.
 
 Weight changes vs. the original table:
-- **Gold** uses `nightlights_mean` (brightness intensity) instead of `nightlights_per_capita`: the
-  harmonized night-light product saturates at DN 63 in dense cities (15 delegations of Grand Tunis /
-  Sousse are at 63), so per-capita brightness would rank the densest districts lowest.
+- **Gold** uses `nightlights_radiance` (mean VIIRS radiance, NASA Black Marble 2025) instead of
+  `nightlights_per_capita`. (History: Phase 1 first used the harmonized DMSP/VIIRS product, whose licence is
+  unstated; it also saturates at DN 63 in dense cities — 15 delegations of Grand Tunis /
+  Sousse were at 63.) Per-capita brightness is not used yet; with unsaturated radiance it could be
+  reconsidered once household wealth data (Phase 3) is available.
 
 ### Population on hexes (estimated)
 Census 2024 delegation totals distributed with WorldPop 2024 (100 m, constrained) as weights. QA note:

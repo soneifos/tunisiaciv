@@ -1,6 +1,7 @@
 """NASA Black Marble VNP46A4 annual night lights -> mean radiance per unit (nW·cm⁻²·sr⁻¹).
 
-Layer AllAngle_Composite_Snow_Free (scale 0.1, fill 65535). Tiles are 2400x2400 px of 15" on the fixed
+Layer AllAngle_Composite_Snow_Free: float32 radiance already in physical units (no scale factor in the
+file), fill -999.9 (checked on the 2025 tiles). Tiles are 2400x2400 px of 15" on the fixed
 Black Marble 10° grid (tile hH vV: west = H*10-180, north = 90-V*10), so the transform is computed from the
 tile id rather than trusted from HDF metadata. Unlike the DMSP-like DN product it does not saturate in cities.
 """
@@ -18,7 +19,7 @@ from pipeline.common.zonal import zonal_levels
 
 SOURCE_ID = "black_marble"
 LAYER = "AllAngle_Composite_Snow_Free"
-FILL, SCALE, PX = 65535, 0.1, 1 / 240
+FILL, PX = -999.9, 1 / 240
 
 
 def tile_to_tif(path: str) -> str:
@@ -28,7 +29,7 @@ def tile_to_tif(path: str) -> str:
     with rasterio.open(sub) as s:
         raw = s.read(1)
     assert raw.shape == (2400, 2400), raw.shape
-    a = np.where(raw == FILL, np.nan, raw.astype("float32") * SCALE).astype("float32")
+    a = np.where(raw <= FILL + 0.01, np.nan, raw).astype("float32")
     out = INTERIM / f"bm_h{h:02d}v{v:02d}.tif"
     with rasterio.open(out, "w", driver="GTiff", height=2400, width=2400, count=1, dtype="float32",
                        crs="EPSG:4326", transform=from_origin(h * 10 - 180, 90 - v * 10, PX, PX),
