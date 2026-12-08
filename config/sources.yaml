@@ -1,0 +1,164 @@
+# Source registry. Claude Code: verify each URL/endpoint before writing the fetcher,
+# fill in `license`, and update `status` (todo | fetched | processed | live | blocked).
+# access: api | download | scrape | pdf
+# level: admin0 | admin1 | admin2 | point | raster | h3
+
+boundaries:
+  cod_ab:
+    name: OCHA COD-AB Tunisia administrative boundaries (admin 0-4)
+    url: https://data.humdata.org/dataset/e47eda48-8f83-4858-b739-dbffb8a50c47
+    access: download
+    level: admin1/admin2
+    license: TODO
+    status: todo
+  geoboundaries:
+    name: geoBoundaries (backup / cross-check)
+    url: https://www.geoboundaries.org
+    access: api
+    license: TODO
+    status: todo
+
+official_tunisia:
+  ins_rgph:
+    name: INS — Recensement Général de la Population et de l'Habitat 2024 (+2014)
+    url: https://www.ins.tn
+    access: pdf
+    level: admin1 (admin2 where published)
+    notes: Bilan démographique (May 2025) + thematic analyses (Sept 2025). National total 11,972,169.
+    status: todo
+  data_gov_tn:
+    name: Portail national Open Data (CKAN)
+    url: https://data.gov.tn/fr/
+    access: api
+    notes: CKAN API — use package_search to inventory datasets by theme.
+    status: todo
+  onagri:
+    name: ONAGRI — situation des barrages + production agricole
+    url: http://www.onagri.nat.tn
+    access: scrape
+    level: point (dams) / admin1
+    refresh: daily
+    status: todo
+  industrie_open_data:
+    name: Ministry of Industry, Energy & Mines open data
+    url: http://data.industrie.gov.tn/
+    access: download
+    status: todo
+  marsad_baladia:
+    name: Al Bawsala — Marsad Baladia (municipal finances)
+    url: https://baladia.marsad.tn/
+    access: scrape
+    level: municipality
+    status: todo
+  isie:
+    name: ISIE election results (turnout)
+    url: https://www.isie.tn
+    access: pdf
+    level: constituency
+    status: todo
+
+global_raster:
+  worldpop:
+    name: WorldPop population grid (100 m)
+    url: https://www.worldpop.org
+    access: download
+    status: todo
+  viirs_nightlights:
+    name: VIIRS annual night lights (Earth Observation Group)
+    url: https://eogdata.mines.edu
+    access: download
+    notes: free account required
+    status: todo
+  esa_worldcover:
+    name: ESA WorldCover 10 m land cover
+    url: https://esa-worldcover.org
+    access: download
+    status: todo
+  dem:
+    name: Copernicus DEM GLO-30 / SRTM
+    url: https://dataspace.copernicus.eu
+    access: download
+    status: todo
+  chirps:
+    name: CHIRPS rainfall
+    url: https://www.chc.ucsb.edu/data/chirps
+    access: download
+    status: todo
+  worldclim:
+    name: WorldClim climate normals
+    url: https://www.worldclim.org
+    access: download
+    status: todo
+  ndvi:
+    name: Sentinel-2 / MODIS NDVI
+    url: https://dataspace.copernicus.eu
+    access: api
+    status: todo
+  open_buildings:
+    name: Google Open Buildings
+    url: https://sites.research.google/open-buildings/
+    access: download
+    status: todo
+
+global_vector:
+  osm:
+    name: OpenStreetMap Tunisia extract (Geofabrik) + Overpass API
+    url: https://download.geofabrik.de/africa/tunisia.html
+    access: download
+    license: ODbL (attribution required)
+    status: todo
+  wikidata:
+    name: Wikidata SPARQL (heritage, museums, notable people)
+    url: https://query.wikidata.org
+    access: api
+    license: CC0
+    status: todo
+  unesco:
+    name: UNESCO World Heritage list
+    url: https://whc.unesco.org
+    access: download
+    status: todo
+  ookla:
+    name: Ookla Open Data speed tiles
+    url: https://github.com/teamookla/ookla-open-data
+    access: download
+    status: todo
+  world_bank:
+    name: World Bank Indicators API (national panel)
+    url: https://api.worldbank.org/v2/country/TUN/indicator/
+    access: api
+    status: todo
+
+live:
+  open_meteo:
+    name: Open-Meteo weather & forecast (no key, CORS ok)
+    url: https://open-meteo.com
+    access: api
+    refresh: client-side
+    status: todo
+  nasa_firms:
+    name: NASA FIRMS active fires
+    url: https://firms.modaps.eosdis.nasa.gov
+    access: api
+    notes: free MAP_KEY -> store as GitHub secret FIRMS_MAP_KEY
+    refresh: daily (GitHub Action)
+    status: todo
+  copernicus_marine:
+    name: Copernicus Marine (sea temperature, waves)
+    url: https://marine.copernicus.eu
+    access: api
+    notes: free account -> secrets CMEMS_USER / CMEMS_PASS
+    refresh: daily (GitHub Action)
+    status: todo
+  openaq:
+    name: OpenAQ air quality
+    url: https://openaq.org
+    access: api
+    notes: free API key -> secret OPENAQ_KEY
+    status: todo
+  gdelt:
+    name: GDELT news events by location
+    url: https://www.gdeltproject.org
+    access: api
+    refresh: daily (GitHub Action)
+    status: todo

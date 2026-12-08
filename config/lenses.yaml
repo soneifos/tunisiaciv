@@ -1,0 +1,39 @@
+# UI lenses. weights are starting points — tune them, document changes in docs/CIV_MAPPING.md
+lenses:
+  food:
+    label: {fr: Nourriture, ar: الغذاء, en: Food}
+    icon: "🌾"
+    metrics: {cropland_share: 0.4, ndvi_mean: 0.3, rainfall_annual: 0.3}
+  production:
+    label: {fr: Production, ar: الإنتاج, en: Production}
+    icon: "⚙️"
+    metrics: {builtup_share: 0.3, industrial_area: 0.4, mines_energy_sites: 0.3}
+  gold:
+    label: {fr: Or, ar: الذهب, en: Gold}
+    icon: "💰"
+    metrics: {nightlights_per_capita: 0.6, household_wealth_index: 0.4}
+  science:
+    label: {fr: Science, ar: العلوم, en: Science}
+    icon: "🔬"
+    metrics: {higher_education_share: 0.4, internet_speed: 0.3, schools_per_1000: 0.3}
+  culture:
+    label: {fr: Culture, ar: الثقافة, en: Culture}
+    icon: "🎭"
+    metrics: {heritage_sites: 0.5, museums_theatres: 0.3, hotels: 0.2}
+  faith:
+    label: {fr: Foi, ar: الإيمان, en: Faith}
+    icon: "🕌"
+    metrics: {places_of_worship_density: 0.6, historic_religious_sites: 0.4}
+  amenities:
+    label: {fr: Commodités, ar: المرافق, en: Amenities}
+    icon: "😊"
+    metrics: {water_access: 0.25, electricity_access: 0.15, sewage_access: 0.2, dist_hospital: 0.2, dist_pharmacy: 0.2}
+  water:
+    label: {fr: Eau, ar: الماء, en: Fresh Water}
+    icon: "💧"
+    metrics: {dam_fill_rate_nearest: 0.5, rainfall_annual: 0.5}
+  beach:
+    label: {fr: Plage, ar: الشاطئ, en: Beach day}
+    icon: "🏖️"
+    live: true
+    metrics: {sea_temperature: 0.4, wave_height_inv: 0.3, air_temperature: 0.3}

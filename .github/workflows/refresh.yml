@@ -1,0 +1,27 @@
+name: Refresh live layers
+on:
+  schedule:
+    - cron: "17 5 * * *"   # daily, 05:17 UTC
+  workflow_dispatch:
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync
+      # Implement pipeline/fetch/live_*.py modules writing to web/public/data/live/
+      - run: uv run python -m pipeline.run fetch live_onagri live_firms live_marine live_gdelt
+        env:
+          FIRMS_MAP_KEY: ${{ secrets.FIRMS_MAP_KEY }}
+          CMEMS_USER: ${{ secrets.CMEMS_USER }}
+          CMEMS_PASS: ${{ secrets.CMEMS_PASS }}
+      - run: |
+          git config user.name "tunisiaciv-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add web/public/data/live || true
+          git diff --cached --quiet || git commit -m "chore: refresh live layers"
+          git push

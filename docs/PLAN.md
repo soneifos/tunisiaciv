@@ -1,0 +1,60 @@
+# TunisiaCiv — build plan
+
+Tick boxes as you go. Each phase must end with a working map.
+
+## Phase 0 — Foundations
+- [ ] `make setup` works (uv, Python deps, Node deps in `web/`)
+- [ ] Fetch OCHA COD-AB boundaries (admin0/1/2), keep AR/FR names + pcodes
+- [ ] Build H3 res-6 hex grid clipped to Tunisia, with parent admin2 pcode per hex
+- [ ] Web: MapLibre map with delegations + hex toggle, hover tooltip (name AR/FR), Civ-style styling
+- [ ] Provenance system (`provenance.json`) + "Sources" panel
+
+## Phase 1 — Core static lenses (global datasets, full coverage)
+- [ ] Population: WorldPop 100 m grid → hex + delegation; calibrate to RGPH 2024 governorate totals
+- [ ] Gold: VIIRS night lights (annual composite) → hex + delegation
+- [ ] Terrain: Copernicus DEM / SRTM → mean elevation, slope; Civ terrain type per hex
+      (desert, plains, grassland, hills, mountains, coast, oasis)
+- [ ] Land cover: ESA WorldCover → cropland, trees, built-up, bare/desert shares
+- [ ] Climate: CHIRPS rainfall + WorldClim temperature
+- [ ] Lens switcher UI (Food, Production, Gold, Science, Culture, Faith, Amenities, Water)
+
+## Phase 2 — OpenStreetMap & Wikidata
+- [ ] Geofabrik Tunisia extract → POIs: hospitals, clinics, pharmacies, schools, universities,
+      train/louage stations, ports, airports, hotels, museums, places of worship, markets
+- [ ] Access scores: distance from each hex to nearest hospital / school / pharmacy
+- [ ] Wikidata SPARQL: archaeological sites, UNESCO sites, museums, notable people by birthplace
+      → "Wonders" and "Great People" markers
+- [ ] City View: one card per major city (Tunis, Sfax, Sousse, Kairouan, Bizerte, Gabès, …)
+
+## Phase 3 — Official Tunisian data
+- [ ] INS RGPH 2024 (+ 2014): population, households, housing, water/electricity/sewage access,
+      internet, education — parse PDFs/Excel, governorate and delegation where available
+- [ ] data.gov.tn CKAN API: list datasets, pick the best per theme (agriculture, health, education,
+      tourism, transport), document choices in `config/sources.yaml`
+- [ ] ONAGRI: dam-by-dam reserves → "Fresh Water" resource; crop production by governorate
+- [ ] Ministry of Industry/Energy/Mines portal: phosphate, oil & gas, salt → strategic resources
+- [ ] Marsad Baladia: municipal budgets & investment per municipality
+- [ ] INS poverty map / household survey indicators where published
+- [ ] ISIE: turnout by constituency (neutral, factual)
+
+## Phase 4 — Live layers
+- [ ] GitHub Action (daily) refreshing: ONAGRI dam levels, NASA FIRMS fires, GDELT news counts
+- [ ] Client-side: Open-Meteo weather/forecast per governorate capital
+- [ ] Copernicus Marine: sea temperature + waves along the coast → "Beach day" lens
+- [ ] OpenAQ air quality where sensors exist
+- [ ] Ookla open data (quarterly) → internet speed lens
+
+## Phase 5 — Game layer & polish
+- [ ] Advisors (Water, Economy, Culture, Science, Tourism…) generating short text from the data
+- [ ] Explorer: any metric → sortable table + scatter plot linked to the map
+- [ ] "Where to live" score with user-adjustable weights
+- [ ] Drought advisor: dams + rainfall + vegetation (NDVI) by region
+- [ ] i18n FR / AR (RTL) / EN
+- [ ] Mobile layout, performance pass, deploy
+
+## Stretch ideas
+- [ ] 2014 → 2024 "turns": replay a decade of change with a turn slider
+- [ ] Advisors speak Tunisian Derja (with FR/EN toggle)
+- [ ] Shareable PNG card "my delegation" (yields + rank) for social media
+- [ ] Sentinel-2 NDVI seasonal animation (olive groves, Cap Bon, oases)
+- [ ] Historical "eras" overlay (Carthaginian, Roman, Aghlabid, Ottoman sites from Wikidata)

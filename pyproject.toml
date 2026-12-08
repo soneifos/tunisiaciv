@@ -1,0 +1,24 @@
+[project]
+name = "tunisiaciv"
+version = "0.1.0"
+description = "Civilization-style map of Tunisia from real public data"
+requires-python = ">=3.11"
+dependencies = [
+  "geopandas>=1.0",
+  "shapely>=2.0",
+  "pyogrio",
+  "rasterio",
+  "exactextract",
+  "h3>=4.0",
+  "duckdb",
+  "pandas",
+  "pyarrow",
+  "pdfplumber",
+  "httpx",
+  "pyyaml",
+  "tqdm",
+  "topojson",
+]
+
+[dependency-groups]
+dev = ["pytest", "ruff"]
