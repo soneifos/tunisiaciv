@@ -17,6 +17,7 @@ def main(only: list[str]) -> int:
     deleg = load_units("admin2").set_index("unit_id")
     hexes = load_units("h3").set_index("unit_id")
     problems = 0
+    sparse = {c[0] for c in load("geo/hexes.json")["cells"] if c[3]}  # per-resident measures null by design
     ids = [x["id"] for x in idx["lenses"] + idx["views"] if not only or x["id"] in only]
 
     print("== 1. coverage (nulls)")
@@ -31,7 +32,14 @@ def main(only: list[str]) -> int:
                 continue
             for name, vals in series.items():
                 s = pd.Series(vals).reindex(units.index)
-                n = int(s.isna().sum())
+                isna = s.isna()
+                if level == "h3":
+                    exp = int(isna[isna.index.isin(sparse)].sum())
+                    isna &= ~isna.index.isin(sparse)
+                    if exp:
+                        print(f"  {lid:10s} {level:6s} {name}: {exp} null in sparse hexes (expected, shown as such)")
+                s = s.where(~s.isna() | isna, 0)
+                n = int(isna.sum())
                 if n:
                     problems += 1
                     gov = (units.loc[s[s.isna()].index, "gov_fr"] if level == "admin2"
@@ -53,7 +61,10 @@ def main(only: list[str]) -> int:
             if len(s) < 10:
                 continue
             lo, hi = s.quantile(0.01), s.quantile(0.99)
-            fmt = lambda part: ", ".join(f"{deleg.name_fr[u]} ({deleg.gov_fr[u]}) {v:.4g}" for u, v in part.items())
+            def fmt(part):
+                if len(part) > 6:  # many ties (typically zero counts): summarise
+                    return f"{len(part)} delegations at {part.min():.4g}–{part.max():.4g}"
+                return ", ".join(f"{deleg.name_fr[u]} ({deleg.gov_fr[u]}) {v:.4g}" for u, v in part.items())
             print(f"    {name:24s} low: {fmt(s[s <= lo])} | high: {fmt(s[s >= hi])}")
 
     print("== 3. provenance")

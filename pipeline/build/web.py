@@ -23,6 +23,8 @@ from pipeline.common.units import load_units
 
 LEVELS = ("admin2", "h3")  # levels shown in the web app (admin1 is kept in data/processed)
 MAX_BYTES = 2_000_000
+SPARSE_POP = 100  # same threshold as pipeline/process/osm.py MIN_POP
+SPARSE_LAND_KM2 = 1  # coastal slivers smaller than one ~1 km population cell (osm_access)
 
 
 # ---------------------------------------------------------------- metrics + provenance
@@ -68,13 +70,26 @@ def percentile(s: pd.Series, higher_is_better: bool = True) -> pd.Series:
     return (r if higher_is_better else 1 - r + 1 / s.notna().sum()) * 10
 
 
+def component(s: pd.Series, meta: dict) -> pd.Series:
+    """0-10 component score of one metric, per its `scale` in metrics.yaml (NaN stays NaN).
+    linear / log are anchored at 0 and capped at the 99th percentile of the level, so a unit with
+    almost nothing scores near 0 instead of inheriting a rank among ties."""
+    scale, hib = meta.get("scale", "percentile"), meta.get("higher_is_better", True)
+    if scale == "percentile":
+        return percentile(s, hib)
+    x = np.log1p(s.clip(lower=0)) if scale == "log" else s.clip(lower=0)
+    cap = x.quantile(0.99) or x.max()
+    v = (x / cap).clip(upper=1) * 10 if cap else x * 0
+    return v if hib else 10 - v
+
+
 def lens_scores(wide: pd.DataFrame, weights: dict, registry: dict) -> tuple[pd.Series, list, list]:
     avail = [m for m in weights if m in wide.columns]
     missing = [m for m in weights if m not in wide.columns]
     if not avail:
         return pd.Series(np.nan, index=wide.index), avail, missing
     tot = sum(weights[m] for m in avail)
-    score = sum(percentile(wide[m], registry[m].get("higher_is_better", True)) * weights[m] for m in avail) / tot
+    score = sum(component(wide[m], registry[m]) * weights[m] for m in avail) / tot
     return score, avail, missing  # NaN if any available component is NaN (never partially filled)
 
 
@@ -136,15 +151,21 @@ def main() -> None:
     # geometry assets
     build_geo(deleg)
     d_index = {u: i for i, u in enumerate(deleg.unit_id)}
+    # sparse hexes: per-resident measures are not computed there (null by design, explained in the UI)
+    hp = wide["h3"]["population"].reindex(hexes.unit_id)
+    sparse = (hp.values < SPARSE_POP) | (hexes.land_km2.values < SPARSE_LAND_KM2)
+    print(f"  sparse hexes (< {SPARSE_POP} residents or < {SPARSE_LAND_KM2} km2 land): {int(sparse.sum())}")
     write_json("geo/hexes.json", {"res": 6, "delegations": deleg.unit_id.tolist(),
-                                  "cells": [[h, d_index[d], terrain.get(h)]
-                                            for h, d in zip(hexes.unit_id, hexes.deleg_id)]})
+                                  "sparse_rule": {"min_pop": SPARSE_POP, "min_land_km2": SPARSE_LAND_KM2},
+                                  "cells": [[h, d_index[d], terrain.get(h), int(sp)]
+                                            for h, d, sp in zip(hexes.unit_id, hexes.deleg_id, sparse)]})
+    sparse_ids = set(hexes.unit_id[sparse])
 
     # lenses and views
     index = {"generated": datetime.now(UTC).isoformat(timespec="seconds"), "levels": list(LEVELS),
              "lenses": [], "views": [], "metrics": {}, "terrain": TERRAIN_LABELS,
              "census_total_2024": CENSUS_2024_TOTAL, "planned": planned}
-    coverage = {}
+    coverage, hex_cov = {}, {}
     gov_of = deleg.set_index("unit_id")["gov_fr"]
 
     for lid, lens in cfg["lenses"].items():
@@ -157,6 +178,9 @@ def main() -> None:
                                     "metrics": {m: series_dict(wide[level][m]) for m in avail}}
             if level == "admin2":
                 coverage[lid] = score[score.isna()].index.tolist() if avail else []
+            elif avail:
+                nul = set(score[score.isna()].index)
+                hex_cov[lid] = (len(nul & sparse_ids), len(nul - sparse_ids))
         unknown = [m for m in missing if m not in planned]
         assert not unknown, f"lens {lid}: metrics neither built nor planned in metrics.yaml: {unknown}"
         index["lenses"].append({"id": lid, "label": lens["label"], "icon": lens["icon"],
@@ -185,6 +209,8 @@ def main() -> None:
         if not levels:
             continue
         index["metrics"][name] = {"label": m["label"], "unit": m["unit"], "pct": bool(m.get("pct")),
+                                  "scale": m.get("scale", "percentile"),
+                                  "higher_is_better": m.get("higher_is_better", True),
                                   "period": m["period"], "levels": levels}
         prov["metrics"][name] = {"label": m["label"]["en"], "period": m["period"], "levels": levels}
         used_sources |= {v["source_id"] for v in levels.values()}
@@ -205,7 +231,8 @@ def main() -> None:
             print(f"    {lid:11s} NO DATA YET (needs {', '.join(lens_def['missing'])})")
             continue
         by_gov = pd.Series([gov_of[u] for u in nulls]).value_counts().to_dict() if nulls else {}
-        print(f"    {lid:11s} {len(nulls)}/{len(deleg)} null {by_gov or ''}")
+        hx = f" | hexes null: {hex_cov[lid][0]} sparse (expected), {hex_cov[lid][1]} other" if lid in hex_cov else ""
+        print(f"    {lid:11s} {len(nulls)}/{len(deleg)} null {by_gov or ''}{hx}")
     th = wide["h3"]
     print(f"    hexes: {len(th)}, terrain null: {int(terrain.isna().sum())}")
 

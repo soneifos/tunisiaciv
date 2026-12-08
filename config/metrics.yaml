@@ -1,7 +1,11 @@
 # Metric registry: every metric shown in the app. The build refuses to publish a metric missing here.
 # source_id must be a key of config/sources.yaml. period = what the value describes.
 # estimated: true when the value is modelled (e.g. distributed from a coarser level) -> labelled in the UI.
-# higher_is_better: false inverts the percentile when the metric feeds a lens score.
+# higher_is_better: false inverts the component score when the metric feeds a lens score.
+# scale: how a metric becomes a 0-10 lens component (see docs/CIV_MAPPING.md "Scoring"):
+#   percentile (default) rank among units of the level; for continuous, roughly symmetric metrics
+#   linear  10 * value / p99, capped at 10; for shares with many zeros (0 % stays 0)
+#   log     10 * log(1+value) / log(1+p99), capped at 10; for counts and very skewed values
 metrics:
   population:
     label: {fr: Population, ar: السكان, en: Population}
@@ -26,6 +30,7 @@ metrics:
     period: "2025 (annual composite)"
     source_id: black_marble
     method: "Mean VIIRS radiance over the unit (NASA Black Marble VNP46A4, all angles, snow-free)"
+    scale: log
   rainfall_annual:
     label: {fr: Pluie annuelle, ar: التساقطات السنوية, en: Annual rainfall}
     unit: mm/an
@@ -75,6 +80,7 @@ metrics:
     period: "2021"
     source_id: esa_worldcover
     method: "Share of land area classified cropland (40) in ESA WorldCover 10 m"
+    scale: linear
   tree_share:
     label: {fr: Arbres, ar: الأشجار, en: Tree cover}
     unit: "%"
@@ -103,6 +109,7 @@ metrics:
     period: "2021"
     source_id: esa_worldcover
     method: "Share of land area classified built-up (50)"
+    scale: linear
   bare_share:
     label: {fr: Sol nu / désert, ar: أرض جرداء / صحراء, en: Bare / desert}
     unit: "%"
@@ -132,24 +139,82 @@ metrics:
     source_id: esa_worldcover
     method: "Share of the full hexagon outside Tunisia that is sea (WorldCover water or no-data)"
 
+  industrial_area:
+    label: {fr: Zones industrielles, ar: المناطق الصناعية, en: Industrial areas}
+    unit: "%"
+    pct: true
+    period: "OSM 2026-12-07"
+    source_id: osm
+    scale: linear
+    method: "Share of land area tagged landuse=industrial in OpenStreetMap (mapped areas only)"
+  schools_per_1000:
+    label: {fr: Écoles pour 1000 hab., ar: مدارس لكل 1000 ساكن, en: Schools per 1,000}
+    unit: /1000 hab.
+    period: "OSM 2026-12-07"
+    by_level:
+      admin2: {source_id: osm, method: "Schools mapped in OSM (incomplete: a lower bound) per 1,000 residents (census 2024)"}
+      h3: {source_id: osm, estimated: true,
+           method: "Schools mapped in OSM per 1,000 residents (estimated hex population); null below 100 residents"}
+  places_of_worship_density:
+    label: {fr: Lieux de culte pour 1000 hab., ar: دور العبادة لكل 1000 ساكن, en: Places of worship per 1,000}
+    unit: /1000 hab.
+    period: "OSM 2026-12-07"
+    by_level:
+      admin2: {source_id: osm, method: "Places of worship mapped in OSM (incomplete) per 1,000 residents (census 2024)"}
+      h3: {source_id: osm, estimated: true,
+           method: "Places of worship mapped in OSM per 1,000 residents (estimated hex population); null below 100 residents"}
+  museums_theatres:
+    label: {fr: Musées et théâtres, ar: المتاحف والمسارح, en: Museums & theatres}
+    unit: lieux
+    period: "OSM 2026-12-07"
+    source_id: osm
+    scale: log
+    method: "Count of museums, theatres, cinemas and arts centres mapped in OSM (a lower bound)"
+  hotels:
+    label: {fr: Hôtels, ar: الفنادق, en: Hotels}
+    unit: hôtels
+    period: "OSM 2026-12-07"
+    source_id: osm
+    scale: log
+    method: "Count of hotels and motels mapped in OSM (a lower bound)"
+  heritage_sites:
+    label: {fr: Sites patrimoniaux, ar: المواقع التراثية, en: Heritage sites}
+    unit: sites
+    period: "Wikidata 2026-12-08"
+    source_id: wikidata
+    scale: log
+    method: "Count of Wikidata items: archaeological sites, ancient cities, ksour, forts, Roman monuments, listed monuments (excl. religious buildings)"
+  historic_religious_sites:
+    label: {fr: Sites religieux historiques, ar: المواقع الدينية التاريخية, en: Historic religious sites}
+    unit: sites
+    period: "Wikidata 2026-12-08"
+    source_id: wikidata
+    scale: log
+    method: "Count of mosques, zawiyas, churches, synagogues, mausoleums and madrasas documented in Wikidata"
+  dist_hospital:
+    label: {fr: Distance à l'hôpital, ar: المسافة إلى المستشفى, en: Distance to hospital}
+    unit: km
+    period: "OSM 2026-12-07"
+    source_id: osm_access
+    higher_is_better: false
+    method: "Population-weighted mean straight-line distance from ~1 km WorldPop cells to the nearest hospital mapped in OSM"
+  dist_pharmacy:
+    label: {fr: Distance à la pharmacie, ar: المسافة إلى الصيدلية, en: Distance to pharmacy}
+    unit: km
+    period: "OSM 2026-12-07"
+    source_id: osm_access
+    higher_is_better: false
+    method: "Population-weighted mean straight-line distance from ~1 km WorldPop cells to the nearest pharmacy mapped in OSM"
+
 # Metrics referenced by lenses but not built yet (phase noted). Labels only: the UI lists them as
 # "pas encore de données" and they are excluded from scores. Move to `metrics` once a source provides them.
 planned:
   ndvi_mean: {label: {fr: Végétation (NDVI), ar: مؤشر الغطاء النباتي, en: Vegetation (NDVI)}, phase: 5}
-  industrial_area: {label: {fr: Zones industrielles, ar: المناطق الصناعية, en: Industrial areas}, phase: 2}
   mines_energy_sites: {label: {fr: Mines et énergie, ar: المناجم والطاقة, en: Mines & energy sites}, phase: 3}
   household_wealth_index: {label: {fr: Niveau de vie des ménages, ar: مستوى عيش الأسر, en: Household wealth}, phase: 3}
   higher_education_share: {label: {fr: Diplômés du supérieur, ar: خريجو التعليم العالي, en: Higher education}, phase: 3}
   internet_speed: {label: {fr: Débit internet, ar: سرعة الإنترنت, en: Internet speed}, phase: 4}
-  schools_per_1000: {label: {fr: Écoles pour 1000 hab., ar: مدارس لكل 1000 ساكن, en: Schools per 1,000}, phase: 2}
-  heritage_sites: {label: {fr: Sites patrimoniaux, ar: المواقع التراثية, en: Heritage sites}, phase: 2}
-  museums_theatres: {label: {fr: Musées et théâtres, ar: المتاحف والمسارح, en: Museums & theatres}, phase: 2}
-  hotels: {label: {fr: Hôtels, ar: الفنادق, en: Hotels}, phase: 2}
-  places_of_worship_density: {label: {fr: Lieux de culte, ar: دور العبادة, en: Places of worship}, phase: 2}
-  historic_religious_sites: {label: {fr: Sites religieux historiques, ar: المواقع الدينية التاريخية, en: Historic religious sites}, phase: 2}
   water_access: {label: {fr: Accès à l'eau potable, ar: الربط بالماء الصالح للشرب, en: Drinking-water access}, phase: 3}
   electricity_access: {label: {fr: Accès à l'électricité, ar: الربط بالكهرباء, en: Electricity access}, phase: 3}
   sewage_access: {label: {fr: Assainissement, ar: التطهير, en: Sewage connection}, phase: 3}
-  dist_hospital: {label: {fr: Distance à l'hôpital, ar: المسافة إلى المستشفى, en: Distance to hospital}, phase: 2}
-  dist_pharmacy: {label: {fr: Distance à la pharmacie, ar: المسافة إلى الصيدلية, en: Distance to pharmacy}, phase: 2}
   dam_fill_rate_nearest: {label: {fr: Remplissage du barrage proche, ar: نسبة امتلاء أقرب سد, en: Nearest dam fill rate}, phase: 3}
