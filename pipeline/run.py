@@ -12,8 +12,10 @@ STAGES = {"fetch": "pipeline.fetch", "process": "pipeline.process", "build": "pi
 
 def run(stage: str, only: list[str]) -> None:
     pkg = importlib.import_module(STAGES[stage])
-    names = [m.name for m in pkgutil.iter_modules(pkg.__path__)]
-    for name in sorted(names):
+    names = sorted(m.name for m in pkgutil.iter_modules(pkg.__path__))
+    # A stage package may declare ORDER = [...] for modules that must run first (dependencies).
+    first = [n for n in getattr(pkg, "ORDER", []) if n in names]
+    for name in first + [n for n in names if n not in first]:
         if only and name not in only:
             continue
         mod = importlib.import_module(f"{STAGES[stage]}.{name}")

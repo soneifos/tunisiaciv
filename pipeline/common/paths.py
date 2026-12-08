@@ -1,0 +1,49 @@
+"""Project paths and small shared IO helpers."""
+from pathlib import Path
+
+import httpx
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+RAW = ROOT / "data" / "raw"
+INTERIM = ROOT / "data" / "interim"
+PROCESSED = ROOT / "data" / "processed"
+WEB_DATA = ROOT / "web" / "public" / "data"
+CONFIG = ROOT / "config"
+
+# National 2024 census total (RGPH 2024, INS). Used for sanity checks only.
+CENSUS_2024_TOTAL = 11_972_169
+
+
+def raw_dir(source_id: str) -> Path:
+    d = RAW / source_id
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def download(url: str, dest: Path, force: bool = False, timeout: float = 600) -> Path:
+    """Download url to dest unless it already exists (idempotent cache)."""
+    if dest.exists() and dest.stat().st_size > 0 and not force:
+        print(f"  cached: {dest.relative_to(ROOT)}")
+        return dest
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.with_suffix(dest.suffix + ".part")
+    print(f"  downloading {url}")
+    with httpx.stream("GET", url, follow_redirects=True, timeout=timeout,
+                      headers={"User-Agent": "tunisiaciv-pipeline"}) as r:
+        r.raise_for_status()
+        with open(tmp, "wb") as f:
+            for chunk in r.iter_bytes(1 << 20):
+                f.write(chunk)
+    tmp.rename(dest)
+    print(f"  saved {dest.relative_to(ROOT)} ({dest.stat().st_size / 1e6:.1f} MB)")
+    return dest
+
+
+def load_yaml(name: str) -> dict:
+    return yaml.safe_load((CONFIG / name).read_text())
+
+
+def force_flag() -> bool:
+    import sys
+    return "--force" in sys.argv
