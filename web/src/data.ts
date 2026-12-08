@@ -25,6 +25,7 @@ export interface LensDef {
   weights: Record<string, number>;
   available: string[];
   missing: string[];
+  hold_until_phase?: number | null;
 }
 export interface ViewDef {
   id: string;

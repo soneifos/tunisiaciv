@@ -324,7 +324,9 @@ function buildLensBar() {
     b.innerHTML = `<span class="ic">${it.icon}</span><span class="lb">${it.label.fr}</span>`;
     if (!it.ok) {
       b.disabled = true;
-      b.title = `Bientôt — données à venir : ${it.missing.map(planned).join(', ')}`;
+      const hold = 'hold_until_phase' in it ? it.hold_until_phase : null;
+      b.title = hold ? `Bientôt (phase ${hold}) — en attente de données plus complètes`
+        : `Bientôt — données à venir : ${it.missing.map(planned).join(', ')}`;
       b.innerHTML += '<span class="soon">bientôt</span>';
     } else {
       b.title = `${it.label.fr} · ${it.label.ar}`;

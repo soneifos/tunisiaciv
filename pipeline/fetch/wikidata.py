@@ -2,7 +2,8 @@
 
 Results are cached as raw JSON per query (data/raw/wikidata/<name>.json); --force refreshes.
 Notable people: only deceased humans (P570 present) whose birthplace has coordinates in Tunisia, to avoid
-profiling living persons.
+profiling living persons. Their occupations (P106) and positions held (P39) are fetched with the class
+ancestors of each role, so the processor can leave out political office-holders.
 """
 import json
 
@@ -41,6 +42,13 @@ SELECT DISTINCT ?item ?coord ?fr ?ar ?en ?sitelinks ?kind WHERE {
 SELECT DISTINCT ?item ?coord ?fr ?ar ?en ?sitelinks ?whs WHERE {
   ?item wdt:P17 wd:Q948; wdt:P625 ?coord; wdt:P757 ?whs.""" + LABELS + "\n}",
     # deceased notable people born in a place in Tunisia (coordinates of the birthplace)
+    # occupations and positions held by those people (one row per role)
+    "people_roles": """
+SELECT ?item ?role WHERE {
+  ?item wdt:P31 wd:Q5; wdt:P19 ?place; wdt:P570 ?death.
+  ?place wdt:P17 wd:Q948; wdt:P625 ?coord.
+  { ?item wdt:P106 ?role } UNION { ?item wdt:P39 ?role }
+}""",
     "people": """
 SELECT DISTINCT ?item ?coord ?fr ?ar ?en ?sitelinks ?birth ?death ?place WHERE {
   ?item wdt:P31 wd:Q5; wdt:P19 ?place; wdt:P570 ?death.
@@ -49,18 +57,37 @@ SELECT DISTINCT ?item ?coord ?fr ?ar ?en ?sitelinks ?birth ?death ?place WHERE {
 }
 
 
+# class ancestors of each role (itself, its superclasses, and those of what it is an instance of);
+# built from people_roles. Reverse searches (subclasses of "politician") time out on the public endpoint.
+ROLE_ANCESTORS = """
+SELECT ?role ?anc WHERE {{ VALUES ?role {{ {values} }} ?role wdt:P31?/wdt:P279* ?anc }}"""
+
+
+def sparql(q: str) -> list[dict]:
+    r = httpx.post(ENDPOINT, data={"query": q, "format": "json"}, headers={"User-Agent": UA}, timeout=300)
+    r.raise_for_status()
+    return r.json()["results"]["bindings"]
+
+
+def fetch(dest, query_fn) -> None:
+    if dest.exists() and not force_flag():
+        print(f"  cached: {dest.stem}")
+        return
+    rows = sparql(query_fn())
+    dest.write_text(json.dumps(rows, ensure_ascii=False))
+    print(f"  {dest.stem}: {len(rows)} rows")
+
+
 def main() -> None:
     d = raw_dir(SOURCE_ID)
     for name, q in QUERIES.items():
-        dest = d / f"{name}.json"
-        if dest.exists() and not force_flag():
-            print(f"  cached: {name}")
-            continue
-        r = httpx.post(ENDPOINT, data={"query": q, "format": "json"}, headers={"User-Agent": UA}, timeout=300)
-        r.raise_for_status()
-        rows = r.json()["results"]["bindings"]
-        dest.write_text(json.dumps(rows, ensure_ascii=False))
-        print(f"  {name}: {len(rows)} rows")
+        fetch(d / f"{name}.json", lambda q=q: q)
+
+    def ancestors_query() -> str:
+        roles = json.loads((d / "people_roles.json").read_text())
+        ids = sorted({r["role"]["value"].rsplit("/", 1)[-1] for r in roles})
+        return ROLE_ANCESTORS.format(values=" ".join(f"wd:{i}" for i in ids))
+    fetch(d / "role_ancestors.json", ancestors_query)
 
 
 if __name__ == "__main__":

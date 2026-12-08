@@ -19,6 +19,10 @@ from pipeline.common.paths import PROCESSED, RAW
 from pipeline.common.units import load_units
 
 SOURCE_ID = "wikidata"
+# Great People leaves out political office-holders (project decision, 2026-12-08): anyone with an occupation
+# or a position held that is, or descends from, one of these classes.
+POLITICAL = {"Q82955": "politician", "Q48352": "head of state", "Q116": "monarch",
+             "Q2285706": "head of government", "Q4175034": "legislator"}
 POINT_RE = re.compile(r"Point\(([-\d.eE]+) ([-\d.eE]+)\)")
 WD = "http://www.wikidata.org/entity/"
 
@@ -48,6 +52,13 @@ def items(rows: list[dict], extra: tuple[str, ...] = ()) -> pd.DataFrame:
                     "sitelinks": int(r.get("sitelinks", {}).get("value", 0)),
                     **{k: v.get(k) for k in extra}}
     return pd.DataFrame(list(out.values()))
+
+
+def political_people(roles: list[dict], ancestors: list[dict]) -> set[str]:
+    """QIDs of people holding any role whose class ancestors include a POLITICAL class."""
+    qid = lambda b, k: b[k]["value"].removeprefix(WD)  # noqa: E731
+    political_roles = {qid(a, "role") for a in ancestors if qid(a, "anc") in POLITICAL}
+    return {qid(r, "item") for r in roles if qid(r, "role") in political_roles}
 
 
 def wonders(rows: list[dict]) -> pd.DataFrame:
@@ -82,12 +93,14 @@ def main() -> None:
     print("  sites:", sites.kind.value_counts().to_dict())
 
     ppl = items(load("people"), ("birth", "death", "place"))
-    ppl = ppl[ppl.name_fr.notna()].assign(birth_year=lambda d: d.birth.map(year_of),
+    pol = political_people(load("people_roles"), load("role_ancestors"))
+    print(f"  people: {ppl.qid.isin(pol).sum()} political office-holders left out")
+    ppl = ppl[ppl.name_fr.notna() & ~ppl.qid.isin(pol)].assign(birth_year=lambda d: d.birth.map(year_of),
                                           death_year=lambda d: d.death.map(year_of),
                                           place=lambda d: d.place.str.removeprefix(WD))
     ppl = locate(ppl.drop(columns=["birth", "death"]))
     ppl.to_parquet(PROCESSED / "wikidata_people.parquet", index=False)
-    print(f"  people: {len(ppl)} (deceased, born in Tunisia)")
+    print(f"  people: {len(ppl)} (deceased, born in Tunisia, not political office-holders)")
 
     keys = {"admin2": "deleg_id", "admin1": "gov_id", "h3": "hex_id"}
     for level, units_name in [("admin2", "admin2"), ("admin1", "admin1"), ("h3", "h3_land")]:

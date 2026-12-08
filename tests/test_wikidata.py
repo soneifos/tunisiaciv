@@ -31,3 +31,14 @@ def test_wonders_one_per_property():
             b("Q3", "Point(10 36)", fr="Bassins", whs="499bis-003", sitelinks=9)]
     w = wonders(rows)
     assert w.qid.tolist() == ["Q1"] and w.whs.tolist() == ["499"]
+
+
+def test_political_people_by_role_ancestor():
+    from pipeline.process.wikidata import political_people
+    e = lambda q: {"value": f"http://www.wikidata.org/entity/{q}"}  # noqa: E731
+    roles = [{"item": e("Q1"), "role": e("Q_president")}, {"item": e("Q2"), "role": e("Q_writer")},
+             {"item": e("Q3"), "role": e("Q_bey")}]
+    anc = [{"role": e("Q_president"), "anc": e("Q48352")},  # head of state
+           {"role": e("Q_writer"), "anc": e("Q36180")},
+           {"role": e("Q_bey"), "anc": e("Q116")}]  # monarch
+    assert political_people(roles, anc) == {"Q1", "Q3"}

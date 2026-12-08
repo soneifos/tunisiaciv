@@ -17,6 +17,8 @@ lenses:
   science:
     label: {fr: Science, ar: العلوم, en: Science}
     icon: "🔬"
+    # hidden until Phase 3: schools per 1,000 alone favours small rural delegations (decision 2026-12-08)
+    hold_until_phase: 3
     metrics: {higher_education_share: 0.4, internet_speed: 0.3, schools_per_1000: 0.3}
   culture:
     label: {fr: Culture, ar: الثقافة, en: Culture}

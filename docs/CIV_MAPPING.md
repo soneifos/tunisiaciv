@@ -78,8 +78,12 @@ south). They are hatched on the map and labelled "peu habité" — null by desig
   **Wonders** = the 10 inscribed World Heritage properties (P757, components and extensions merged).
   **Great People** = deceased humans whose birthplace (P19) is in Tunisia, at the birthplace coordinates,
   ordered by number of Wikipedia articles; names and years only (no living persons, no descriptions).
-- **Science** currently has only `schools_per_1000`, which favours small rural delegations (one school for few
-  residents); it will be balanced by higher-education share and internet speed in Phases 3–4.
+  **Political office-holders are left out** (decision 2026-12-08): anyone whose occupation (P106) or position
+  held (P39) is, or descends from, politician, head of state, monarch, head of government or legislator
+  (334 of 1,517 people; this also removes e.g. Ibn Khaldoun, Hannibal Barca and Fatimid caliphs, who held such
+  offices). 1,183 people remain.
+- **Science** is held until Phase 3 (`hold_until_phase: 3` in `config/lenses.yaml`, decision 2026-12-08): with
+  only `schools_per_1000` it favoured small rural delegations. It returns once higher-education share is in.
 
 Weight changes vs. the original table:
 - **Gold** uses `nightlights_radiance` (mean VIIRS radiance, NASA Black Marble 2025) instead of

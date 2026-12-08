@@ -206,8 +206,11 @@ def main() -> None:
         if lens.get("live"):
             continue  # live lenses arrive in Phase 4
         out = {"id": lid, "kind": "lens", "levels": {}}
+        hold = lens.get("hold_until_phase")
         for level in LEVELS:
             score, avail, missing = lens_scores(wide[level], lens["metrics"], reg)
+            if hold:  # built metrics stay available in data/processed but the lens is not published yet
+                score, avail, missing = pd.Series(np.nan, index=wide[level].index), [], list(lens["metrics"])
             out["levels"][level] = {"score": series_dict(score, 3) if avail else {},
                                     "metrics": {m: series_dict(wide[level][m]) for m in avail}}
             if level == "admin2":
@@ -215,10 +218,11 @@ def main() -> None:
             elif avail:
                 nul = set(score[score.isna()].index)
                 hex_cov[lid] = (len(nul & sparse_ids), len(nul - sparse_ids))
-        unknown = [m for m in missing if m not in planned]
+        unknown = [m for m in missing if m not in planned and not hold]
         assert not unknown, f"lens {lid}: metrics neither built nor planned in metrics.yaml: {unknown}"
         index["lenses"].append({"id": lid, "label": lens["label"], "icon": lens["icon"],
-                                "weights": lens["metrics"], "available": avail, "missing": missing})
+                                "weights": lens["metrics"], "available": avail, "missing": missing,
+                                "hold_until_phase": hold})
         write_json(f"lenses/{lid}.json", out)
 
     for vid, view in cfg["views"].items():
@@ -263,7 +267,9 @@ def main() -> None:
     for lid, nulls in coverage.items():
         lens_def = next((x for x in index["lenses"] if x["id"] == lid), None)
         if lens_def is not None and not lens_def["available"]:
-            print(f"    {lid:11s} NO DATA YET (needs {', '.join(lens_def['missing'])})")
+            why = (f"held until phase {lens_def['hold_until_phase']}" if lens_def.get("hold_until_phase")
+                   else f"needs {', '.join(lens_def['missing'])}")
+            print(f"    {lid:11s} NO DATA YET ({why})")
             continue
         by_gov = pd.Series([gov_of[u] for u in nulls]).value_counts().to_dict() if nulls else {}
         hx = f" | hexes null: {hex_cov[lid][0]} sparse (expected), {hex_cov[lid][1]} other" if lid in hex_cov else ""

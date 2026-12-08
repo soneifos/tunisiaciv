@@ -30,10 +30,11 @@ Tick boxes as you go. Each phase must end with a working map.
 - [x] Access scores: distance from each hex to nearest hospital / school / pharmacy
       (population-weighted, straight line, from ~1 km WorldPop cells; `osm_access`)
 - [x] Wikidata SPARQL: archaeological sites, UNESCO sites, museums, notable people by birthplace
-      → "Wonders" and "Great People" markers (10 wonders, 998 heritage/religious sites, 1,516 people)
+      → "Wonders" and "Great People" markers (10 wonders, 998 heritage/religious sites, 1,183 people;
+      political office-holders left out)
 - [x] City View: one card per city/town label (22 cities + 131 towns from OSM): delegation yields,
       census population, heritage within 15 km, people born there
-- [x] Lenses Science, Culture, Faith, Amenities live (partial until Phase 3–4 metrics exist)
+- [x] Lenses Culture, Faith, Amenities live (partial until Phase 3–4 metrics exist); Science held until Phase 3
 - [x] Score scaling decided: percentile / linear / log per metric (docs/CIV_MAPPING.md "Lens scores")
 - [x] Sparse hexes (< 100 residents) hatched as "peu habité" instead of "no data"; QA treats them as expected
 
