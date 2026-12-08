@@ -131,3 +131,25 @@ metrics:
     period: "2021"
     source_id: esa_worldcover
     method: "Share of the full hexagon outside Tunisia that is sea (WorldCover water or no-data)"
+
+# Metrics referenced by lenses but not built yet (phase noted). Labels only: the UI lists them as
+# "pas encore de données" and they are excluded from scores. Move to `metrics` once a source provides them.
+planned:
+  ndvi_mean: {label: {fr: Végétation (NDVI), ar: مؤشر الغطاء النباتي, en: Vegetation (NDVI)}, phase: 5}
+  industrial_area: {label: {fr: Zones industrielles, ar: المناطق الصناعية, en: Industrial areas}, phase: 2}
+  mines_energy_sites: {label: {fr: Mines et énergie, ar: المناجم والطاقة, en: Mines & energy sites}, phase: 3}
+  household_wealth_index: {label: {fr: Niveau de vie des ménages, ar: مستوى عيش الأسر, en: Household wealth}, phase: 3}
+  higher_education_share: {label: {fr: Diplômés du supérieur, ar: خريجو التعليم العالي, en: Higher education}, phase: 3}
+  internet_speed: {label: {fr: Débit internet, ar: سرعة الإنترنت, en: Internet speed}, phase: 4}
+  schools_per_1000: {label: {fr: Écoles pour 1000 hab., ar: مدارس لكل 1000 ساكن, en: Schools per 1,000}, phase: 2}
+  heritage_sites: {label: {fr: Sites patrimoniaux, ar: المواقع التراثية, en: Heritage sites}, phase: 2}
+  museums_theatres: {label: {fr: Musées et théâtres, ar: المتاحف والمسارح, en: Museums & theatres}, phase: 2}
+  hotels: {label: {fr: Hôtels, ar: الفنادق, en: Hotels}, phase: 2}
+  places_of_worship_density: {label: {fr: Lieux de culte, ar: دور العبادة, en: Places of worship}, phase: 2}
+  historic_religious_sites: {label: {fr: Sites religieux historiques, ar: المواقع الدينية التاريخية, en: Historic religious sites}, phase: 2}
+  water_access: {label: {fr: Accès à l'eau potable, ar: الربط بالماء الصالح للشرب, en: Drinking-water access}, phase: 3}
+  electricity_access: {label: {fr: Accès à l'électricité, ar: الربط بالكهرباء, en: Electricity access}, phase: 3}
+  sewage_access: {label: {fr: Assainissement, ar: التطهير, en: Sewage connection}, phase: 3}
+  dist_hospital: {label: {fr: Distance à l'hôpital, ar: المسافة إلى المستشفى, en: Distance to hospital}, phase: 2}
+  dist_pharmacy: {label: {fr: Distance à la pharmacie, ar: المسافة إلى الصيدلية, en: Distance to pharmacy}, phase: 2}
+  dam_fill_rate_nearest: {label: {fr: Remplissage du barrage proche, ar: نسبة امتلاء أقرب سد, en: Nearest dam fill rate}, phase: 3}

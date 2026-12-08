@@ -112,7 +112,8 @@ def build_geo(deleg) -> None:
 
 # ---------------------------------------------------------------- main
 def main() -> None:
-    reg = load_yaml("metrics.yaml")["metrics"]
+    mcfg = load_yaml("metrics.yaml")
+    reg, planned = mcfg["metrics"], mcfg.get("planned", {})
     cfg = load_yaml("lenses.yaml")
     sources = source_registry()
     deleg = load_units("admin2")
@@ -142,7 +143,7 @@ def main() -> None:
     # lenses and views
     index = {"generated": datetime.now(UTC).isoformat(timespec="seconds"), "levels": list(LEVELS),
              "lenses": [], "views": [], "metrics": {}, "terrain": TERRAIN_LABELS,
-             "census_total_2024": CENSUS_2024_TOTAL}
+             "census_total_2024": CENSUS_2024_TOTAL, "planned": planned}
     coverage = {}
     gov_of = deleg.set_index("unit_id")["gov_fr"]
 
@@ -156,6 +157,8 @@ def main() -> None:
                                     "metrics": {m: series_dict(wide[level][m]) for m in avail}}
             if level == "admin2":
                 coverage[lid] = score[score.isna()].index.tolist() if avail else []
+        unknown = [m for m in missing if m not in planned]
+        assert not unknown, f"lens {lid}: metrics neither built nor planned in metrics.yaml: {unknown}"
         index["lenses"].append({"id": lid, "label": lens["label"], "icon": lens["icon"],
                                 "weights": lens["metrics"], "available": avail, "missing": missing})
         write_json(f"lenses/{lid}.json", out)

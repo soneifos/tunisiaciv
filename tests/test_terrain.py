@@ -19,6 +19,8 @@ def test_known_places():
     assert one(water_share=0.62, bare_share=0.38, slope_mean=0) == "lake"  # Sebkha Sidi El Hani
     assert one(rainfall_annual=517, elevation_mean=31) == "grassland"  # Cap Bon
     assert one(rainfall_annual=310, elevation_mean=153) == "plains"  # Sfax hinterland
+    assert one(elevation_mean=945, slope_mean=9.9, rainfall_annual=325, tree_share=0.07) == "mountains"  # Chambi
+    assert one(elevation_mean=850, slope_mean=2.5, rainfall_annual=330) == "hills"  # high plateau, not mountains
     assert one(sea_share=0.45, tree_share=0.19, rainfall_annual=214) == "coast"
 
 

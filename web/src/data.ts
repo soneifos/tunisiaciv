@@ -1,0 +1,83 @@
+// Types and loaders for the static assets written by pipeline/build/web.py
+export type Level = 'h3' | 'admin2';
+export type I18n = { fr: string; ar: string; en: string };
+export type Values = Record<string, number | null>;
+
+export interface MetricLevelMeta {
+  source_id: string;
+  method: string;
+  estimated: boolean;
+  year: number | null;
+}
+export interface MetricMeta {
+  label: I18n;
+  unit: string;
+  pct: boolean;
+  period: string;
+  levels: Partial<Record<Level, MetricLevelMeta>>;
+}
+export interface LensDef {
+  id: string;
+  label: I18n;
+  icon: string;
+  weights: Record<string, number>;
+  available: string[];
+  missing: string[];
+}
+export interface ViewDef {
+  id: string;
+  label: I18n;
+  icon: string;
+  metrics: string[];
+}
+export interface Index {
+  generated: string;
+  levels: Level[];
+  lenses: LensDef[];
+  views: ViewDef[];
+  metrics: Record<string, MetricMeta>;
+  terrain: Record<string, I18n>;
+  census_total_2024: number;
+  planned: Record<string, { label: I18n; phase: number }>;
+}
+export interface LensLevelData {
+  score?: Values;
+  metrics: Record<string, Values>;
+  terrain?: Record<string, string | null>;
+}
+export interface LensData {
+  id: string;
+  kind: 'lens' | 'view';
+  levels: Record<Level, LensLevelData>;
+}
+export interface Hexes {
+  res: number;
+  delegations: string[];
+  cells: [string, number, string | null][];
+}
+export interface Source {
+  name: string;
+  url: string;
+  license: string | null;
+  citation: string | null;
+  accessed: string | null;
+  notes: string | null;
+}
+export interface Provenance {
+  generated: string;
+  sources: Record<string, Source>;
+}
+
+const base = `${import.meta.env.BASE_URL}data/`;
+
+export async function getJSON<T>(path: string): Promise<T> {
+  const r = await fetch(base + path);
+  if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
+  return r.json() as Promise<T>;
+}
+
+const lensCache = new Map<string, Promise<LensData>>();
+export function getLens(id: string): Promise<LensData> {
+  if (!lensCache.has(id)) lensCache.set(id, getJSON<LensData>(`lenses/${id}.json`));
+  return lensCache.get(id)!;
+}

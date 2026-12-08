@@ -27,7 +27,7 @@ RULES = [
     ("coast", lambda r: r["sea_share"] >= 0.3),
     ("salt_flat", lambda r: r["bare_share"] >= 0.8 and r["slope_mean"] < 0.3 and r["elevation_mean"] < 60),
     ("oasis", lambda r: r["rainfall_annual"] < 200 and r["tree_share"] >= 0.12),
-    ("mountains", lambda r: r["elevation_mean"] >= 700 or r["slope_mean"] >= 9),
+    ("mountains", lambda r: r["slope_mean"] >= 9 or (r["elevation_mean"] >= 700 and r["slope_mean"] >= 5)),
     ("forest", lambda r: r["tree_share"] >= 0.35),
     ("desert", lambda r: r["bare_share"] >= 0.6),
     ("hills", lambda r: r["elevation_mean"] >= 400 or r["slope_mean"] >= 4),
