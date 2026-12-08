@@ -30,8 +30,8 @@ Tick boxes as you go. Each phase must end with a working map.
 - [x] Access scores: distance from each hex to nearest hospital / school / pharmacy
       (population-weighted, straight line, from ~1 km WorldPop cells; `osm_access`)
 - [x] Wikidata SPARQL: archaeological sites, UNESCO sites, museums, notable people by birthplace
-      → "Wonders" and "Great People" markers (10 wonders, 998 heritage/religious sites, 1,183 people;
-      political office-holders left out)
+      → "Wonders" and "Great People" markers (10 wonders, 998 heritage/religious sites, 1,272 people;
+      modern political office-holders — died 1957 or later — left out)
 - [x] City View: one card per city/town label (22 cities + 131 towns from OSM): delegation yields,
       census population, heritage within 15 km, people born there
 - [x] Lenses Culture, Faith, Amenities live (partial until Phase 3–4 metrics exist); Science held until Phase 3

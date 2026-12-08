@@ -78,10 +78,12 @@ south). They are hatched on the map and labelled "peu habité" — null by desig
   **Wonders** = the 10 inscribed World Heritage properties (P757, components and extensions merged).
   **Great People** = deceased humans whose birthplace (P19) is in Tunisia, at the birthplace coordinates,
   ordered by number of Wikipedia articles; names and years only (no living persons, no descriptions).
-  **Political office-holders are left out** (decision 2026-12-08): anyone whose occupation (P106) or position
-  held (P39) is, or descends from, politician, head of state, monarch, head of government or legislator
-  (334 of 1,517 people; this also removes e.g. Ibn Khaldoun, Hannibal Barca and Fatimid caliphs, who held such
-  offices). 1,183 people remain.
+  **Modern political office-holders are left out** (decision 2026-12-08): anyone whose occupation (P106) or
+  position held (P39) is, or descends from, politician, head of state, monarch, head of government or
+  legislator, **and who died in 1957 or later** (alive after independence). Death year is a proxy because
+  Wikidata rarely dates occupations. 245 of 1,517 people are left out (e.g. Bourguiba, Ben Ali, Lamine Bey);
+  historical figures such as Hannibal, Ibn Khaldoun, the Fatimid caliphs and Moncef Bey (d. 1948) stay.
+  1,272 people remain.
 - **Science** is held until Phase 3 (`hold_until_phase: 3` in `config/lenses.yaml`, decision 2026-12-08): with
   only `schools_per_1000` it favoured small rural delegations. It returns once higher-education share is in.
 

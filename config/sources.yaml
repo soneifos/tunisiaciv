@@ -205,8 +205,8 @@ global_vector:
       SPARQL (query.wikidata.org): heritage sites (archaeological sites, ancient cities, ksour, forts, Roman
       monuments, items with a heritage designation P1435), religious buildings (mosque, zawiya, church, synagogue,
       mausoleum, madrasa), UNESCO World Heritage components (P757), deceased people born in Tunisia (P19, P570)
-      excluding political office-holders (occupation/position descending from politician, head of state,
-      monarch, head of government or legislator).
+      excluding modern political office-holders (occupation/position descending from politician, head of state,
+      monarch, head of government or legislator, and died in 1957 or later).
       Counts reflect Wikidata coverage, not an official inventory.
     status: processed
   unesco:

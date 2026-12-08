@@ -19,8 +19,11 @@ from pipeline.common.paths import PROCESSED, RAW
 from pipeline.common.units import load_units
 
 SOURCE_ID = "wikidata"
-# Great People leaves out political office-holders (project decision, 2026-12-08): anyone with an occupation
-# or a position held that is, or descends from, one of these classes.
+# Great People leaves out *modern* political office-holders (project decision, 2026-12-08): anyone with an
+# occupation or a position held that is, or descends from, one of these classes, and who died in or after
+# MODERN_FROM (i.e. was alive after independence in 1956). Death year is used because Wikidata rarely dates
+# occupations; it keeps e.g. Hannibal, Ibn Khaldoun and the beys who died before 1957.
+MODERN_FROM = 1957
 POLITICAL = {"Q82955": "politician", "Q48352": "head of state", "Q116": "monarch",
              "Q2285706": "head of government", "Q4175034": "legislator"}
 POINT_RE = re.compile(r"Point\(([-\d.eE]+) ([-\d.eE]+)\)")
@@ -61,6 +64,11 @@ def political_people(roles: list[dict], ancestors: list[dict]) -> set[str]:
     return {qid(r, "item") for r in roles if qid(r, "role") in political_roles}
 
 
+def modern_political(qids: pd.Series, death_years: pd.Series, political: set[str]) -> pd.Series:
+    """True for people with a political role who died in or after MODERN_FROM (unknown death year: kept)."""
+    return qids.isin(political) & (death_years >= MODERN_FROM)
+
+
 def wonders(rows: list[dict]) -> pd.DataFrame:
     """UNESCO components -> one marker per inscribed property (P757 id without component suffix; 'bis'
     extensions merged into their base id), keeping the best-documented item."""
@@ -93,14 +101,13 @@ def main() -> None:
     print("  sites:", sites.kind.value_counts().to_dict())
 
     ppl = items(load("people"), ("birth", "death", "place"))
-    pol = political_people(load("people_roles"), load("role_ancestors"))
-    print(f"  people: {ppl.qid.isin(pol).sum()} political office-holders left out")
-    ppl = ppl[ppl.name_fr.notna() & ~ppl.qid.isin(pol)].assign(birth_year=lambda d: d.birth.map(year_of),
-                                          death_year=lambda d: d.death.map(year_of),
-                                          place=lambda d: d.place.str.removeprefix(WD))
-    ppl = locate(ppl.drop(columns=["birth", "death"]))
+    ppl = ppl.assign(birth_year=ppl.birth.map(year_of), death_year=ppl.death.map(year_of),
+                     place=ppl.place.str.removeprefix(WD))
+    out = modern_political(ppl.qid, ppl.death_year, political_people(load("people_roles"), load("role_ancestors")))
+    print(f"  people: {int(out.sum())} modern political office-holders (died >= {MODERN_FROM}) left out")
+    ppl = locate(ppl[ppl.name_fr.notna() & ~out].drop(columns=["birth", "death"]))
     ppl.to_parquet(PROCESSED / "wikidata_people.parquet", index=False)
-    print(f"  people: {len(ppl)} (deceased, born in Tunisia, not political office-holders)")
+    print(f"  people: {len(ppl)} (deceased, born in Tunisia, not modern political office-holders)")
 
     keys = {"admin2": "deleg_id", "admin1": "gov_id", "h3": "hex_id"}
     for level, units_name in [("admin2", "admin2"), ("admin1", "admin1"), ("h3", "h3_land")]:

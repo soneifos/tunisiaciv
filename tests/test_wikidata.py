@@ -42,3 +42,12 @@ def test_political_people_by_role_ancestor():
            {"role": e("Q_writer"), "anc": e("Q36180")},
            {"role": e("Q_bey"), "anc": e("Q116")}]  # monarch
     assert political_people(roles, anc) == {"Q1", "Q3"}
+
+
+def test_only_modern_office_holders_left_out():
+    import pandas as pd
+    from pipeline.process.wikidata import modern_political
+    q = pd.Series(["Q_hannibal", "Q_president", "Q_writer", "Q_lamine_bey", "Q_undated"])
+    d = pd.Series([-182, 2000, 2010, 1962, None], dtype="float")
+    assert modern_political(q, d, {"Q_hannibal", "Q_president", "Q_lamine_bey", "Q_undated"}).tolist() == \
+        [False, True, False, True, False]
