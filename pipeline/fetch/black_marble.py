@@ -18,7 +18,9 @@ TILES = ("h18v05", "h19v05")
 
 def find_year(h: dict) -> tuple[int, dict[str, str]]:
     for y in range(date.today().year, 2011, -1):
-        r = httpx.get(f"{BASE}/{y}/001.json", headers=h, timeout=60, follow_redirects=True)
+        # directory listings are public; sending the token there gets a 401 if it is not accepted
+        r = httpx.get(f"{BASE}/{y}/001.json", headers={"User-Agent": h["User-Agent"]}, timeout=60,
+                      follow_redirects=True)
         if r.status_code != 200:
             continue
         data = r.json()
@@ -48,6 +50,9 @@ def fetch() -> None:
             continue
         tmp = dest.with_suffix(".part")
         with httpx.stream("GET", f"{BASE}/{year}/001/{name}", headers=h, timeout=600, follow_redirects=True) as r:
+            if r.status_code == 401:
+                raise RuntimeError("LAADS rejected EARTHDATA_TOKEN (401). Generate a new token at "
+                                   "https://urs.earthdata.nasa.gov (Generate Token) and update .env.")
             r.raise_for_status()
             if "text/html" in r.headers.get("content-type", "") or "urs.earthdata" in str(r.url):
                 raise RuntimeError(
