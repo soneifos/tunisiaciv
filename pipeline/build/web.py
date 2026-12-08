@@ -33,7 +33,8 @@ def metric_meta(name: str, level: str, registry: dict) -> dict:
     lv = m.get("by_level", {}).get(level, {})
     return {"source_id": lv.get("source_id", m.get("source_id")),
             "method": lv.get("method", m.get("method")),
-            "estimated": bool(lv.get("estimated", m.get("estimated", False)))}
+            "estimated": bool(lv.get("estimated", m.get("estimated", False))),
+            "from_level": lv.get("from_level")}
 
 
 def load_level(level: str, registry: dict) -> tuple[pd.DataFrame, dict]:

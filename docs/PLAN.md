@@ -39,8 +39,10 @@ Tick boxes as you go. Each phase must end with a working map.
 - [x] Sparse hexes (< 100 residents) hatched as "peu habité" instead of "no data"; QA treats them as expected
 
 ## Phase 3 — Official Tunisian data
-- [ ] INS RGPH 2024 (+ 2014): population, households, housing, water/electricity/sewage access,
-      internet, education — parse PDFs/Excel, governorate and delegation where available
+- [x] INS RGPH 2024: water/electricity/sewage access, higher education, household equipment index —
+      thematic tables by secteur (Sept 2025) re-aggregated to COD-AB delegations; hexes show their delegation's
+      value. Internet access is governorate-level only (not used yet). 2014 not needed (2024 has delegations).
+      Science lens back (higher education 57 %, schools 43 %).
 - [ ] data.gov.tn CKAN API: list datasets, pick the best per theme (agriculture, health, education,
       tourism, transport), document choices in `config/sources.yaml`
 - [ ] ONAGRI: dam-by-dam reserves → "Fresh Water" resource; crop production by governorate

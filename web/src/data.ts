@@ -7,6 +7,7 @@ export interface MetricLevelMeta {
   source_id: string;
   method: string;
   estimated: boolean;
+  from_level?: Level | 'admin1' | null;
   year: number | null;
 }
 export interface MetricMeta {

@@ -431,7 +431,8 @@ function sourcesLine(metrics: string[]): string {
   for (const m of metrics) {
     if (m === 'terrain') { parts.add('Copernicus DEM, ESA WorldCover, CHIRPS'); continue; }
     const meta = index.metrics[m]?.levels[state.level];
-    if (meta) parts.add(`${sourceName(meta.source_id)} (${index.metrics[m].period})${meta.estimated ? ' — estimé' : ''}`);
+    if (meta) parts.add(`${sourceName(meta.source_id)} (${index.metrics[m].period})${meta.estimated ? ' — estimé' : ''}${
+      meta.from_level ? ` — valeur ${meta.from_level === 'admin1' ? 'du gouvernorat' : 'de la délégation'}` : ''}`);
   }
   return parts.size ? `Source : ${[...parts].join(' · ')}` : '';
 }
@@ -461,7 +462,9 @@ function unitHTML(id: string): string {
     h += `<div class="score">${defOf(state.active).icon} ${defOf(state.active).label.fr} : <b>${s == null ? nullText : `${nf(1).format(s)} / 10`}</b></div>`;
   }
   const rows = Object.entries(data.metrics).map(([m, vals]) => {
-    const est = index.metrics[m]?.levels[lvl]?.estimated ? ' <span class="est">estimé</span>' : '';
+    const meta = index.metrics[m]?.levels[lvl];
+    const est = (meta?.estimated ? ' <span class="est">estimé</span>' : '')
+      + (meta?.from_level ? ` <span class="est lvl">${meta.from_level === 'admin1' ? 'gouvernorat' : 'délégation'}</span>` : '');
     const on = m === state.metric ? ' class="on"' : '';
     return `<tr${on}><td>${label(m)}</td><td>${vals[id] == null ? nullText : fmt(m, vals[id])}${est}</td></tr>`;
   });
@@ -605,7 +608,7 @@ function buildSources() {
     ${s.notes ? `<p class="note">${esc(s.notes)}</p>` : ''}<p class="note">Consulté le ${esc(s.accessed)}</p></section>`).join('');
   const rows = Object.values(index.metrics).flatMap((meta) =>
     Object.entries(meta.levels).map(([lv, x]) => `<tr><td>${meta.label.fr}</td><td>${lv === 'h3' ? 'hexagone' : 'délégation'}</td>
-      <td><code>${x!.source_id}</code></td><td>${esc(meta.period)}</td><td>${esc(x!.method)}${x!.estimated ? ' <span class="est">estimé</span>' : ''}</td></tr>`));
+      <td><code>${x!.source_id}</code></td><td>${esc(meta.period)}</td><td>${esc(x!.method)}${x!.estimated ? ' <span class="est">estimé</span>' : ''}${x!.from_level ? ' <span class="est lvl">valeur de niveau supérieur</span>' : ''}</td></tr>`));
   dlg.innerHTML = `<button class="close" aria-label="Fermer">✕</button>
     <h2>📜 Sources & méthodes</h2>
     <p>Aucune valeur n'est inventée : une donnée manquante s'affiche « aucune donnée ». Chaque indicateur indique sa source, sa période et son niveau.

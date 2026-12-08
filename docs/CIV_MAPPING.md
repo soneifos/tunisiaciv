@@ -84,8 +84,19 @@ south). They are hatched on the map and labelled "peu habité" — null by desig
   Wikidata rarely dates occupations. 245 of 1,517 people are left out (e.g. Bourguiba, Ben Ali, Lamine Bey);
   historical figures such as Hannibal, Ibn Khaldoun, the Fatimid caliphs and Moncef Bey (d. 1948) stay.
   1,272 people remain.
-- **Science** is held until Phase 3 (`hold_until_phase: 3` in `config/lenses.yaml`, decision 2026-12-08): with
-  only `schools_per_1000` it favoured small rural delegations. It returns once higher-education share is in.
+- **Science** was held during Phase 2 (only `schools_per_1000`, which favoured small rural delegations) and
+  returned in Phase 3 with `higher_education_share` (census 2024).
+
+### Phase 3 — census living conditions (`ins_rgph_thematic`)
+INS published shares by secteur (RGPH 2024 "analyses thématiques"). They are re-aggregated to COD-AB delegations
+with the census secteur crosswalk, weighted by the base of each share (occupied dwellings, households, residents
+10+). Check: the same weighting reproduces INS's own figures for its 279 delegations to < 1e-4.
+- `water_access`: households whose main drinking water is SONEDE **or a water association (GDA)** — the rural
+  systems matter (Gafsa Nord: 12.5 % SONEDE connections but most households served by GDA).
+- `electricity_access` (STEG), `sewage_access` (ONAS sewer), `higher_education_share` (10+).
+- `household_wealth_index`: equal-weight mean ownership share of 8 durables (car, fridge, oven, washing machine,
+  dishwasher, freezer, air conditioner, central heating). A transparent composite of equipment, **not income**.
+- Hexes carry their delegation's value (`from_level: admin2`, "délégation" badge in the UI).
 
 Weight changes vs. the original table:
 - **Gold** uses `nightlights_radiance` (mean VIIRS radiance, NASA Black Marble 2025) instead of

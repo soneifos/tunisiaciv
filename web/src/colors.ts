@@ -39,6 +39,11 @@ export const METRIC_RAMP: Record<string, string> = {
   historic_religious_sites: 'faith',
   dist_hospital: 'amenities',
   dist_pharmacy: 'amenities',
+  water_access: 'water',
+  electricity_access: 'amenities',
+  sewage_access: 'amenities',
+  higher_education_share: 'science',
+  household_wealth_index: 'gold',
 };
 // metrics where a lower value is better: their ramp is reversed so dark = better everywhere
 export const REVERSED = new Set(['dist_hospital', 'dist_pharmacy']);

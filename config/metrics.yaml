@@ -1,6 +1,7 @@
 # Metric registry: every metric shown in the app. The build refuses to publish a metric missing here.
 # source_id must be a key of config/sources.yaml. period = what the value describes.
 # estimated: true when the value is modelled (e.g. distributed from a coarser level) -> labelled in the UI.
+# from_level: the value is the one of a coarser unit (e.g. hexes showing their delegation's census value).
 # higher_is_better: false inverts the component score when the metric feeds a lens score.
 # scale: how a metric becomes a 0-10 lens component (see docs/CIV_MAPPING.md "Scoring"):
 #   percentile (default) rank among units of the level; for continuous, roughly symmetric metrics
@@ -206,15 +207,61 @@ metrics:
     higher_is_better: false
     method: "Population-weighted mean straight-line distance from ~1 km WorldPop cells to the nearest pharmacy mapped in OSM"
 
+  water_access:
+    label: {fr: Accès à l'eau potable, ar: الربط بالماء الصالح للشرب, en: Drinking-water access}
+    unit: "%"
+    pct: true
+    period: "RGPH 2024"
+    by_level:
+      admin2: {source_id: ins_rgph_thematic,
+               method: "Share of households whose main drinking water comes from the SONEDE network or a water association (GDA); census secteurs re-aggregated to COD-AB delegations, weighted by households"}
+      h3: {source_id: ins_rgph_thematic, from_level: admin2,
+           method: "Value of the hexagon's delegation (census, no sub-delegation detail)"}
+  electricity_access:
+    label: {fr: Accès à l'électricité, ar: الربط بالكهرباء, en: Electricity access}
+    unit: "%"
+    pct: true
+    period: "RGPH 2024"
+    by_level:
+      admin2: {source_id: ins_rgph_thematic,
+               method: "Share of occupied dwellings connected to the STEG electricity network; census secteurs re-aggregated to COD-AB delegations, weighted by occupied dwellings"}
+      h3: {source_id: ins_rgph_thematic, from_level: admin2,
+           method: "Value of the hexagon's delegation (census, no sub-delegation detail)"}
+  sewage_access:
+    label: {fr: Assainissement, ar: التطهير, en: Sewage connection}
+    unit: "%"
+    pct: true
+    period: "RGPH 2024"
+    by_level:
+      admin2: {source_id: ins_rgph_thematic,
+               method: "Share of occupied dwellings whose waste water goes to the ONAS public sewer; census secteurs re-aggregated to COD-AB delegations, weighted by occupied dwellings"}
+      h3: {source_id: ins_rgph_thematic, from_level: admin2,
+           method: "Value of the hexagon's delegation (census, no sub-delegation detail)"}
+  higher_education_share:
+    label: {fr: Diplômés du supérieur, ar: خريجو التعليم العالي, en: Higher education}
+    unit: "%"
+    pct: true
+    period: "RGPH 2024"
+    by_level:
+      admin2: {source_id: ins_rgph_thematic,
+               method: "Share of residents aged 10+ whose education level is higher (supérieur); census secteurs re-aggregated to COD-AB delegations, weighted by residents aged 10+"}
+      h3: {source_id: ins_rgph_thematic, from_level: admin2,
+           method: "Value of the hexagon's delegation (census, no sub-delegation detail)"}
+  household_wealth_index:
+    label: {fr: Équipement des ménages, ar: تجهيزات الأسر, en: Household equipment index}
+    unit: "%"
+    pct: true
+    period: "RGPH 2024"
+    by_level:
+      admin2: {source_id: ins_rgph_thematic,
+               method: "Equal-weight mean of household ownership shares of 8 durables (car, fridge, oven, washing machine, dishwasher, freezer, air conditioner, central heating) — a composite, not income; census secteurs re-aggregated to COD-AB delegations, weighted by households"}
+      h3: {source_id: ins_rgph_thematic, from_level: admin2,
+           method: "Value of the hexagon's delegation (census, no sub-delegation detail)"}
+
 # Metrics referenced by lenses but not built yet (phase noted). Labels only: the UI lists them as
 # "pas encore de données" and they are excluded from scores. Move to `metrics` once a source provides them.
 planned:
   ndvi_mean: {label: {fr: Végétation (NDVI), ar: مؤشر الغطاء النباتي, en: Vegetation (NDVI)}, phase: 5}
   mines_energy_sites: {label: {fr: Mines et énergie, ar: المناجم والطاقة, en: Mines & energy sites}, phase: 3}
-  household_wealth_index: {label: {fr: Niveau de vie des ménages, ar: مستوى عيش الأسر, en: Household wealth}, phase: 3}
-  higher_education_share: {label: {fr: Diplômés du supérieur, ar: خريجو التعليم العالي, en: Higher education}, phase: 3}
   internet_speed: {label: {fr: Débit internet, ar: سرعة الإنترنت, en: Internet speed}, phase: 4}
-  water_access: {label: {fr: Accès à l'eau potable, ar: الربط بالماء الصالح للشرب, en: Drinking-water access}, phase: 3}
-  electricity_access: {label: {fr: Accès à l'électricité, ar: الربط بالكهرباء, en: Electricity access}, phase: 3}
-  sewage_access: {label: {fr: Assainissement, ar: التطهير, en: Sewage connection}, phase: 3}
   dam_fill_rate_nearest: {label: {fr: Remplissage du barrage proche, ar: نسبة امتلاء أقرب سد, en: Nearest dam fill rate}, phase: 3}

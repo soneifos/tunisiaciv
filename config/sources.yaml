@@ -39,6 +39,20 @@ official_tunisia:
       total). INS delegation codes = COD-AB srcid without "TN". Other RGPH tables (housing, education,
       ICT, water/electricity) are listed on the INS site as xlsx and are planned for Phase 3.
     status: processed (population)
+  ins_rgph_thematic:
+    name: INS — RGPH 2024, analyses thématiques (tableaux par secteur)
+    url: https://www.ins.tn/enquetes/recensement-general-de-la-population-et-de-lhabitat-2024-analyses-thematiques
+    access: download
+    level: secteur (re-aggregated to admin2 / admin1)
+    license: INS public statistics — free reuse with citation of the source (Institut National de la Statistique)
+    citation: INS, RGPH 2024, analyses thématiques (Sept 2025) and counts of dwellings / households by secteur (Nov 2025)
+    accessed: 2026-12-08
+    notes: >-
+      Shares by secteur: dwelling connections (STEG, SONEDE), waste-water disposal (ONAS), main drinking-water
+      source, education level (10+), household durable goods. Re-aggregated to the 264 COD-AB delegations with the
+      census secteur crosswalk, weighted by occupied dwellings / households / residents 10+; the same weighting
+      reproduces INS's own figures for its 279 delegations to < 1e-4. Hexes show their delegation's value.
+    status: processed
   data_gov_tn:
     name: Portail national Open Data (CKAN)
     url: https://data.gov.tn/fr/

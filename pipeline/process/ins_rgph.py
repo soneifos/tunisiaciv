@@ -16,7 +16,7 @@ import geopandas as gpd
 import pandas as pd
 
 from pipeline.common.metrics import to_long, write_metrics
-from pipeline.common.paths import CENSUS_2024_TOTAL, RAW
+from pipeline.common.paths import CENSUS_2024_TOTAL, PROCESSED, RAW
 from pipeline.common.units import load_units
 
 SOURCE_ID = "ins_rgph"
@@ -43,12 +43,13 @@ def norm_ar(x: str) -> str:
 
 
 def read_census(path) -> pd.DataFrame:
-    """Census secteur table: one row per secteur with total population."""
+    """Census secteur table: one row per secteur with total population and population aged 10+."""
     df = pd.read_excel(path, sheet_name="Population", dtype=str)
     df["n"] = pd.to_numeric(df["Population"], errors="raise")
+    df["n10"] = df.n.where(~df["Tranche d'âge"].isin(["00-04", "05-09"]), 0)
     keys = ["Code_Gouvernorat", "Code_Delegation", "Code_secteur_D", "Secteurs", "العمادة"]
-    s = df.groupby(keys, as_index=False)["n"].sum()
-    s.columns = ["gov_code", "deleg_code", "sect_code", "name_fr", "name_ar", "pop"]
+    s = df.groupby(keys, as_index=False)[["n", "n10"]].sum()
+    s.columns = ["gov_code", "deleg_code", "sect_code", "name_fr", "name_ar", "pop", "pop10"]
     return s
 
 
@@ -83,6 +84,10 @@ def main() -> None:
     code2id = dict(zip("TN" + deleg.ins_code, deleg.unit_id))
     sect["unit_id"] = sect.adm3_srcid.map(code2id)
     assert sect.unit_id.notna().all()
+    # secteur -> COD-AB delegation crosswalk with census weights, reused by ins_rgph_thematic
+    sect.assign(gov_id=sect.unit_id.map(deleg.set_index("unit_id").gov_id))[
+        ["sect_code", "deleg_code", "unit_id", "gov_id", "pop", "pop10"]].to_parquet(
+        PROCESSED / "ins_rgph_secteurs.parquet", index=False)
     d = sect.groupby("unit_id", as_index=False)["pop"].sum()
     d = deleg[["unit_id", "gov_id", "area_km2"]].merge(d, on="unit_id", how="left")
     total = d["pop"].sum()

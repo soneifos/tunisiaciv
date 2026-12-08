@@ -123,3 +123,4 @@ ul.people li { padding: 2px 0; border-bottom: 1px dotted rgba(107,84,52,.35); di
 #card { max-height: calc(100% - var(--below-bar, 84px) - 40px); overflow: auto; }
 .meter { display: inline-block; width: 70px; height: 8px; margin-right: 6px; vertical-align: middle; background: rgba(107,84,52,.2); border-radius: 4px; overflow: hidden; }
 .meter i { display: block; height: 100%; background: #a37c12; }
+.est.lvl { background: #c9d6e3; }
