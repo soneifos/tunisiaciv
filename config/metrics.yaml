@@ -1,0 +1,133 @@
+# Metric registry: every metric shown in the app. The build refuses to publish a metric missing here.
+# source_id must be a key of config/sources.yaml. period = what the value describes.
+# estimated: true when the value is modelled (e.g. distributed from a coarser level) -> labelled in the UI.
+# higher_is_better: false inverts the percentile when the metric feeds a lens score.
+metrics:
+  population:
+    label: {fr: Population, ar: السكان, en: Population}
+    unit: hab.
+    period: "RGPH 2024"
+    by_level:
+      admin2: {source_id: ins_rgph, method: "Census 2024 counts by secteur, re-aggregated to COD-AB delegations"}
+      admin1: {source_id: ins_rgph, method: "Census 2024 counts"}
+      h3: {source_id: worldpop, estimated: true,
+           method: "Census 2024 delegation totals distributed with WorldPop 2024 (100 m) weights"}
+  population_density:
+    label: {fr: Densité, ar: الكثافة السكانية, en: Population density}
+    unit: hab./km²
+    period: "RGPH 2024"
+    by_level:
+      admin2: {source_id: ins_rgph, method: "Census population / land area (COD-AB)"}
+      admin1: {source_id: ins_rgph, method: "Census population / land area (COD-AB)"}
+      h3: {source_id: worldpop, estimated: true, method: "Estimated hex population / land area of hex"}
+  nightlights_mean:
+    label: {fr: Lumières nocturnes, ar: الأضواء الليلية, en: Night lights}
+    unit: "DN (0–63)"
+    period: "2024"
+    source_id: harmonized_ntl
+    method: "Mean simVIIRS digital number over the unit; pixels with DN ≤ 7 treated as unlit (authors' advice)"
+  rainfall_annual:
+    label: {fr: Pluie annuelle, ar: التساقطات السنوية, en: Annual rainfall}
+    unit: mm/an
+    period: "1991–2020 mean"
+    source_id: chirps
+    method: "Mean of CHIRPS v3.0 annual totals 1991–2020, area-weighted over the unit"
+  temp_mean_annual:
+    label: {fr: Température moyenne, ar: متوسط الحرارة, en: Mean temperature}
+    unit: °C
+    period: "1981–2010 normal"
+    source_id: chelsa
+    method: "CHELSA v2.1 bio1, area-weighted mean"
+  temp_max_warmest_month:
+    label: {fr: Max. du mois le plus chaud, ar: أقصى حرارة في أحر شهر, en: Max temp. of warmest month}
+    unit: °C
+    period: "1981–2010 normal"
+    source_id: chelsa
+    method: "CHELSA v2.1 bio5, area-weighted mean"
+  temp_min_coldest_month:
+    label: {fr: Min. du mois le plus froid, ar: أدنى حرارة في أبرد شهر, en: Min temp. of coldest month}
+    unit: °C
+    period: "1981–2010 normal"
+    source_id: chelsa
+    method: "CHELSA v2.1 bio6, area-weighted mean"
+  elevation_mean:
+    label: {fr: Altitude moyenne, ar: متوسط الارتفاع, en: Mean elevation}
+    unit: m
+    period: "GLO-90 (2011–2015 acquisitions)"
+    source_id: dem
+    method: "Copernicus DEM GLO-90 mean over land area"
+  elevation_max:
+    label: {fr: Altitude max., ar: أقصى ارتفاع, en: Max elevation}
+    unit: m
+    period: "GLO-90 (2011–2015 acquisitions)"
+    source_id: dem
+    method: "Copernicus DEM GLO-90 maximum (90 m pixels)"
+  slope_mean:
+    label: {fr: Pente moyenne, ar: متوسط الانحدار, en: Mean slope}
+    unit: °
+    period: "GLO-90 (2011–2015 acquisitions)"
+    source_id: dem
+    method: "Slope computed on the 90 m DEM, averaged over land area"
+  cropland_share:
+    label: {fr: Terres cultivées, ar: الأراضي الزراعية, en: Cropland}
+    unit: "%"
+    pct: true
+    period: "2021"
+    source_id: esa_worldcover
+    method: "Share of land area classified cropland (40) in ESA WorldCover 10 m"
+  tree_share:
+    label: {fr: Arbres, ar: الأشجار, en: Tree cover}
+    unit: "%"
+    pct: true
+    period: "2021"
+    source_id: esa_worldcover
+    method: "Share of land area classified tree cover (10) — includes olive groves and palm groves"
+  grass_share:
+    label: {fr: Prairies, ar: المراعي, en: Grassland}
+    unit: "%"
+    pct: true
+    period: "2021"
+    source_id: esa_worldcover
+    method: "Share of land area classified grassland (30)"
+  shrub_share:
+    label: {fr: Broussailles, ar: الشجيرات, en: Shrubland}
+    unit: "%"
+    pct: true
+    period: "2021"
+    source_id: esa_worldcover
+    method: "Share of land area classified shrubland (20)"
+  builtup_share:
+    label: {fr: Zones bâties, ar: المناطق المبنية, en: Built-up}
+    unit: "%"
+    pct: true
+    period: "2021"
+    source_id: esa_worldcover
+    method: "Share of land area classified built-up (50)"
+  bare_share:
+    label: {fr: Sol nu / désert, ar: أرض جرداء / صحراء, en: Bare / desert}
+    unit: "%"
+    pct: true
+    period: "2021"
+    source_id: esa_worldcover
+    method: "Share of land area classified bare / sparse vegetation (60)"
+  water_share:
+    label: {fr: Eaux intérieures, ar: المياه الداخلية, en: Inland water}
+    unit: "%"
+    pct: true
+    period: "2021"
+    source_id: esa_worldcover
+    method: "Share of land area classified permanent water (80): lakes, sebkhas, dams"
+  wetland_share:
+    label: {fr: Zones humides, ar: المناطق الرطبة, en: Wetland}
+    unit: "%"
+    pct: true
+    period: "2021"
+    source_id: esa_worldcover
+    method: "Share of land area classified herbaceous wetland (90)"
+  sea_share:
+    label: {fr: Part de mer, ar: نسبة البحر, en: Sea share}
+    unit: "%"
+    pct: true
+    period: "2021"
+    source_id: esa_worldcover
+    method: "Share of the full hexagon outside Tunisia that is sea (WorldCover water or no-data)"

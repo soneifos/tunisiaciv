@@ -1,0 +1,211 @@
+"""Build compact web assets into web/public/data/ from data/processed/.
+
+Outputs
+  geo/delegations.topo.json   simplified delegation polygons (id, gov id, FR/AR names)
+  geo/hexes.json              H3 cells: id, parent delegation index, terrain code
+  lenses/<id>.json            per lens/view: score + component metric values per unit (admin2, h3)
+  index.json                  lens/view definitions, metric metadata, terrain legend
+  provenance.json             every metric -> source_id, period, level, method; every source -> url, license
+Also prints a coverage report (nulls per lens per governorate) and the population sanity check.
+"""
+import json
+from datetime import UTC, datetime
+
+import numpy as np
+import pandas as pd
+import topojson
+
+from pipeline.build.terrain import LABELS as TERRAIN_LABELS
+from pipeline.build.terrain import REQUIRED as TERRAIN_INPUTS
+from pipeline.build.terrain import classify
+from pipeline.common.paths import CENSUS_2024_TOTAL, PROCESSED, WEB_DATA, load_yaml
+from pipeline.common.units import load_units
+
+LEVELS = ("admin2", "h3")  # levels shown in the web app (admin1 is kept in data/processed)
+MAX_BYTES = 2_000_000
+
+
+# ---------------------------------------------------------------- metrics + provenance
+def metric_meta(name: str, level: str, registry: dict) -> dict:
+    m = registry[name]
+    lv = m.get("by_level", {}).get(level, {})
+    return {"source_id": lv.get("source_id", m.get("source_id")),
+            "method": lv.get("method", m.get("method")),
+            "estimated": bool(lv.get("estimated", m.get("estimated", False)))}
+
+
+def load_level(level: str, registry: dict) -> tuple[pd.DataFrame, dict]:
+    """Wide table unit_id x metric with only registered metrics from their registered source."""
+    parts, years = [], {}
+    for f in sorted(PROCESSED.glob(f"*__{level}.parquet")):
+        df = pd.read_parquet(f)
+        if "metric" not in df.columns:
+            continue
+        for name, g in df.groupby("metric"):
+            if name not in registry or (level == "h3" and name == "area_km2"):
+                continue
+            if g.source_id.iloc[0] != metric_meta(name, level, registry)["source_id"]:
+                continue
+            parts.append(g)
+            years[name] = int(g.year.iloc[0])
+    long = pd.concat(parts, ignore_index=True)
+    dup = long.duplicated(["unit_id", "metric"])
+    assert not dup.any(), long[dup]
+    return long.pivot(index="unit_id", columns="metric", values="value"), years
+
+
+def source_registry() -> dict:
+    out = {}
+    for group in load_yaml("sources.yaml").values():
+        out.update(group)
+    return out
+
+
+# ---------------------------------------------------------------- lens scores
+def percentile(s: pd.Series, higher_is_better: bool = True) -> pd.Series:
+    """0-10 percentile rank within the level; NaN stays NaN."""
+    r = s.rank(pct=True, method="average")
+    return (r if higher_is_better else 1 - r + 1 / s.notna().sum()) * 10
+
+
+def lens_scores(wide: pd.DataFrame, weights: dict, registry: dict) -> tuple[pd.Series, list, list]:
+    avail = [m for m in weights if m in wide.columns]
+    missing = [m for m in weights if m not in wide.columns]
+    if not avail:
+        return pd.Series(np.nan, index=wide.index), avail, missing
+    tot = sum(weights[m] for m in avail)
+    score = sum(percentile(wide[m], registry[m].get("higher_is_better", True)) * weights[m] for m in avail) / tot
+    return score, avail, missing  # NaN if any available component is NaN (never partially filled)
+
+
+# ---------------------------------------------------------------- writers
+def rnd(v, nd=4):
+    if v is None or (isinstance(v, float) and not np.isfinite(v)):
+        return None
+    return float(f"{v:.{nd}g}")
+
+
+def series_dict(s: pd.Series, nd=4) -> dict:
+    return {k: rnd(v, nd) for k, v in s.items()}
+
+
+def write_json(rel: str, obj) -> int:
+    p = WEB_DATA / rel
+    p.parent.mkdir(parents=True, exist_ok=True)
+    txt = json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
+    p.write_text(txt)
+    size = len(txt.encode())
+    flag = "  <-- OVER 2 MB" if size > MAX_BYTES else ""
+    print(f"  {rel}: {size / 1e3:.0f} kB{flag}")
+    return size
+
+
+def build_geo(deleg) -> None:
+    g = deleg[["unit_id", "gov_id", "name_fr", "name_ar", "gov_fr", "gov_ar", "geometry"]].rename(
+        columns={"unit_id": "id", "gov_id": "gov"})
+    topo = topojson.Topology(g, prequantize=1e5, toposimplify=0.0015, object_name="delegations")
+    p = WEB_DATA / "geo" / "delegations.topo.json"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(topo.to_json())
+    print(f"  geo/delegations.topo.json: {p.stat().st_size / 1e3:.0f} kB")
+
+
+# ---------------------------------------------------------------- main
+def main() -> None:
+    reg = load_yaml("metrics.yaml")["metrics"]
+    cfg = load_yaml("lenses.yaml")
+    sources = source_registry()
+    deleg = load_units("admin2")
+    hexes = load_units("h3")
+
+    wide, years = {}, {}
+    for level in LEVELS:
+        wide[level], years[level] = load_level(level, reg)
+
+    # sanity: population totals
+    for level in LEVELS:
+        tot = wide[level]["population"].sum()
+        ok = abs(tot - CENSUS_2024_TOTAL) < 1
+        print(f"  population {level}: {tot:,.0f} vs census {CENSUS_2024_TOTAL:,} -> {'OK' if ok else 'MISMATCH'}")
+
+    # terrain per hex
+    terrain = classify(wide["h3"].reindex(columns=TERRAIN_INPUTS))
+    print("  terrain:", terrain.value_counts(dropna=False).to_dict())
+
+    # geometry assets
+    build_geo(deleg)
+    d_index = {u: i for i, u in enumerate(deleg.unit_id)}
+    write_json("geo/hexes.json", {"res": 6, "delegations": deleg.unit_id.tolist(),
+                                  "cells": [[h, d_index[d], terrain.get(h)]
+                                            for h, d in zip(hexes.unit_id, hexes.deleg_id)]})
+
+    # lenses and views
+    index = {"generated": datetime.now(UTC).isoformat(timespec="seconds"), "levels": list(LEVELS),
+             "lenses": [], "views": [], "metrics": {}, "terrain": TERRAIN_LABELS,
+             "census_total_2024": CENSUS_2024_TOTAL}
+    coverage = {}
+    gov_of = deleg.set_index("unit_id")["gov_fr"]
+
+    for lid, lens in cfg["lenses"].items():
+        if lens.get("live"):
+            continue  # live lenses arrive in Phase 4
+        out = {"id": lid, "kind": "lens", "levels": {}}
+        for level in LEVELS:
+            score, avail, missing = lens_scores(wide[level], lens["metrics"], reg)
+            out["levels"][level] = {"score": series_dict(score, 3) if avail else {},
+                                    "metrics": {m: series_dict(wide[level][m]) for m in avail}}
+            if level == "admin2":
+                coverage[lid] = score[score.isna()].index.tolist() if avail else []
+        index["lenses"].append({"id": lid, "label": lens["label"], "icon": lens["icon"],
+                                "weights": lens["metrics"], "available": avail, "missing": missing})
+        write_json(f"lenses/{lid}.json", out)
+
+    for vid, view in cfg["views"].items():
+        out = {"id": vid, "kind": "view", "levels": {}}
+        for level in LEVELS:
+            ms = [m for m in view["metrics"] if m in wide[level].columns]
+            out["levels"][level] = {"metrics": {m: series_dict(wide[level][m]) for m in ms}}
+            if level == "admin2":
+                coverage[vid] = wide[level][ms][wide[level][ms].isna().any(axis=1)].index.tolist()
+        if vid == "terrain":
+            out["levels"]["h3"]["terrain"] = {k: v for k, v in terrain.items()}
+        index["views"].append({"id": vid, "label": view["label"], "icon": view["icon"],
+                               "metrics": [m for m in view["metrics"] if m in wide["admin2"].columns]})
+        write_json(f"lenses/{vid}.json", out)
+
+    # metric metadata + provenance
+    prov = {"generated": index["generated"], "metrics": {}, "sources": {}}
+    used_sources = set()
+    for name, m in reg.items():
+        levels = {lv: metric_meta(name, lv, reg) | {"year": years[lv].get(name)}
+                  for lv in LEVELS if name in wide[lv].columns}
+        if not levels:
+            continue
+        index["metrics"][name] = {"label": m["label"], "unit": m["unit"], "pct": bool(m.get("pct")),
+                                  "period": m["period"], "levels": levels}
+        prov["metrics"][name] = {"label": m["label"]["en"], "period": m["period"], "levels": levels}
+        used_sources |= {v["source_id"] for v in levels.values()}
+    for sid in sorted(used_sources):
+        s = sources[sid]
+        prov["sources"][sid] = {k: (str(s[k]) if s.get(k) is not None else None)
+                                for k in ("name", "url", "license", "citation", "accessed", "notes")}
+        if not s.get("license") or str(s.get("license")).startswith("TODO"):
+            print(f"  WARNING source {sid} has no license recorded")
+    write_json("index.json", index)
+    write_json("provenance.json", prov)
+
+    # coverage report (rule 4: never skip regions silently)
+    print("  coverage (delegations with null score/values, by governorate):")
+    for lid, nulls in coverage.items():
+        lens_def = next((x for x in index["lenses"] if x["id"] == lid), None)
+        if lens_def is not None and not lens_def["available"]:
+            print(f"    {lid:11s} NO DATA YET (needs {', '.join(lens_def['missing'])})")
+            continue
+        by_gov = pd.Series([gov_of[u] for u in nulls]).value_counts().to_dict() if nulls else {}
+        print(f"    {lid:11s} {len(nulls)}/{len(deleg)} null {by_gov or ''}")
+    th = wide["h3"]
+    print(f"    hexes: {len(th)}, terrain null: {int(terrain.isna().sum())}")
+
+
+if __name__ == "__main__":
+    main()

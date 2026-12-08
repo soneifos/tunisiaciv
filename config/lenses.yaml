@@ -1,4 +1,5 @@
-# UI lenses. weights are starting points — tune them, document changes in docs/CIV_MAPPING.md
+# UI lenses. A lens score uses the metrics that exist in the build (others are listed as
+# "coming soon" in the UI, never faked). weights are starting points — tune them, document changes in docs/CIV_MAPPING.md
 lenses:
   food:
     label: {fr: Nourriture, ar: الغذاء, en: Food}
@@ -11,7 +12,9 @@ lenses:
   gold:
     label: {fr: Or, ar: الذهب, en: Gold}
     icon: "💰"
-    metrics: {nightlights_per_capita: 0.6, household_wealth_index: 0.4}
+    # nightlights_mean replaces nightlights_per_capita: the light product saturates at DN 63 in dense
+    # cities, so per-capita brightness ranks the densest (and richest) districts lowest. See CIV_MAPPING.
+    metrics: {nightlights_mean: 0.6, household_wealth_index: 0.4}
   science:
     label: {fr: Science, ar: العلوم, en: Science}
     icon: "🔬"
@@ -37,3 +40,18 @@ lenses:
     icon: "🏖️"
     live: true
     metrics: {sea_temperature: 0.4, wave_height_inv: 0.3, air_temperature: 0.3}
+
+# Non-yield views: show one raw metric at a time (no score). The first metric is the default.
+views:
+  terrain:
+    label: {fr: Terrain, ar: التضاريس, en: Terrain}
+    icon: "⛰️"
+    metrics: [elevation_mean, slope_mean, elevation_max, tree_share, cropland_share, bare_share, builtup_share]
+  population:
+    label: {fr: Population, ar: السكان, en: Population}
+    icon: "👥"
+    metrics: [population_density, population]
+  climate:
+    label: {fr: Climat, ar: المناخ, en: Climate}
+    icon: "🌦️"
+    metrics: [rainfall_annual, temp_mean_annual, temp_max_warmest_month, temp_min_coldest_month]
