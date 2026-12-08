@@ -32,3 +32,50 @@ Only place resource markers where a source supports them; store the source per m
 ## City View
 For each major city: population (2024 & 2014), yields, top 5 POI categories, nearest dam level,
 weather now, heritage sites nearby, internet speed, short advisor summary.
+
+## Implementation notes (Phase 1, Dec 2026)
+
+### Spatial units
+- COD-AB 2022 has an extra "region" level: **governorate = COD-AB adm2 (24)**, **delegation = COD-AB adm3
+  (264)**. INS 2024 lists 279 delegations (15 created since); census secteurs are re-aggregated into the
+  264 COD-AB delegations (`pipeline/process/ins_rgph.py`), so totals stay exact.
+- Hex tiles: H3 res 6 (~36 km², 4,117 cells), every cell overlapping Tunisia, parent delegation = largest
+  overlap. Raster stats use the hex ∩ Tunisia geometry so sea pixels never count. 28 small urban
+  delegations are not the majority parent of any hex — use the delegation view for them.
+
+### Lens scores
+Score (0–10) = weighted mean of the **percentile ranks** of the lens metrics, computed separately per level
+(delegations among delegations, hexes among hexes). Only metrics that exist are used and the weights
+are renormalised; missing metrics are listed in the UI as "pas encore de données". A unit missing any
+used metric gets no score (never partially filled). Raw metric views colour by quantiles.
+
+Weight changes vs. the original table:
+- **Gold** uses `nightlights_mean` (brightness intensity) instead of `nightlights_per_capita`: the
+  harmonized night-light product saturates at DN 63 in dense cities (15 delegations of Grand Tunis /
+  Sousse are at 63), so per-capita brightness would rank the densest districts lowest.
+
+### Population on hexes (estimated)
+Census 2024 delegation totals distributed with WorldPop 2024 (100 m, constrained) as weights. QA note:
+WorldPop's own delegation totals differ strongly from the census in places (0.14× Tozeur, 6.9× Kerkennah,
+17× Matmata), so WorldPop is used **only** for the within-delegation pattern; census totals are kept.
+
+### Terrain rules (per hex, first match wins) — `pipeline/build/terrain.py`
+| Terrain | Rule |
+|---|---|
+| Lake / sebkha | inland water + wetland ≥ 40 % |
+| Coast | sea ≥ 30 % of the full hexagon |
+| Salt flat (chott) | bare ≥ 80 %, mean slope < 0.3°, mean elevation < 60 m |
+| Oasis | rainfall < 200 mm and tree cover ≥ 12 % |
+| Mountains | mean slope ≥ 9°, or elevation ≥ 700 m with slope ≥ 5° |
+| Forest | tree cover ≥ 35 % |
+| Desert | bare ≥ 60 % |
+| Hills | elevation ≥ 400 m or slope ≥ 4° |
+| Grassland | rainfall ≥ 400 mm |
+| Plains | everything else |
+Thresholds were checked on known places (Chott el Djerid, Tozeur/Nefta/Kebili, Kroumirie, Chambi, Cap Bon,
+Sebkha Sidi El Hani, Kasserine high plateau) — see `tests/test_terrain.py`.
+
+### Colour
+Sequential ramps (one hue, light→dark) validated with the dataviz palette validator against the map's fog
+colour. Terrain uses physical-map colours; 10 classes cannot pass all-pairs colour-blind separation, so each
+terrain also has a glyph on the map (zoom ≥ 7) and its name in the legend and tooltip.

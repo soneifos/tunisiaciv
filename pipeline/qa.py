@@ -1,0 +1,77 @@
+"""QA of built web assets: coverage, sanity, outliers, provenance. `python -m pipeline.qa [lens ...]`"""
+import json
+import sys
+
+import pandas as pd
+
+from pipeline.common.paths import CENSUS_2024_TOTAL, WEB_DATA
+from pipeline.common.units import load_units
+
+
+def load(p):
+    return json.loads((WEB_DATA / p).read_text())
+
+
+def main(only: list[str]) -> int:
+    idx, prov = load("index.json"), load("provenance.json")
+    deleg = load_units("admin2").set_index("unit_id")
+    hexes = load_units("h3").set_index("unit_id")
+    problems = 0
+    ids = [x["id"] for x in idx["lenses"] + idx["views"] if not only or x["id"] in only]
+
+    print("== 1. coverage (nulls)")
+    for lid in ids:
+        d = load(f"lenses/{lid}.json")
+        for level, units in (("admin2", deleg), ("h3", hexes)):
+            lv = d["levels"][level]
+            series = {"score": lv["score"]} if lv.get("score") else {}
+            series |= lv["metrics"]
+            if not series:
+                print(f"  {lid:10s} {level:6s} no data yet (lens has no built metric)")
+                continue
+            for name, vals in series.items():
+                s = pd.Series(vals).reindex(units.index)
+                n = int(s.isna().sum())
+                if n:
+                    problems += 1
+                    gov = (units.loc[s[s.isna()].index, "gov_fr"] if level == "admin2"
+                           else deleg.loc[units.loc[s[s.isna()].index, "deleg_id"], "gov_fr"])
+                    print(f"  {lid:10s} {level:6s} {name}: {n} null -> {gov.value_counts().to_dict()}")
+        print(f"  {lid:10s} checked")
+
+    print("== 2. sanity")
+    pop = load("lenses/population.json")["levels"]
+    for level in ("admin2", "h3"):
+        tot = sum(v for v in pop[level]["metrics"]["population"].values() if v is not None)
+        ok = abs(tot - CENSUS_2024_TOTAL) <= 1 if level == "admin2" else abs(tot - CENSUS_2024_TOTAL) < 100  # hexes: 6 s.f.
+        problems += not ok
+        print(f"  population {level}: {tot:,.0f} vs {CENSUS_2024_TOTAL:,} ({'OK' if ok else 'MISMATCH'}, web rounding)")
+    print("  outliers (top/bottom 1% of delegations):")
+    for lid in ids:
+        for name, vals in load(f"lenses/{lid}.json")["levels"]["admin2"]["metrics"].items():
+            s = pd.Series(vals).dropna()
+            if len(s) < 10:
+                continue
+            lo, hi = s.quantile(0.01), s.quantile(0.99)
+            fmt = lambda part: ", ".join(f"{deleg.name_fr[u]} ({deleg.gov_fr[u]}) {v:.4g}" for u, v in part.items())
+            print(f"    {name:24s} low: {fmt(s[s <= lo])} | high: {fmt(s[s >= hi])}")
+
+    print("== 3. provenance")
+    for m, meta in idx["metrics"].items():
+        for level, x in meta["levels"].items():
+            missing = [k for k in ("source_id", "year") if x.get(k) in (None, "")]
+            pm = prov["metrics"].get(m, {}).get("levels", {}).get(level)
+            if missing or not pm or x["source_id"] not in prov["sources"]:
+                problems += 1
+                print(f"  {m} [{level}] missing {missing or 'provenance entry/source'}")
+    for sid, s in prov["sources"].items():
+        if not s.get("license"):
+            problems += 1
+            print(f"  source {sid}: no license")
+    print(f"  {len(idx['metrics'])} metrics, {len(prov['sources'])} sources checked")
+    print(f"== {problems} problem(s)")
+    return problems
+
+
+if __name__ == "__main__":
+    sys.exit(1 if main(sys.argv[1:]) else 0)

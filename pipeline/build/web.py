@@ -85,7 +85,7 @@ def rnd(v, nd=4):
     return float(f"{v:.{nd}g}")
 
 
-def series_dict(s: pd.Series, nd=4) -> dict:
+def series_dict(s: pd.Series, nd=6) -> dict:
     return {k: rnd(v, nd) for k, v in s.items()}
 
 

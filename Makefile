@@ -1,4 +1,4 @@
-.PHONY: setup fetch process build dev all test
+.PHONY: setup fetch process build dev all test qa
 
 setup:
 	uv sync
@@ -19,4 +19,7 @@ dev:
 test:
 	uv run pytest -q
 
-all: fetch process build
+qa:
+	uv run python -m pipeline.qa
+
+all: fetch process build qa

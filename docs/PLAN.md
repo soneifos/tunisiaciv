@@ -3,20 +3,25 @@
 Tick boxes as you go. Each phase must end with a working map.
 
 ## Phase 0 — Foundations
-- [ ] `make setup` works (uv, Python deps, Node deps in `web/`)
-- [ ] Fetch OCHA COD-AB boundaries (admin0/1/2), keep AR/FR names + pcodes
-- [ ] Build H3 res-6 hex grid clipped to Tunisia, with parent admin2 pcode per hex
-- [ ] Web: MapLibre map with delegations + hex toggle, hover tooltip (name AR/FR), Civ-style styling
-- [ ] Provenance system (`provenance.json`) + "Sources" panel
+- [x] `make setup` works (uv, Python deps, Node deps in `web/`)
+- [x] Fetch OCHA COD-AB boundaries (admin0/1/2), keep AR/FR names + pcodes
+      (COD-AB adm2 = governorate, adm3 = delegation in this release — see CIV_MAPPING.md)
+- [x] Build H3 res-6 hex grid clipped to Tunisia, with parent admin2 pcode per hex (4,117 hexes)
+- [x] Web: MapLibre map with delegations + hex toggle, hover tooltip (name AR/FR), Civ-style styling
+- [x] Provenance system (`provenance.json`) + "Sources" panel
 
 ## Phase 1 — Core static lenses (global datasets, full coverage)
-- [ ] Population: WorldPop 100 m grid → hex + delegation; calibrate to RGPH 2024 governorate totals
-- [ ] Gold: VIIRS night lights (annual composite) → hex + delegation
-- [ ] Terrain: Copernicus DEM / SRTM → mean elevation, slope; Civ terrain type per hex
+- [x] Population: WorldPop 100 m grid → hex + delegation; calibrate to RGPH 2024 governorate totals
+      (done better: RGPH 2024 secteur counts → exact delegation totals; WorldPop only distributes them to hexes)
+- [x] Gold: VIIRS night lights (annual composite) → hex + delegation
+      (EOG needs an account → used Harmonized DMSP/VIIRS 2024, Li et al.; license to confirm)
+- [x] Terrain: Copernicus DEM / SRTM → mean elevation, slope; Civ terrain type per hex
       (desert, plains, grassland, hills, mountains, coast, oasis)
-- [ ] Land cover: ESA WorldCover → cropland, trees, built-up, bare/desert shares
-- [ ] Climate: CHIRPS rainfall + WorldClim temperature
-- [ ] Lens switcher UI (Food, Production, Gold, Science, Culture, Faith, Amenities, Water)
+- [x] Land cover: ESA WorldCover → cropland, trees, built-up, bare/desert shares
+- [x] Climate: CHIRPS rainfall + WorldClim temperature
+      (CHIRPS v3 1991–2020; WorldClim host unreachable → CHELSA v2.1 1981–2010, CC0)
+- [x] Lens switcher UI (Food, Production, Gold, Science, Culture, Faith, Amenities, Water)
+      (Science, Culture, Faith, Amenities shown as "bientôt" until Phase 2/3 data exists; QA: `make qa`)
 
 ## Phase 2 — OpenStreetMap & Wikidata
 - [ ] Geofabrik Tunisia extract → POIs: hospitals, clinics, pharmacies, schools, universities,
