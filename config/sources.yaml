@@ -78,7 +78,7 @@ official_tunisia:
       Transport resources (data.transport.tn) and culture resources (openculture.gov.tn) did not answer.
     status: "in use (per-ministry sources: industrie_open_data, moe_schools, moe_bac, inp_monuments)"
   moe_schools:
-    name: Ministère de l'Éducation — établissements scolaires publics et privés (catalog.data.gov.tn)
+    name: Ministère de l'Éducation — établissements scolaires publics, avec GPS (catalog.data.gov.tn)
     url: https://catalog.data.gov.tn/fr/dataset/etablissement-scolaire-public
     access: api
     level: point
@@ -86,8 +86,11 @@ official_tunisia:
     accessed: 2026-12-08
     notes: >-
       6,149 public schools (primary + secondary) with GPS and delegation, updated 2026-03; private schools in a
-      sibling package. 3 rows lack coordinates, 19 fall outside Tunisia. Will replace OSM schools in Science.
-    status: todo
+      sibling package without coordinates (not used). Placement: 6,069 by point; 77 by the delegation named in the list
+      (point missing, outside Tunisia or in another governorate than the school's education office; 8 Ministry
+      spellings mapped to COD-AB names); 3 dropped (2 in Touiref, a delegation newer than COD-AB; 1 without a
+      delegation). Replaces OSM schools (2,869 mapped) in Science.
+    status: processed (public schools)
   moe_bac:
     name: Ministère de l'Éducation — examen du baccalauréat 2024 (catalog.data.gov.tn)
     url: https://catalog.data.gov.tn/fr/dataset/examen-baccalaureat

@@ -47,7 +47,8 @@ Tick boxes as you go. Each phase must end with a working map.
       tourism, transport), document choices in `config/sources.yaml` → `docs/DATA_GOV_TN.md` (2,945 datasets;
       picks: official schools with GPS, bac 2024 by region, INP protected monuments; transport host down,
       no tourism data, health lists incomplete / without coordinates)
-- [ ] Official schools (moe_schools) → Science, replacing OSM schools
+- [x] Official schools (moe_schools) → Science, replacing OSM schools: 6,146 public schools placed (OSM had
+      2,869); private schools not published with coordinates
 - [ ] Bac 2024 pass rate by governorate (moe_bac) → Science
 - [ ] INP protected monuments (inp_monuments) → Culture
 - [ ] ONAGRI: dam-by-dam reserves → "Fresh Water" resource (WAITING: agridata.tn dataset is private, access

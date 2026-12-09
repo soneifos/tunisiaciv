@@ -160,3 +160,11 @@ terrain also has a glyph on the map (zoom ≥ 7) and its name in the legend and 
   types; DGEDA). Cropped area, not equipped land: intercropping can count the same plot twice. Blue ramp, as it
   is about water use. Milk collection was left out: it counts deliveries to collection centres, so governorates
   without a centre show 0 dairy, which would mislead.
+
+### Phase 3 — official school list (Science)
+- `schools_per_1000` now counts public schools from the Ministry of Education list (6,149 schools with GPS,
+  March 2026) instead of OSM (2,869 mapped). Each school is placed by its point when the point lies in its
+  education office's governorate; otherwise by the delegation named in the list (77 schools; 8 spellings mapped to
+  COD-AB names); 3 cannot be placed. Hexes count located points only.
+- Private schools (1,317) are listed without coordinates, so the metric is public schools only (labelled so).
+- Per resident, rural delegations with many small schools rank highest; dense suburbs (Soukra, Le Kram) lowest.

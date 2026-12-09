@@ -149,13 +149,15 @@ metrics:
     scale: linear
     method: "Share of land area tagged landuse=industrial in OpenStreetMap (mapped areas only)"
   schools_per_1000:
-    label: {fr: Écoles pour 1000 hab., ar: مدارس لكل 1000 ساكن, en: Schools per 1,000}
+    label: {fr: Écoles publiques pour 1000 hab., ar: مدارس عمومية لكل 1000 ساكن, en: Public schools per 1,000}
     unit: /1000 hab.
-    period: "OSM 2026-12-07"
+    period: "Liste du ministère, mars 2026"
     by_level:
-      admin2: {source_id: osm, method: "Schools mapped in OSM (incomplete: a lower bound) per 1,000 residents (census 2024)"}
-      h3: {source_id: osm, estimated: true,
-           method: "Schools mapped in OSM per 1,000 residents (estimated hex population); null below 100 residents"}
+      admin2: {source_id: moe_schools,
+               method: "Public primary and secondary schools (Ministry of Education list with GPS) per 1,000 residents (census 2024); a school whose point lies outside its education office's governorate is counted in the delegation named in the list. Private schools not included (no coordinates published)"}
+      admin1: {source_id: moe_schools, method: "Public schools per 1,000 residents (census 2024)"}
+      h3: {source_id: moe_schools, estimated: true,
+           method: "Public schools located in the hexagon per 1,000 residents (estimated hex population); null below 100 residents"}
   places_of_worship_density:
     label: {fr: Lieux de culte pour 1000 hab., ar: دور العبادة لكل 1000 ساكن, en: Places of worship per 1,000}
     unit: /1000 hab.
