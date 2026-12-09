@@ -7,7 +7,7 @@ import type { Topology, GeometryCollection } from 'topojson-specification';
 import type { Feature, FeatureCollection, Polygon, Point } from 'geojson';
 import { FOG, INK, NO_DATA, REVERSED, TERRAIN_STYLE, rampFor } from './colors';
 import {
-  getJSON, getLens, type Hexes, type I18n, type Index, type Fires, type LensData, type Level, type Markers, type Provenance, type Values,
+  getJSON, getLens, setUnitOrder, type Hexes, type I18n, type Index, type Fires, type LensData, type Level, type Markers, type Provenance, type Values,
 } from './data';
 import { beachLens, COMFORT, DAYS, fetchBeach, type Beach } from './beach';
 import { aqiBand, describe, fetchAir, fetchWeather, type Air, type Weather } from './weather';
@@ -27,6 +27,10 @@ const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as
 const nf = (d: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: d });
 document.documentElement.lang = lang;
 const rtl = lang === 'ar';
+// phones: compact bar, legend folded at the bottom, no hover tooltips on touch screens
+const narrow = () => matchMedia('(max-width: 760px)').matches;
+const noHover = matchMedia('(hover: none)').matches;
+let legendOpen = !narrow();
 document.documentElement.dir = rtl ? 'rtl' : 'ltr';
 // names: the current language's script first (Arabic in AR, French otherwise)
 const nm = (fr: string, ar: string | null | undefined) => (lang === 'ar' && ar ? ar : fr);
@@ -99,12 +103,13 @@ async function liveLens(id: string): Promise<LensData> {
 }
 
 // ------------------------------------------------------------------ map setup
+const TUNISIA: [[number, number], [number, number]] = [[7.4, 30.1], [11.7, 37.6]];
 const map = new MLMap({
   container: 'map',
   style: { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': FOG } }] },
-  bounds: [[7.4, 30.1], [11.7, 37.6]],
+  bounds: TUNISIA,
   // the legend sits on the inline-end side (right, or left in Arabic); the card and attribution on the other one
-  fitBoundsOptions: { padding: { top: 90, bottom: 30, [rtl ? 'right' : 'left']: 30, [rtl ? 'left' : 'right']: 340 } },
+  fitBoundsOptions: { padding: narrow() ? 20 : { top: 90, bottom: 30, [rtl ? 'right' : 'left']: 30, [rtl ? 'left' : 'right']: 340 } },
   attributionControl: false,
   dragRotate: false,
 });
@@ -375,6 +380,8 @@ async function init() {
     const [lat, lng] = cellToLatLng(h);
     if (t) hexPts.features.push({ type: 'Feature', properties: { t }, geometry: { type: 'Point', coordinates: [lng, lat] } });
   }
+  // lens files are arrays in hexes.json order (the topology may list delegations in another order)
+  setUnitOrder({ admin2: hexes.delegations, h3: ids.h3 });
   const sameGov = (a: any, b: any) => a !== b && a.properties.gov === b.properties.gov;
   const diffGov = (a: any, b: any) => a !== b && a.properties.gov !== b.properties.gov;
 
@@ -576,7 +583,7 @@ async function renderLegend(ramp: string[], breaks: number[]) {
   if (isClient(state.active)) lensInfo = livPanel();
   const caveats = caveatsFor(shown);
   const sparse = !live && state.level === 'h3' && !current!.classMode && ids.h3.some((h) => hexSparse[h] && current!.values![h] == null);
-  el.innerHTML = `<h2>${def.icon} ${L(def.label)}${lang === 'ar' ? '' : ` <span class="ar" dir="rtl">${def.label.ar}</span>`}</h2>
+  el.innerHTML = `<h2>${def.icon} ${L(def.label)}${lang === 'ar' ? '' : ` <span class="ar" dir="rtl">${def.label.ar}</span>`}<button class="fold" aria-expanded="${legendOpen}" aria-label="${t('legend_toggle')}">${legendOpen ? '▾' : '▴'}</button></h2>
     ${live ? await daySelect() : ''}${select}${body}${lensInfo}${caveats}
     <div class="nodata"><i style="background:${NO_DATA}"></i> ${live && beachData ? t('no_coast') : t('no_data')}</div>
     ${sparse ? `<div class="nodata"><i class="hatch"></i> ${t('sparse_legend', { n: sparseRule.min_pop })}</div>` : ''}
@@ -589,6 +596,8 @@ async function renderLegend(ramp: string[], breaks: number[]) {
     render();
   });
   if (isClient(state.active)) bindLivPanel();
+  el.classList.toggle('folded', narrow() && !legendOpen);
+  el.querySelector('h2')!.addEventListener('click', () => { if (narrow()) setLegendOpen(!legendOpen); });
   $('#day')?.addEventListener('change', (e) => {
     state.day = Number((e.target as HTMLSelectElement).value);
     render();
@@ -695,6 +704,7 @@ function bindHover() {
   const tip = $('#tooltip');
   let tipKey: string | null = null;
   map.on('mousemove', (e) => {
+    if (noHover) return; // touch: a tap opens the card instead
     const { marker, unit } = hit(e.point);
     const key = marker ? `${marker.layer.id}:${marker.properties.i}` : unit ? `u:${unit.id}` : null;
     if (!key) {
@@ -724,6 +734,7 @@ function bindHover() {
   map.on('mouseout', () => { clearHover(); tipKey = null; });
   map.on('click', async (e) => {
     const { marker, unit } = hit(e.point);
+    if (narrow() && (marker || unit)) setLegendOpen(false);
     if (marker?.layer.id.startsWith('places-')) return openCard(await cityView(Number(marker.properties.i)));
     if (marker) return openCard(markerHTML(marker.layer.id, Number(marker.properties.i), true));
     if (unit) openCard(unitHTML(String(unit.id)));
@@ -869,6 +880,13 @@ function closeCard() {
 }
 
 // ------------------------------------------------------------------ explorer panel (explorer.ts)
+function setLegendOpen(open: boolean) {
+  legendOpen = open;
+  const el = $('#legend');
+  el.classList.toggle('folded', narrow() && !open);
+  const b = el.querySelector('.fold');
+  if (b) { b.textContent = open ? '▾' : '▴'; b.setAttribute('aria-expanded', String(open)); }
+}
 function setLevel(lv: Level) {
   if (state.level !== lv) $<HTMLButtonElement>(`#level button[data-level="${lv}"]`).click();
 }
@@ -881,11 +899,14 @@ function fitDelegation(did: string) {
     } else (c as unknown[]).forEach(walk);
   };
   walk(delegGeom[did].geometry.coordinates);
-  // keep the delegation clear of the explorer (inline-start) and the legend (inline-end)
+  // keep the delegation clear of the explorer (inline-start) and the legend (inline-end);
+  // on phones, above the card (bottom sheet, up to 55 % of the height)
+  const top = $('#topbar').getBoundingClientRect().bottom + 10;
   const side = Math.min($('#explorer').getBoundingClientRect().width + 30, innerWidth / 2);
   const other = Math.min($('#legend').getBoundingClientRect().width + 30, innerWidth / 4);
-  map.fitBounds([[w, s], [e, n]], { maxZoom: 9.5, duration: 600,
-    padding: { top: 110, bottom: 40, [rtl ? 'right' : 'left']: side, [rtl ? 'left' : 'right']: other } });
+  const padding = narrow() ? { top, bottom: innerHeight * 0.55 + 10, left: 20, right: 20 }
+    : { top, bottom: 40, [rtl ? 'right' : 'left']: side, [rtl ? 'left' : 'right']: other };
+  map.fitBounds([[w, s], [e, n]], { maxZoom: 9.5, duration: 600, padding });
 }
 function hoverDeleg(did: string | null) {
   if (hovered) map.removeFeatureState({ source: SRC[state.level], id: hovered }, 'hover');
@@ -893,13 +914,16 @@ function hoverDeleg(did: string | null) {
   if (did && state.level === 'admin2') map.setFeatureState({ source: 'deleg', id: (hovered = did) }, { hover: true });
 }
 function selectDeleg(did: string) {
+  if (narrow()) { closeExplorer(); setLegendOpen(false); }
   setLevel('admin2');
   fitDelegation(did);
   openCard(unitHTML(did));
   exHighlight(did, false, true);
+  hoverDeleg(did); // outline it (no hover on touch screens)
 }
 function toggleExplorer() {
   if (explorerOpen()) return closeExplorer();
+  if (narrow()) closeCard(); // the explorer covers the screen on phones
   setLevel('admin2'); // the explorer compares delegations
   openExplorer({
     index, deleg, fmt, label, sourcesLine,
@@ -992,8 +1016,10 @@ function setupPage() {
   $('#level').setAttribute('aria-label', t('level_aria'));
   $('#level button[data-level="h3"]').textContent = t('hexagons');
   $('#level button[data-level="admin2"]').textContent = t('delegations');
-  $('#sources-btn').textContent = t('sources_btn');
-  $('#explorer-btn').textContent = t('explorer_btn');
+  // icon + label; phones show the icon only
+  const iconLabel = (s: string) => { const i = s.indexOf(' '); return `${s.slice(0, i)}<span class="bl">${s.slice(i)}</span>`; };
+  $('#sources-btn').innerHTML = iconLabel(t('sources_btn'));
+  $('#explorer-btn').innerHTML = iconLabel(t('explorer_btn'));
   const box = $('#lang');
   box.setAttribute('aria-label', t('lang_aria'));
   box.innerHTML = LANGS.map(([l, txt]) => `<button data-lang="${l}" class="${l === lang ? 'on' : ''}" lang="${l}">${txt}</button>`).join('');
@@ -1007,7 +1033,15 @@ const placeBelowBar = () =>
   document.documentElement.style.setProperty('--below-bar', `${$('#topbar').getBoundingClientRect().bottom + 10}px`);
 addEventListener('resize', placeBelowBar);
 
-init().then(placeBelowBar).catch((err) => {
+// fit Tunisia between the top bar and the legend (bottom sheet on phones, side panel otherwise)
+function fitTunisia() {
+  const top = $('#topbar').getBoundingClientRect().bottom + 10;
+  const pad = narrow()
+    ? { top, bottom: innerHeight - $('#legend').getBoundingClientRect().top + 10, left: 10, right: 10 }
+    : { top, bottom: 30, [rtl ? 'right' : 'left']: 30, [rtl ? 'left' : 'right']: $('#legend').getBoundingClientRect().width + 40 };
+  if (innerHeight - pad.top - pad.bottom > 120) map.fitBounds(TUNISIA, { padding: pad, duration: 0 });
+}
+init().then(() => { placeBelowBar(); fitTunisia(); }).catch((err) => {
   console.error(err);
   $('#legend').innerHTML = `<p class="error">${t('load_error', { e: err.message })}</p>`;
 });

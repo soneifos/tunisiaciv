@@ -112,6 +112,11 @@ Blocked: OpenAQ, GDELT, ONAGRI dam levels (agridata access) — carried over.
       (logical CSS properties, legend/card/attribution swap sides), Arabic names first, ar-TN number format,
       metric periods trilingual in `config/metrics.yaml`. Source descriptions/methods stay in English (flagged).
 - [ ] Mobile layout, performance pass, deploy
+  - [x] mobile (2026-12-09): compact bar, scrolling lens strip, folding legend sheet, full-width card and
+        explorer, map fitted between bar and legend, tap = card (no hover tooltips on touch screens)
+  - [x] performance (2026-12-09): lens files store arrays aligned on hexes.json (`delegations`, `cells`):
+        all lens files 985 → 427 kB gzip, terrain (first view) 199 → ~100 kB; QA checks the alignment
+  - [ ] deploy
 
 ## Stretch ideas
 - [ ] 2014 → 2024 "turns": replay a decade of change with a turn slider

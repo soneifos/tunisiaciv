@@ -109,11 +109,6 @@ table.metrics { border-collapse: collapse; font-size: 12px; width: 100%; }
 table.metrics th, table.metrics td { text-align: start; border-bottom: 1px dotted var(--ink-soft); padding: 3px 6px; vertical-align: top; }
 code { font-size: 11px; background: rgba(107,84,52,.12); padding: 0 3px; border-radius: 3px; }
 
-@media (max-width: 760px) {
-  #legend { top: auto; bottom: 10px; right: 10px; left: 10px; width: auto; max-height: 40vh; }
-  #card { display: none; }
-  .lens .lb { display: none; }
-}
 
 /* Phase 2: sparse hexes, caveats, markers, City View */
 .nodata i.hatch { background: repeating-linear-gradient(135deg, #d9d2c3 0 3px, rgba(59,42,23,.45) 3px 4.5px); }
@@ -184,3 +179,37 @@ html:lang(ar) #liv-reset { font-family: var(--arabic); }
 #liv-top li small { color: var(--ink-soft); margin-inline-start: 4px; }
 #liv-top li b { float: inline-end; font-variant-numeric: tabular-nums; }
 #liv-top li:hover { background: rgba(227, 179, 65, .3); }
+
+/* ---------------------------------------------------------------- phones */
+#legend h2 .fold { display: none; }
+@media (max-width: 760px) {
+  #topbar { top: 6px; left: 6px; right: 6px; padding: 6px 8px; gap: 6px 8px; border-radius: 6px; }
+  #topbar h1 { font-size: 16px; flex: 1; margin: 0; }
+  #level button, #sources-btn, #explorer-btn, #lang button { font-size: 12.5px; padding: 4px 8px; }
+  #lang button { min-width: 28px; }
+  .bl { display: none; }
+  #level { order: 5; }
+  /* lenses: one horizontally scrolling strip */
+  #lenses { order: 10; flex: 0 0 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 5px; padding-bottom: 1px; }
+  #lenses::-webkit-scrollbar { display: none; }
+  .lens { flex: 0 0 auto; font-size: 12.5px; padding-block: 2px; padding-inline: 3px 9px; }
+  .lens .ic { width: 22px; height: 22px; font-size: 13px; }
+  /* legend: bottom sheet, folded to its colour bar */
+  #legend { inset: auto 6px 6px 6px; width: auto; max-height: 62vh; padding: 10px 12px; }
+  #legend h2 { font-size: 16px; margin-bottom: 6px; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+  #legend h2 .ar { margin-inline-start: auto; }
+  #legend h2 .fold { display: inline-block; border: 1px solid var(--ink-soft); border-radius: 50%; width: 26px; height: 26px;
+    background: #fbf4e0; color: var(--ink); font-size: 13px; line-height: 1; cursor: pointer; padding: 0; flex: none; }
+  html:lang(ar) #legend h2 .fold { margin-inline-start: auto; }
+  #legend.folded > :not(h2):not(select):not(.metric-name):not(.bar):not(.ticks) { display: none; }
+  #legend.folded select { font-size: 13px; padding: 2px 4px; }
+  /* card and explorer: full width sheets */
+  #card, body.exploring #card { inset: auto 6px 6px 6px; width: auto; max-height: 55vh; z-index: 8; }
+  #explorer { inset: var(--below-bar, 84px) 6px 6px 6px; width: auto; display: block; overflow: auto; padding: 10px 12px; }
+  .ex-controls { grid-template-columns: 1fr; }
+  .ex-table { overflow: visible; }
+  .ex-table th { top: -10px; }
+  dialog#sources { padding: 12px 14px; }
+  table.metrics { display: block; overflow-x: auto; }
+  .liv-row { grid-template-columns: 1fr 90px 64px; min-height: 30px; }
+}

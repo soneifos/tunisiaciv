@@ -22,6 +22,7 @@ export const L = (x: { fr: string; ar?: string; en?: string }) => x[lang] || x.f
 
 const FR = {
   title: 'TunisiaCiv — la Tunisie en mode Civilization, à partir de données réelles',
+  legend_toggle: 'Afficher ou masquer la légende',
   lenses_aria: 'Lentilles', level_aria: 'Niveau', lang_aria: 'Langue',
   hexagons: '⬡ Hexagones', delegations: 'Délégations', sources_btn: '📜 Sources',
   attribution: 'Données : voir 📜 Sources',
@@ -136,6 +137,7 @@ type Key = keyof typeof FR;
 
 const EN: Record<Key, string> = {
   title: 'TunisiaCiv — Tunisia as a Civilization map, built from real data',
+  legend_toggle: 'Show or hide the legend',
   lenses_aria: 'Lenses', level_aria: 'Level', lang_aria: 'Language',
   hexagons: '⬡ Hexagons', delegations: 'Delegations', sources_btn: '📜 Sources',
   attribution: 'Data: see 📜 Sources',
@@ -238,6 +240,7 @@ const EN: Record<Key, string> = {
 
 const AR: Record<Key, string> = {
   title: 'TunisiaCiv — تونس على طريقة لعبة «سيفيليزيشن» انطلاقًا من بيانات حقيقية',
+  legend_toggle: 'إظهار أو إخفاء المفتاح',
   lenses_aria: 'العدسات', level_aria: 'المستوى', lang_aria: 'اللغة',
   hexagons: '⬡ سداسيات', delegations: 'المعتمديات', sources_btn: '📜 المصادر',
   attribution: 'البيانات: انظر 📜 المصادر',

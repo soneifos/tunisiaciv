@@ -3,7 +3,8 @@
 Outputs
   geo/delegations.topo.json   simplified delegation polygons (id, gov id, FR/AR names)
   geo/hexes.json              H3 cells: id, parent delegation index, terrain code
-  lenses/<id>.json            per lens/view: score + component metric values per unit (admin2, h3)
+  lenses/<id>.json            per lens/view: score + component metric values per unit (admin2, h3), as arrays
+                              aligned on geo/hexes.json: `delegations` (admin2) and `cells` (h3) order
   index.json                  lens/view definitions, metric metadata, terrain legend
   explorer.json               every delegation x (metric, lens score), column arrays for the Explorer panel
   provenance.json             every metric -> source_id, period, level, method; every source -> url, license
@@ -105,6 +106,11 @@ def rnd(v, nd=4):
 
 def series_dict(s: pd.Series, nd=6) -> dict:
     return {k: rnd(v, nd) for k, v in s.items()}
+
+
+def series_list(s: pd.Series, order: list, nd=6) -> list:
+    """Values aligned on `order` (unit ids are not repeated in every lens file: about half the gzip size)."""
+    return [rnd(v, nd) for v in s.reindex(order)]
 
 
 def write_json(rel: str, obj) -> int:
@@ -236,6 +242,7 @@ def main() -> None:
                                   "cells": [[h, d_index[d], terrain.get(h), int(sp)]
                                             for h, d, sp in zip(hexes.unit_id, hexes.deleg_id, sparse)]})
     sparse_ids = set(hexes.unit_id[sparse])
+    order = {"admin2": deleg.unit_id.tolist(), "h3": hexes.unit_id.tolist()}  # = hexes.json delegations / cells
 
     build_markers()
     build_beach()
@@ -269,8 +276,8 @@ def main() -> None:
             score, avail, missing = lens_scores(wide[level], lens["metrics"], reg)
             if hold:  # built metrics stay available in data/processed but the lens is not published yet
                 score, avail, missing = pd.Series(np.nan, index=wide[level].index), [], list(lens["metrics"])
-            out["levels"][level] = {"score": series_dict(score, 3) if avail else {},
-                                    "metrics": {m: series_dict(wide[level][m]) for m in avail}}
+            out["levels"][level] = {"score": series_list(score, order[level], 3) if avail else [],
+                                    "metrics": {m: series_list(wide[level][m], order[level]) for m in avail}}
             if level == "admin2":
                 coverage[lid] = score[score.isna()].index.tolist() if avail else []
                 if avail:
@@ -289,11 +296,11 @@ def main() -> None:
         out = {"id": vid, "kind": "view", "levels": {}}
         for level in LEVELS:
             ms = [m for m in view["metrics"] if m in wide[level].columns]
-            out["levels"][level] = {"metrics": {m: series_dict(wide[level][m]) for m in ms}}
+            out["levels"][level] = {"metrics": {m: series_list(wide[level][m], order[level]) for m in ms}}
             if level == "admin2":
                 coverage[vid] = wide[level][ms][wide[level][ms].isna().any(axis=1)].index.tolist()
         if vid == "terrain":
-            out["levels"]["h3"]["terrain"] = {k: v for k, v in terrain.items()}
+            out["levels"]["h3"]["terrain"] = [terrain.get(h) for h in order["h3"]]
         index["views"].append({"id": vid, "label": view["label"], "icon": view["icon"],
                                "metrics": [m for m in view["metrics"] if m in wide["admin2"].columns]})
         write_json(f"lenses/{vid}.json", out)

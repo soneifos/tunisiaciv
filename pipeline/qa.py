@@ -12,6 +12,22 @@ def load(p):
     return json.loads((WEB_DATA / p).read_text())
 
 
+def load_lens(lid: str) -> dict:
+    """Lens file with its value arrays turned back into {unit_id: value}, after checking their length."""
+    hx = load("geo/hexes.json")
+    order = {"admin2": hx["delegations"], "h3": [c[0] for c in hx["cells"]]}
+    d = load(f"lenses/{lid}.json")
+    for level, lv in d["levels"].items():
+        cols = {"score": lv["score"]} if lv.get("score") else {}
+        cols |= {f"m:{k}": v for k, v in lv["metrics"].items()}
+        for k, arr in cols.items():
+            assert len(arr) == len(order[level]), f"{lid} {level} {k}: {len(arr)} values for {len(order[level])} units"
+        if lv.get("score"):
+            lv["score"] = dict(zip(order[level], lv["score"]))
+        lv["metrics"] = {k: dict(zip(order[level], v)) for k, v in lv["metrics"].items()}
+    return d
+
+
 def main(only: list[str]) -> int:
     idx, prov = load("index.json"), load("provenance.json")
     deleg = load_units("admin2").set_index("unit_id")
@@ -28,7 +44,7 @@ def main(only: list[str]) -> int:
     if live:
         print(f"  live lenses (browser, Open-Meteo; coverage = coastal delegations only): {', '.join(live)}")
     for lid in ids:
-        d = load(f"lenses/{lid}.json")
+        d = load_lens(lid)
         for level, units in (("admin2", deleg), ("h3", hexes)):
             lv = d["levels"][level]
             series = {"score": lv["score"]} if lv.get("score") else {}
@@ -55,7 +71,7 @@ def main(only: list[str]) -> int:
         print(f"  {lid:10s} checked")
 
     print("== 2. sanity")
-    pop = load("lenses/population.json")["levels"]
+    pop = load_lens("population")["levels"]
     for level in ("admin2", "h3"):
         tot = sum(v for v in pop[level]["metrics"]["population"].values() if v is not None)
         ok = abs(tot - CENSUS_2024_TOTAL) <= 1 if level == "admin2" else abs(tot - CENSUS_2024_TOTAL) < 100  # hexes: 6 s.f.
@@ -63,7 +79,7 @@ def main(only: list[str]) -> int:
         print(f"  population {level}: {tot:,.0f} vs {CENSUS_2024_TOTAL:,} ({'OK' if ok else 'MISMATCH'}, web rounding)")
     print("  outliers (top/bottom 1% of delegations):")
     for lid in ids:
-        for name, vals in load(f"lenses/{lid}.json")["levels"]["admin2"]["metrics"].items():
+        for name, vals in load_lens(lid)["levels"]["admin2"]["metrics"].items():
             s = pd.Series(vals).dropna()
             if len(s) < 10:
                 continue
@@ -99,7 +115,7 @@ def main(only: list[str]) -> int:
     for x in idx["lenses"] + idx["views"]:
         if x.get("live") or x.get("client"):
             continue
-        lv = load(f"lenses/{x['id']}.json")["levels"]["admin2"]
+        lv = load_lens(x['id'])["levels"]["admin2"]
         lens_vals.update(lv["metrics"])
         if lv.get("score"):
             lens_vals[f"score:{x['id']}"] = lv["score"]

@@ -188,8 +188,8 @@ function draw() {
       <g class="dots" fill="${DOT}">${dots}</g><g class="hot"></g></svg><div class="ex-tip hidden"></div>`;
     const svg = chart.querySelector('svg')!;
     const pts = order.map((i) => ({ i, x: ax.px(xs[i]!), y: ay.px(ys[i]!) }));
-    // nearest point within 14 px (a larger hit target than the 8 px dot)
-    svg.addEventListener('mousemove', (e) => {
+    // nearest point within 14 px of the chart's coordinates (a larger hit target than the 8 px dot)
+    const nearest = (e: MouseEvent): string | null => {
       const r = svg.getBoundingClientRect(), k = W / r.width;
       const mx = (e.clientX - r.left) * k, my = (e.clientY - r.top) * k;
       let best: { i: number; d: number } | null = null;
@@ -197,11 +197,15 @@ function draw() {
         const d = Math.hypot(p.x - mx, p.y - my);
         if (d < 14 && (!best || d < best.d)) best = { i: p.i, d };
       }
-      hover(best ? units[best.i] : null, true);
-      svg.style.cursor = best ? 'pointer' : '';
+      return best ? units[best.i] : null;
+    };
+    svg.addEventListener('mousemove', (e) => {
+      const did = nearest(e);
+      hover(did, true);
+      svg.style.cursor = did ? 'pointer' : '';
     });
     svg.addEventListener('mouseleave', () => hover(null, true));
-    svg.addEventListener('click', () => st.hot && ctx.onSelect(st.hot));
+    svg.addEventListener('click', (e) => { const did = nearest(e); if (did) ctx.onSelect(did); }); // taps too
   }
 
   // notes: n, correlation, governorate-level columns, sources

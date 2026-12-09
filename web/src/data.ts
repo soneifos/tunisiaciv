@@ -99,8 +99,37 @@ export async function getJSON<T>(path: string): Promise<T> {
   return r.json() as Promise<T>;
 }
 
+// lens files store value arrays aligned on hexes.json (`delegations` for admin2, `cells` for h3): see build/web.py
+type Col = (number | null)[];
+interface LensFile {
+  id: string;
+  kind: 'lens' | 'view';
+  levels: Record<Level, { score?: Col; metrics: Record<string, Col>; terrain?: (string | null)[] }>;
+}
+let unitOrder: Record<Level, string[]> | null = null;
+export const setUnitOrder = (o: Record<Level, string[]>) => { unitOrder = o; };
+
+function expand<T>(arr: T[], ids: string[], what: string): Record<string, T> {
+  if (arr.length !== ids.length) throw new Error(`${what}: ${arr.length} values for ${ids.length} units`);
+  const out: Record<string, T> = {};
+  ids.forEach((id, i) => { out[id] = arr[i]; });
+  return out;
+}
 const lensCache = new Map<string, Promise<LensData>>();
 export function getLens(id: string): Promise<LensData> {
-  if (!lensCache.has(id)) lensCache.set(id, getJSON<LensData>(`lenses/${id}.json`));
+  if (!lensCache.has(id)) {
+    lensCache.set(id, getJSON<LensFile>(`lenses/${id}.json`).then((f) => {
+      const levels = {} as LensData['levels'];
+      for (const lv of Object.keys(f.levels) as Level[]) {
+        const x = f.levels[lv], ids = unitOrder![lv], w = `${id}/${lv}`;
+        levels[lv] = {
+          score: x.score?.length ? expand(x.score, ids, `${w}/score`) : {},
+          metrics: Object.fromEntries(Object.entries(x.metrics).map(([m, a]) => [m, expand(a, ids, `${w}/${m}`)])),
+          ...(x.terrain ? { terrain: expand(x.terrain, ids, `${w}/terrain`) } : {}),
+        };
+      }
+      return { id: f.id, kind: f.kind, levels };
+    }));
+  }
   return lensCache.get(id)!;
 }
