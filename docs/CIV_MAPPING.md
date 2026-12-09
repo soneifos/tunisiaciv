@@ -303,3 +303,22 @@ terrain also has a glyph on the map (zoom ≥ 7) and its name in the legend and 
   (unemployment), Education advisor (illiteracy), "Où vivre" criterion 💼 "Peu de chômage" (default weight 1).
 - Not available: employment by sector of activity per region (the census publishes it nationally only), regional
   GDP, median income, rents.
+
+### National yields (top bar) and national reports
+`pipeline/build/national.py` writes `web/public/data/national.json`: seven national figures shown in the top bar,
+each opening a "national report" with a governorate / delegation leaderboard.
+
+| Item | Metric | National value |
+|---|---|---|
+| 👥 Population | `population` | sum of the 264 delegations; asserted equal to the census total 11,972,169 |
+| 💼 Unemployment | `unemployment_rate` | INS rates turned into counts with census residents 15+ by sex, summed (17.21 %, as published) |
+| 🎓 Graduates | `higher_education_share` | weighted by residents 10+; count shown = share × residents 10+ ("≈") |
+| 📖 Illiteracy | `illiteracy_rate` | weighted by residents 10+ (17.27 %, as published) |
+| 🚰 Drinking water | `water_access` | weighted by households (94.0 %) |
+| 🌐 Internet at home | `household_internet_access` | governorate-level only: no delegation leaderboard (40.4 %, as published) |
+| 🏛️ Protected monuments | `protected_monuments` | sum of placed monuments (919 of 929 on the INP list) |
+
+Rates use the same census weights as the delegation values (computed in `pipeline/process/ins_rgph_thematic.py`,
+level `national`, unit `TN`). Governorate values come from the admin1 files; delegation leaderboards from
+`explorer.json`. Units without a value are listed last, unranked.
+

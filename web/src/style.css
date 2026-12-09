@@ -403,3 +403,36 @@ html:lang(ar) .gov-city { font-family: var(--arabic); }
 .maplibregl-ctrl.maplibregl-ctrl-attrib { background: rgba(16, 25, 35, .85); color: var(--ink-soft); font-family: var(--sans); }
 .maplibregl-ctrl-attrib a { color: var(--ink-soft); }
 .maplibregl-ctrl-attrib-button { filter: invert(1); background-color: rgba(255, 255, 255, .85); }
+
+/* ---------------------------------------------------------------- national yields (top bar) and national report */
+.yd { display: flex; align-items: center; gap: 5px; height: 30px; padding: 0 8px; flex: 0 0 auto; cursor: pointer; white-space: nowrap;
+  font: 13.5px var(--sans); color: var(--ink); background: none; border: 1px solid transparent; border-radius: 4px; }
+.yd:hover { background: var(--hi); border-color: var(--line); }
+.yd.on { background: var(--hi); border-color: var(--gold-bright); color: var(--gold-bright); }
+.yd .ic { font-size: 15px; }
+.yd b { font-weight: 600; font-variant-numeric: tabular-nums; }
+#card.report { width: 380px; }
+.rep-h { margin: 2px 0 4px; font-size: 20px; font-weight: normal; padding-inline-end: 22px; }
+.rep-big { font-size: 34px; line-height: 1.1; color: var(--gold-bright); font-variant-numeric: tabular-nums; }
+.rep-facts { margin: 6px 0; padding-inline-start: 18px; }
+.rep-facts li { margin: 2px 0; }
+.rep-ctl { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin: 10px 0 6px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.seg button, .rep-sort { font: 12px var(--sans); color: var(--ink); background: rgba(255, 255, 255, .03); border: 0; padding: 4px 9px; cursor: pointer; }
+.seg button[aria-selected="true"] { background: var(--hi); color: var(--gold-bright); }
+.seg button:disabled { opacity: .4; cursor: not-allowed; }
+.rep-sort { border: 1px solid var(--line); border-radius: 4px; }
+html:lang(ar) .seg button, html:lang(ar) .rep-sort, html:lang(ar) .yd { font-family: var(--arabic); }
+.board { list-style: none; margin: 0; padding: 0; max-height: 300px; overflow: auto; border-top: 1px solid var(--hair); }
+.board button { display: grid; grid-template-columns: 24px 1fr 64px auto; align-items: center; gap: 8px; width: 100%; padding: 3px 2px;
+  font: 12.5px var(--sans); color: var(--ink); text-align: start; background: none; border: 0; border-bottom: 1px solid var(--hair); cursor: pointer; }
+html:lang(ar) .board button { font-family: var(--arabic); }
+.board button:hover { background: var(--hi); }
+.board .rk { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font-size: 10.5px;
+  background: rgba(255, 255, 255, .05); box-shadow: inset 0 0 0 1px var(--line); }
+.board li:nth-child(-n+3) .rk { color: #1a1206; background: var(--gold); box-shadow: inset 0 0 0 1px var(--gold-bright); }
+.board .nm small { color: var(--ink-soft); }
+.board .bar { height: 6px; background: rgba(255, 255, 255, .08); border-radius: 3px; overflow: hidden; }
+.board .bar i { display: block; height: 100%; background: var(--gold); }
+.board .v { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rep-act { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }

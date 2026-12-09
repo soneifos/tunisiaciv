@@ -134,7 +134,8 @@ Blocked: OpenAQ, GDELT, ONAGRI dam levels (agridata access) — carried over.
   - [x] lot 2: RGPH 2024 employment (unemployment, employment, participation by sex), illiteracy, ICT by governorate
         — views 💼 Emploi and 📖 Éducation, two ICT columns in Internet (governorate values); INS national figures
         reproduced (asserted in `ins_rgph_thematic`); advisors and "Où vivre" use unemployment; tests added
-  - [ ] lot 3: national yields in the top bar + national report with governorate / delegation leaderboards
+  - [x] lot 3: national yields in the top bar + national report with governorate / delegation leaderboards
+    (`pipeline/build/national.py` -> `national.json`; population checked against the census total)
   - [ ] lot 4: richer city view (rank medals, comparison with Tunisia, standout, age pictograms)
   - [ ] not chosen yet: zoom-dependent roads and railways (OSM)
 - [ ] Mobile layout, performance pass, deploy

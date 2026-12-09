@@ -206,6 +206,20 @@ const FR = {
   alm_markers_note: 'Les marqueurs s’affichent ou se masquent dans le menu « 🗺️ Carte » du dock, en bas.',
   key_council: 'ouvrir ou fermer les conseillers', key_minimap: 'afficher ou masquer la mini-carte',
   alm_special_note: 'Spécialité : le rendement pour lequel le gouvernorat est dans le premier quart ({k} premiers sur {n}) ; s’il y en a plusieurs, celui où son rang est le meilleur.',
+  nat_yields: 'Chiffres nationaux', nat_kicker: 'Rapport national', nat_tip: '{l} — Tunisie : {v}. Cliquer pour le rapport national.',
+  nat_fact: '{l} : <b>{v}</b>', nat_x_unemployed: 'Chômeurs (15 ans et +)', nat_x_labour_force: 'Population active (15 ans et +)',
+  nat_x_graduates: 'Diplômés du supérieur (10 ans et +)',
+  nat_d_population: 'Habitants recensés au RGPH 2024 (INS) : somme des 264 délégations.',
+  nat_d_unemployment: 'Part des actifs de 15 ans et plus sans emploi, selon le module emploi du recensement 2024.',
+  nat_d_graduates: 'Part des habitants de 10 ans et plus dont le niveau d’instruction est le supérieur.',
+  nat_d_illiteracy: 'Part des habitants de 10 ans et plus qui ne savent ni lire ni écrire.',
+  nat_d_water: 'Part des ménages dont l’eau potable vient principalement du réseau SONEDE ou d’une association d’eau (GDA).',
+  nat_d_internet: 'Part des ménages ayant accès à Internet à domicile. Publié par gouvernorat seulement.',
+  nat_d_monuments: 'Monuments protégés de la liste de l’Institut National du Patrimoine, placés par leurs coordonnées.',
+  nat_tab_gov: 'Gouvernorats', nat_tab_deleg: 'Délégations', nat_high: '↓ Plus élevé d’abord', nat_low: '↑ Plus bas d’abord',
+  nat_gov_only: 'Publié par gouvernorat seulement : pas de classement des délégations.',
+  nat_map: '🗺️ Voir la carte', nat_adv: '🦉 {a}', nat_method: 'Méthode',
+  nat_note: 'Valeur nationale calculée comme celles des délégations (mêmes pondérations du recensement) ; les nombres sont des sommes des délégations ; « ≈ » : taux × population.',
 };
 type Key = keyof typeof FR;
 
@@ -382,6 +396,20 @@ const EN: Record<Key, string> = {
   alm_markers_note: 'Markers are shown or hidden in the “🗺️ Map” menu of the dock, at the bottom.',
   key_council: 'open or close the advisors', key_minimap: 'show or hide the minimap',
   alm_special_note: 'Specialty: the yield for which the governorate is in the top quarter (top {k} of {n}); if several, the one where it ranks best.',
+  nat_yields: 'National figures', nat_kicker: 'National report', nat_tip: '{l} — Tunisia: {v}. Click for the national report.',
+  nat_fact: '{l}: <b>{v}</b>', nat_x_unemployed: 'Unemployed (aged 15+)', nat_x_labour_force: 'Labour force (aged 15+)',
+  nat_x_graduates: 'Higher-education graduates (aged 10+)',
+  nat_d_population: 'Residents counted by the 2024 census (RGPH, INS): sum of the 264 delegations.',
+  nat_d_unemployment: 'Share of the labour force aged 15+ without a job, from the labour module of the 2024 census.',
+  nat_d_graduates: 'Share of residents aged 10+ whose education level is higher education.',
+  nat_d_illiteracy: 'Share of residents aged 10+ who cannot read and write.',
+  nat_d_water: 'Share of households whose drinking water comes mainly from the SONEDE network or a water association (GDA).',
+  nat_d_internet: 'Share of households with internet access at home. Published by governorate only.',
+  nat_d_monuments: 'Protected monuments on the Institut National du Patrimoine list, placed by their coordinates.',
+  nat_tab_gov: 'Governorates', nat_tab_deleg: 'Delegations', nat_high: '↓ Highest first', nat_low: '↑ Lowest first',
+  nat_gov_only: 'Published by governorate only: no delegation ranking.',
+  nat_map: '🗺️ Show on the map', nat_adv: '🦉 {a}', nat_method: 'Method',
+  nat_note: 'National value computed like the delegation values (same census weights); counts are sums of the delegations; “≈”: rate × population.',
 };
 
 const AR: Record<Key, string> = {
@@ -557,6 +585,20 @@ const AR: Record<Key, string> = {
   alm_markers_note: 'تُظهَر العلامات أو تُخفى من قائمة «🗺️ الخريطة» في الشريط السفلي.',
   key_council: 'فتح المستشارين أو غلقهم', key_minimap: 'إظهار الخريطة المصغّرة أو إخفاؤها',
   alm_special_note: 'التخصّص: المردود الذي تكون فيه الولاية ضمن الربع الأول (أول {k} من {n})؛ وإن تعدّدت، الذي تحتل فيه أفضل رتبة.',
+  nat_yields: 'الأرقام الوطنية', nat_kicker: 'التقرير الوطني', nat_tip: '{l} — تونس: {v}. انقر للتقرير الوطني.',
+  nat_fact: '{l}: <b>{v}</b>', nat_x_unemployed: 'العاطلون (15 سنة فأكثر)', nat_x_labour_force: 'السكان النشيطون (15 سنة فأكثر)',
+  nat_x_graduates: 'خريجو التعليم العالي (10 سنوات فأكثر)',
+  nat_d_population: 'السكان المحصون في التعداد العام 2024 (المعهد الوطني للإحصاء): مجموع المعتمديات الـ264.',
+  nat_d_unemployment: 'نسبة النشيطين من 15 سنة فأكثر الذين لا يعملون، حسب وحدة التشغيل في تعداد 2024.',
+  nat_d_graduates: 'نسبة السكان من 10 سنوات فأكثر ذوي مستوى التعليم العالي.',
+  nat_d_illiteracy: 'نسبة السكان من 10 سنوات فأكثر الذين لا يقرؤون ولا يكتبون.',
+  nat_d_water: 'نسبة الأسر التي تأتيها مياه الشرب أساسًا من شبكة الصوناد أو من مجمع مائي.',
+  nat_d_internet: 'نسبة الأسر النافذة إلى الإنترنت في المنزل. منشورة حسب الولاية فقط.',
+  nat_d_monuments: 'المعالم المحمية في قائمة المعهد الوطني للتراث، موضوعة حسب إحداثياتها.',
+  nat_tab_gov: 'الولايات', nat_tab_deleg: 'المعتمديات', nat_high: '↓ الأعلى أولًا', nat_low: '↑ الأدنى أولًا',
+  nat_gov_only: 'منشورة حسب الولاية فقط: لا ترتيب للمعتمديات.',
+  nat_map: '🗺️ عرض على الخريطة', nat_adv: '🦉 {a}', nat_method: 'المنهجية',
+  nat_note: 'القيمة الوطنية محسوبة مثل قيم المعتمديات (نفس أوزان التعداد)؛ الأعداد مجاميع المعتمديات؛ «≈»: النسبة × السكان.',
 };
 
 const DICT: Record<Lang, Record<Key, string>> = { fr: FR, en: EN, ar: AR };

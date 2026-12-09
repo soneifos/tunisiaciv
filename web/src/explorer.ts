@@ -302,10 +302,13 @@ export function highlight(did: string | null, showTip = false, scroll = false) {
   tip.style.top = `${top > svg.height / 2 ? top - tip.offsetHeight - 10 : top + 12}px`;
 }
 
+/** Delegation columns (explorer.json), also used by the national leaderboards. */
+export const explorerData = async () => (data ??= await getJSON<ExplorerData>('explorer.json'));
+
 /** `y` given (an advisor's two indicators): both axes are set; otherwise the last axes are kept when still valid. */
 export async function openExplorer(c: ExplorerCtx, initial: string, y?: string) {
   ctx = c;
-  data ??= await getJSON<ExplorerData>('explorer.json');
+  data = await explorerData();
   const valid = (k: string) => (k.startsWith(SCORE) ? k.slice(SCORE.length) in data!.scores : k in data!.metrics);
   if (y && valid(initial) && valid(y)) { st.x = initial; st.y = y; st.sort = 'x'; }
   if (!st.x || !valid(st.x)) st.x = valid(initial) ? initial : `${SCORE}${Object.keys(data.scores)[0]}`;

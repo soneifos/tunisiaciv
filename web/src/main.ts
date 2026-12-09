@@ -11,7 +11,7 @@ import {
 } from './data';
 import { beachLens, COMFORT, DAYS, fetchBeach, type Beach } from './beach';
 import { aqiBand, describe, fetchAir, fetchWeather, type Air, type Weather } from './weather';
-import { closeExplorer, explorerOpen, highlight as exHighlight, openExplorer, type ExplorerCtx } from './explorer';
+import { closeExplorer, explorerData, explorerOpen, highlight as exHighlight, openExplorer, type ExplorerCtx } from './explorer';
 import { ADVISORS, advisorFor, renderAdvisors } from './advisors';
 import { L, LANGS, lang, locale, setLang, t, unit } from './i18n';
 import { COASTAL, CRITERIA, CULTURE, defaultWeights, livabilityLens, loadLivability, loadWeights, saveWeights, weightText } from './livability';
@@ -505,6 +505,8 @@ async function init() {
     getJSON<Provenance>('provenance.json'),
     getJSON<Markers>('markers.json'),
     getJSON<FeatureCollection>('geo/context.json'),
+    // national figures for the top bar; if missing the bar stays empty (nothing invented)
+    getJSON<{ items: NatItem[] }>('national.json').then((n) => (national = n.items)).catch((e) => console.warn('national.json unavailable:', e)),
     // refreshed daily by the GitHub Action; if missing the layer is empty and says so
     getJSON<Fires>('live/fires.json').then((f) => (fires = f)).catch(() => {
       MARKER_GROUPS.fires.label = t('fires_unavailable');
@@ -593,6 +595,7 @@ async function init() {
   addBanners().catch((err) => console.warn('banners unavailable:', err));
 
   buildLensBar();
+  buildYields();
   buildLayersMenu();
   bindMenus();
   bindLevel();
@@ -829,9 +832,10 @@ function metricOptions(id: string): string[] {
   const ms = index.views.find((v) => v.id === id)!.metrics;
   return id === 'terrain' && state.level === 'h3' ? ['terrain', ...ms] : ms;
 }
-function selectLens(id: string) {
+function selectLens(id: string, metric?: string) {
   state.active = id;
-  state.metric = metricOptions(id)[0];
+  const opts = metricOptions(id);
+  state.metric = metric && opts.includes(metric) ? metric : opts[0];
   markActive();
   closeCard();
   render();
@@ -1050,7 +1054,8 @@ function openCard(html: string, unitId: string | null = null) {
   syncUrl();
   const card = $('#card');
   card.innerHTML = `<button class="close" aria-label="${t('close')}">✕</button>${html}`;
-  card.classList.remove('hidden');
+  card.classList.remove('hidden', 'report');
+  $('#yields .yd.on')?.classList.remove('on');
   card.querySelector('.close')!.addEventListener('click', closeCard);
 }
 
@@ -1184,6 +1189,7 @@ async function cityView(i: number): Promise<string> {
 }
 function closeCard() {
   $('#card').classList.add('hidden');
+  $('#yields .yd.on')?.classList.remove('on');
   if (selected) { selected = null; syncUrl(); }
 }
 
@@ -1289,6 +1295,99 @@ function openCouncil() {
     // the advisor's first two indicators, as the two axes
     openExplorer(explorerCtx(true), a.facts[0][0], a.facts[1]?.[0]);
   }));
+}
+
+// ------------------------------------------------------------------ national yields (top bar) and national reports
+// national.json (pipeline/build/national.py): the national value, each governorate's value, a few related figures
+type NatItem = { id: string; icon: string; metric: string; source_id: string; lens: string; advisor: string | null; value: number;
+  count: number | null; extra: Record<string, number>; gov_only: boolean; gov: Record<string, number | null> };
+let national: NatItem[] = [];
+const rep = { id: '', tab: 'gov' as 'gov' | 'deleg', desc: true };
+const compact = (v: number, d = 1) => new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: d }).format(v);
+const pct1 = (v: number) => `${new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(v * 100)} %`;
+// "≈ 765 k": counts derived from rates × population, three significant digits
+const approx = (v: number) => `≈ ${new Intl.NumberFormat(locale, { notation: 'compact', maximumSignificantDigits: 3 }).format(v)}`;
+const natPct = (m: string) => !!index.metrics[m]?.pct;
+// top bar: compact value; the report: full value
+const natShort = (it: NatItem) => (it.count != null ? compact(it.count) : natPct(it.metric) ? `${nf(0).format(it.value * 100)} %` : compact(it.value));
+const natBig = (it: NatItem) => (natPct(it.metric) ? pct1(it.value) : nf(0).format(it.value));
+const natVal = (m: string, v: number | null) => (v == null ? t('no_data') : natPct(m) ? pct1(v) : nf(0).format(v));
+function buildYields() {
+  const el = $('#yields');
+  el.setAttribute('aria-label', t('nat_yields'));
+  el.innerHTML = national.map((it) => `<button type="button" class="yd" role="listitem" data-id="${it.id}"
+    title="${esc(t('nat_tip', { l: it.count != null ? t('nat_x_graduates') : label(it.metric), v: it.count != null ? approx(it.count) : natBig(it) }))}"><span class="ic">${it.icon}</span><b>${natShort(it)}</b></button>`).join('');
+  el.querySelectorAll<HTMLButtonElement>('.yd').forEach((b) => b.addEventListener('click', () =>
+    (rep.id === b.dataset.id && !$('#card').classList.contains('hidden') ? closeCard() : openReport(b.dataset.id!))));
+}
+// leaderboard rows: governorates from national.json, delegations from explorer.json; no value = listed last, unranked
+async function boardRows(it: NatItem): Promise<{ id: string; name: string; sub: string; v: number | null }[]> {
+  if (rep.tab === 'gov') {
+    const govName: Record<string, string> = {};
+    for (const d of Object.values(deleg)) govName[d.gov] = nm(d.gov_fr, d.gov_ar);
+    return Object.entries(it.gov).map(([g, v]) => ({ id: g, name: govName[g] ?? g, sub: '', v }));
+  }
+  const d = await explorerData();
+  const col = d.metrics[it.metric] ?? [];
+  return d.units.map((u, i) => ({ id: u, name: nm(deleg[u].name_fr, deleg[u].name_ar), sub: govOf(u), v: col[i] ?? null }));
+}
+async function openReport(id: string, keep = false) {
+  const it = national.find((x) => x.id === id);
+  if (!it) return;
+  if (!keep) Object.assign(rep, { id, tab: 'gov', desc: true });
+  if (it.gov_only) rep.tab = 'gov';
+  closeCouncil();
+  closeExplorer();
+  closeMenus();
+  const rows = (await boardRows(it)).sort((a, b) =>
+    a.v == null ? (b.v == null ? 0 : 1) : b.v == null ? -1 : rep.desc ? b.v - a.v : a.v - b.v);
+  const max = Math.max(...rows.map((r) => Math.abs(r.v ?? 0)), 1e-9);
+  const facts = [
+    ...(it.count != null ? [t('nat_fact', { l: t('nat_x_graduates'), v: approx(it.count) })] : []),
+    ...Object.entries(it.extra).map(([k, v]) => t('nat_fact', index.metrics[k]
+      ? { l: esc(label(k)), v: natVal(k, v) } : { l: t(`nat_x_${k}` as Parameters<typeof t>[0]), v: approx(v) })),
+  ];
+  const adv = it.advisor ? ADVISORS.find((a) => a.id === it.advisor) : null;
+  const method = index.metrics[it.metric]?.levels.admin2?.method;
+  openCard(`<div class="kind">${t('nat_kicker')}</div><h2 class="rep-h">${it.icon} ${esc(label(it.metric))}</h2>
+    <div class="rep-big">${natBig(it)}</div>
+    ${facts.length ? `<ul class="rep-facts">${facts.map((f) => `<li>${f}</li>`).join('')}</ul>` : ''}
+    <p class="note">${tk(`nat_d_${it.id}`)}</p>
+    <div class="rep-ctl"><span class="seg" role="tablist">
+      <button type="button" role="tab" data-tab="gov" aria-selected="${rep.tab === 'gov'}">${t('nat_tab_gov')}</button>
+      <button type="button" role="tab" data-tab="deleg" aria-selected="${rep.tab === 'deleg'}" ${it.gov_only ? `disabled title="${esc(t('nat_gov_only'))}"` : ''}>${t('nat_tab_deleg')}</button>
+    </span><button type="button" class="rep-sort">${rep.desc ? t('nat_high') : t('nat_low')}</button></div>
+    ${it.gov_only ? `<p class="note">${t('nat_gov_only')}</p>` : ''}
+    <ol class="board">${rows.map((r, i) => `<li><button type="button" data-u="${r.id}">
+      <span class="rk">${r.v == null ? '–' : i + 1}</span><span class="nm">${esc(r.name)}${r.sub ? ` <small>${esc(r.sub)}</small>` : ''}</span>
+      <span class="bar"><i style="width:${r.v == null ? 0 : Math.round((Math.abs(r.v) / max) * 100)}%"></i></span>
+      <span class="v">${natVal(it.metric, r.v)}</span></button></li>`).join('')}</ol>
+    <div class="rep-act"><button type="button" class="tb rep-map">${t('nat_map')}</button>
+      ${adv ? `<button type="button" class="tb rep-adv">${t('nat_adv', { a: tk(`adv_${adv.id}`) })}</button>` : ''}</div>
+    <p class="note">${t('nat_note')}</p>
+    ${method ? `<details class="method"><summary>${t('nat_method')}</summary><p>${esc(method)}</p></details>` : ''}
+    <div class="src">${sourcesLine([it.metric], 'admin2')}</div>`);
+  const card = $('#card');
+  card.classList.add('report');
+  $(`#yields .yd[data-id="${it.id}"]`)?.classList.add('on');
+  card.querySelectorAll<HTMLButtonElement>('.seg button').forEach((b) => b.addEventListener('click', () => {
+    rep.tab = b.dataset.tab as 'gov' | 'deleg';
+    openReport(it.id, true);
+  }));
+  card.querySelector('.rep-sort')!.addEventListener('click', () => { rep.desc = !rep.desc; openReport(it.id, true); });
+  card.querySelectorAll<HTMLButtonElement>('.board button').forEach((b) => b.addEventListener('click', () => {
+    const u = b.dataset.u!;
+    if (rep.tab === 'deleg') return selectDeleg(u);
+    const i = markers.capitals.findIndex(([g]) => g === u);
+    if (i >= 0) openGov(i);
+  }));
+  card.querySelector('.rep-map')!.addEventListener('click', () => selectLens(it.lens, it.metric));
+  card.querySelector('.rep-adv')?.addEventListener('click', () => {
+    closeCard();
+    setLevel('admin2');
+    const y = adv!.facts.map(([m]) => m).find((m) => m !== it.metric);
+    openExplorer(explorerCtx(false), it.metric, y);
+  });
 }
 
 // ------------------------------------------------------------------ minimap (SVG of the delegations + the current view)

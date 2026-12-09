@@ -151,7 +151,7 @@ def employment(w: pd.DataFrame) -> dict[str, pd.DataFrame]:
     divided again. One INS delegation (4364) spans two COD-AB delegations: each part gets its rates.
     """
     rates, national = read_employment(DIR / EMPLOYMENT)
-    s = w[["deleg_code", "unit_id", "gov_id", "p15F", "p15M"]].join(rates, on="deleg_code")
+    s = w[["deleg_code", "unit_id", "gov_id", "p15F", "p15M"]].join(rates, on="deleg_code").assign(nat="TN")
     assert s[list(rates.columns)].notna().all().all(), "secteur without INS delegation rates"
     for sx in "FM":
         s[f"lf{sx}"] = s[f"p{sx}"] * s[f"p15{sx}"]
@@ -164,7 +164,7 @@ def employment(w: pd.DataFrame) -> dict[str, pd.DataFrame]:
     assert abs(pop15 / NATIONAL_POP15 - 1) < 0.001 and abs(lf / NATIONAL_LF - 1) < 0.001
     assert abs(un / NATIONAL_UNEMPLOYED - 1) < 0.002 and abs(un / lf - national["u"]["T"]) < 1e-4
     out = {}
-    for key in ["unit_id", "gov_id"]:
+    for key in ["unit_id", "gov_id", "nat"]:
         g = s.groupby(key)[["p15F", "p15M", "lfF", "lfM", "unF", "unM", "emF", "emM"]].sum()
         out[key] = pd.DataFrame({
             "unemployment_rate": (g.unF + g.unM) / (g.lfF + g.lfM),
@@ -174,6 +174,8 @@ def employment(w: pd.DataFrame) -> dict[str, pd.DataFrame]:
             "participation_rate": (g.lfF + g.lfM) / (g.p15F + g.p15M),
             "participation_rate_women": g.lfF / g.p15F,
         })
+    # national counts behind the rates (top bar of the web app)
+    out["nat"] = out["nat"].assign(pop15=pop15, labour_force=lf, unemployed=un)
     return out
 
 
@@ -190,7 +192,7 @@ def read_gov_blocks(path: Path, sheet: str) -> pd.DataFrame:
     return pd.DataFrame.from_dict(out, orient="index").apply(pd.to_numeric, errors="coerce")
 
 
-def ict(w: pd.DataFrame) -> pd.DataFrame:
+def ict(w: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     """Household ICT access, published by governorate only: COD-AB governorate id -> shares."""
     t = read_gov_blocks(DIR / ICT, "Gouvernorats")
     assert len(t) == 24, t.index
@@ -203,7 +205,8 @@ def ict(w: pd.DataFrame) -> pd.DataFrame:
     mean = (out.household_internet_access * hh).sum() / hh[out.index].sum()
     print(f"  ICT: households with internet access, households-weighted mean of governorates {mean:.3f} (INS national {NATIONAL_INTERNET})")
     assert abs(mean - NATIONAL_INTERNET) < 0.005
-    return out
+    comp = (out.household_computer * hh).sum() / hh[out.index].sum()
+    return out, {"household_internet_access": mean, "household_computer": comp}
 
 
 def main() -> None:
@@ -224,8 +227,8 @@ def main() -> None:
     cover = {m: f"{s.index.isin(w.index).sum()}/{len(w)}" for m, (s, _) in sect.items()}
     print(f"  secteurs matched to the census crosswalk: {cover}")
 
-    emp, tic = employment(w), ict(w)
-    metrics = [*sect, *next(iter(emp.values())).columns, *tic.columns]
+    emp, (tic, tic_nat) = employment(w), ict(w)
+    metrics = [*sect, *emp["unit_id"].columns, *tic.columns]
     deleg = None
     for level, key, units in [("admin2", "unit_id", "admin2"), ("admin1", "gov_id", "admin1")]:
         u = load_units(units)
@@ -245,6 +248,16 @@ def main() -> None:
     for metric in metrics:
         hx[metric] = hx.deleg_id.map(deleg[metric])
     write_metrics(to_long(hx, {m: m for m in metrics}, YEAR, SOURCE_ID), SOURCE_ID, "h3")
+
+    # national values with the same weights (web top bar), plus the counts behind them
+    w["nat"] = "TN"
+    nat = {m: aggregate(v, w, wname, "nat")["TN"] for m, (v, wname) in sect.items()}
+    nat |= emp["nat"].loc["TN"].to_dict() | tic_nat
+    nat["graduates"] = nat["higher_education_share"] * w.pop10.sum()  # residents 10+ with higher education
+    print(f"  national: unemployment {nat['unemployment_rate']:.2%}, illiteracy {nat['illiteracy_rate']:.2%}, "
+          f"graduates {nat['graduates']:,.0f}, water access {nat['water_access']:.1%}")
+    write_metrics(to_long(pd.DataFrame([nat | {"unit_id": "TN"}]), {m: m for m in nat}, YEAR, SOURCE_ID),
+                  SOURCE_ID, "national")
 
 
 if __name__ == "__main__":
