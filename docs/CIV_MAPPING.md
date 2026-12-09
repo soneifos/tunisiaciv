@@ -287,6 +287,10 @@ terrain also has a glyph on the map (zoom ≥ 7) and its name in the legend and 
 - Sea: Natural Earth 1:10m bathymetry bands (200, 1000, 2000, 3000, 4000 m) + neighbouring countries' land in the
   fog colour (`pipeline/build/context.py` → `geo/context.json`, public domain). Terrain view: hand-drawn texture per
   terrain class (`web/src/textures.ts`), also in the legend swatches, so classes are not told apart by colour alone.
+- Roads and rail: OSM highway=motorway / trunk / primary (primary from zoom 7) and railway=rail without a service
+  tag (sidings and yards left out, phosphate lines kept), light rail from zoom 9, stations from zoom 8.5
+  (`pipeline/process/osm_transport.py` → `pipeline/build/transport.py` → `geo/transport.json`, ODbL). Two toggles in
+  the map menu ("Routes principales", "Rail et gares"). No metric is computed from them.
 
 ### Phase 5 — jobs, education and household ICT (views, not yields)
 - **Emploi** view (💼): unemployment (total, women, men), employment rate, participation (total, women), from the

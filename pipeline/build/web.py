@@ -327,6 +327,7 @@ def main() -> None:
     used_sources |= {"nasa_firms"}  # live fires (daily GitHub Action)
     used_sources |= {"cod_ab"}  # delegation boundaries and coastline (geo/delegations.topo.json, beach.json)
     used_sources |= {"natural_earth"}  # map background: neighbouring land, sea depth (geo/context.json)
+    used_sources |= {"osm_transport"}  # main roads, railways and stations (geo/transport.json)
     for sid in sorted(used_sources):
         s = sources[sid]
         prov["sources"][sid] = {k: (str(s[k]) if s.get(k) is not None else None)

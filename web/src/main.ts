@@ -62,13 +62,19 @@ const MARKER_GROUPS = {
   weather: { label: t('mg_weather'), layers: ['weather'], on: true },
   air: { label: t('mg_air'), layers: ['air'], on: true },
   fires: { label: t('mg_fires'), layers: ['fires'], on: true },
+  roads: { label: t('mg_roads'), layers: ['roads-casing', 'roads'], on: true },
+  rail: { label: t('mg_rail'), layers: ['rail', 'rail-ties', 'light-rail', 'stations'], on: true },
   govnames: { label: t('mg_govnames'), layers: ['gov-names'], on: true },
 };
 let fires: Fires = { generated: '', window: ['', ''], fires: [] };
 let weather: Weather[] = [];
 let air: Air[] = [];
-// clickable marker layers (governorate names are painted on the map, not clickable)
-const MARKER_LAYERS = Object.values(MARKER_GROUPS).flatMap((g) => g.layers).filter((l) => l !== 'gov-names');
+// clickable marker layers (governorate names, roads and rail lines are painted on the map, not clickable)
+const PAINTED = new Set(['gov-names', 'roads-casing', 'roads', 'rail', 'rail-ties', 'light-rail']);
+const MARKER_LAYERS = Object.values(MARKER_GROUPS).flatMap((g) => g.layers).filter((l) => !PAINTED.has(l));
+// main roads, railways and stations (geo/transport.json, pipeline/build/transport.py); empty if the file is missing
+type Transport = { lines: FeatureCollection; stations: [string | null, string | null, number, number, string | null][] };
+let transport: Transport = { lines: { type: 'FeatureCollection', features: [] }, stations: [] };
 let current: { data: LensData; values: Values | null; classMode: boolean } | null = null;
 let selected: string | null = null; // unit whose card is open (kept in the URL)
 let legendScale: { ramp: string[]; ticks: string[] } | null = null; // for the PNG caption
@@ -289,6 +295,34 @@ const pointFC = <T>(rows: T[], f: (r: T, i: number) => [number, number, Record<s
     return { type: 'Feature', properties, geometry: { type: 'Point', coordinates: [lon, lat] } };
   }),
 });
+// roads in sand tones over a dark casing (primary roads from zoom 7), railways as dark lines with light ties
+function addTransportLayers() {
+  map.addSource('transport', { type: 'geojson', data: transport.lines });
+  const k: ExpressionSpecification = ['get', 'k'];
+  const roads: ExpressionSpecification = ['match', k, ['motorway', 'trunk', 'primary'], true, false];
+  const width = (m: number[], tr: number[], p: number[]): ExpressionSpecification => ['interpolate', ['linear'], ['zoom'],
+    5, ['match', k, 'motorway', m[0], 'trunk', tr[0], p[0]], 10, ['match', k, 'motorway', m[1], 'trunk', tr[1], p[1]],
+    13, ['match', k, 'motorway', m[2], 'trunk', tr[2], p[2]]];
+  // primary roads fade in between zoom 6.5 and 7.5
+  const fade = (op: number): ExpressionSpecification => ['interpolate', ['linear'], ['zoom'], 6.5, ['match', k, 'primary', 0, op], 7.5, op];
+  const round = { 'line-join': 'round', 'line-cap': 'round' } as const;
+  map.addLayer({ id: 'roads-casing', type: 'line', source: 'transport', filter: roads, layout: round,
+    paint: { 'line-color': '#1d1710', 'line-opacity': fade(0.55), 'line-width': width([3, 5.5, 8], [2.3, 4.5, 6.5], [0, 3, 5]) } });
+  map.addLayer({ id: 'roads', type: 'line', source: 'transport', filter: roads, layout: round,
+    paint: { 'line-color': ['match', k, 'motorway', '#f3e2b3', 'trunk', '#e2c98f', '#cdb98e'], 'line-opacity': fade(0.9),
+      'line-width': width([1.6, 3.4, 5], [1.1, 2.6, 4], [0, 1.6, 3]) } });
+  const railW = (a: number, b: number): ExpressionSpecification => ['interpolate', ['linear'], ['zoom'], 5, a, 10, b, 13, b * 1.6];
+  map.addLayer({ id: 'rail', type: 'line', source: 'transport', filter: ['==', k, 'rail'],
+    paint: { 'line-color': '#2a2119', 'line-width': railW(2, 3.2) } });
+  map.addLayer({ id: 'rail-ties', type: 'line', source: 'transport', filter: ['==', k, 'rail'],
+    paint: { 'line-color': '#efe4c8', 'line-width': railW(0.8, 1.4), 'line-dasharray': [2, 2.5] } });
+  map.addLayer({ id: 'light-rail', type: 'line', source: 'transport', filter: ['==', k, 'light_rail'], minzoom: 9,
+    paint: { 'line-color': '#2a2119', 'line-width': railW(1, 1.6), 'line-dasharray': [3, 1] } });
+  map.addImage('m-station', badgeImage('🚉', '#3d4a5c'), { pixelRatio: 2 });
+  map.addSource('stations', { type: 'geojson', data: pointFC(transport.stations, ([, , lon, lat], i) => [lon, lat, { i }]) });
+  map.addLayer({ id: 'stations', type: 'symbol', source: 'stations', minzoom: 8.5,
+    layout: { 'icon-image': 'm-station', 'icon-size': ['interpolate', ['linear'], ['zoom'], 8.5, 0.45, 11, 0.7] } });
+}
 function addMarkerLayers() {
   map.addImage('m-wonder', badgeImage('🏛️', '#a37c12'), { pixelRatio: 2 });
   map.addImage('m-heritage', badgeImage('🏺', '#7d6142'), { pixelRatio: 2 });
@@ -314,6 +348,7 @@ function addMarkerLayers() {
   map.addSource('weather', { type: 'geojson', data: pointFC([], () => [0, 0, {}]) }); // filled by loadWeather()
   map.addSource('air', { type: 'geojson', data: pointFC([], () => [0, 0, {}]) }); // filled by loadAir()
 
+  addTransportLayers();
   addGovNames();
   map.addLayer({ id: 'sites', type: 'symbol', source: 'sites', minzoom: 7.5,
     layout: { 'icon-image': ['match', ['get', 'k'], 'r', 'm-religious', 'm-heritage'],
@@ -505,6 +540,7 @@ async function init() {
     getJSON<Provenance>('provenance.json'),
     getJSON<Markers>('markers.json'),
     getJSON<FeatureCollection>('geo/context.json'),
+    getJSON<Transport>('geo/transport.json').then((x) => (transport = x)).catch((e) => console.warn('transport.json unavailable:', e)),
     // national figures for the top bar; if missing the bar stays empty (nothing invented)
     getJSON<{ items: NatItem[]; ages: Record<string, number> }>('national.json').then((n) => { national = n.items; natAges = n.ages; }).catch((e) => console.warn('national.json unavailable:', e)),
     // refreshed daily by the GitHub Action; if missing the layer is empty and says so
@@ -1099,6 +1135,11 @@ function markerHTML(layer: string, i: number, full: boolean): string {
     return `<div class="kind">${kind}</div>${name ? names(name, null) : ''}<div class="gov">${where(did)}</div>
       <div class="src">${t('source', { s: src === 'osm' ? t('src_osm_sites') : t('src_industry') })}</div>`;
   }
+  if (layer === 'stations') {
+    const [fr, ar, , , did] = transport.stations[i];
+    return `<div class="kind">${t('station_kind')}</div>${fr || ar ? names((fr ?? ar)!, ar) : `<div class="names"><b>${t('station_noname')}</b></div>`}
+      <div class="gov">${did ? where(did) : ''}</div><div class="src">${t('src_osm')}</div>`;
+  }
   if (layer === 'weather') return weatherHTML(i);
   if (layer === 'fires') return fireHTML(i);
   if (layer === 'air') return airHTML(i);
@@ -1527,7 +1568,7 @@ type AlmSec = 'about' | 'lenses' | 'govs' | 'terrain' | 'markers' | 'sources' | 
 const ALM: AlmSec[] = ['about', 'lenses', 'govs', 'terrain', 'markers', 'sources', 'keys'];
 const MARKER_SOURCES: Record<keyof typeof MARKER_GROUPS, string[]> = {
   wonders: ['unesco', 'wikidata'], sites: ['wikidata'], people: ['wikidata'], resources: ['osm', 'industrie_open_data'],
-  places: ['osm'], weather: ['open_meteo'], air: ['open_meteo_air'], fires: ['nasa_firms'], govnames: ['cod_ab'],
+  places: ['osm'], weather: ['open_meteo'], air: ['open_meteo_air'], fires: ['nasa_firms'], roads: ['osm_transport'], rail: ['osm_transport'], govnames: ['cod_ab'],
 };
 function lensInfoHTML(id: string): string {
   const l = index.lenses.find((x) => x.id === id);

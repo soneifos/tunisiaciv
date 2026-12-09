@@ -138,7 +138,8 @@ Blocked: OpenAQ, GDELT, ONAGRI dam levels (agridata access) — carried over.
     (`pipeline/build/national.py` -> `national.json`; population checked against the census total)
   - [x] lot 4: richer city view (rank medals, comparison with Tunisia, standout, age pictograms)
     (new census metrics: shares aged 0–14 / 15–59 / 60+, also in the Population view)
-  - [ ] not chosen yet: zoom-dependent roads and railways (OSM)
+  - [x] lot 5: zoom-dependent roads and railways (OSM): motorways, trunk and primary roads, running railway
+    lines, 247 stations (`pipeline/process/osm_transport.py`, `pipeline/build/transport.py` -> `geo/transport.json`)
 - [ ] Mobile layout, performance pass, deploy
   - [x] mobile (2026-12-09): compact bar, scrolling lens strip, folding legend sheet, full-width card and
         explorer, map fitted between bar and legend, tap = card (no hover tooltips on touch screens)

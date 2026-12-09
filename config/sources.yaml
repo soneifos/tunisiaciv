@@ -335,6 +335,18 @@ global_vector:
       Population-weighted mean straight-line distance (km) from ~1 km WorldPop 2024 cells to the nearest OSM
       hospital / pharmacy / school. Straight line, not road travel time; inherits OSM incompleteness.
     status: processed
+  osm_transport:
+    name: Main roads, railways and stations (from the OSM extract)
+    url: https://download.geofabrik.de/africa/tunisia.html
+    access: derived
+    license: ODbL 1.0 (attribution "© OpenStreetMap contributors" required)
+    accessed: 2026-12-09
+    notes: >-
+      From the cached Geofabrik extract (tunisia-261207.osm.pbf). Map decoration only, no metric. highway=motorway
+      (1,567 km, both carriageways), trunk (1,606 km), primary (6,157 km), no slip roads; railway=rail without a
+      service tag (2,213 km: main, branch and phosphate freight lines; sidings and yards left out); light_rail
+      (133 km, Tunis light metro); 247 railway=station|halt nodes (light-rail and subway stops left out).
+    status: processed
   wikidata:
     name: Wikidata SPARQL (heritage, museums, notable people)
     url: https://query.wikidata.org
