@@ -34,6 +34,7 @@ export const METRIC_RAMP: Record<string, string> = {
   nightlights_radiance: 'gold',
   industrial_area: 'production',
   schools_per_1000: 'science',
+  bac_pass_rate: 'science',
   heritage_sites: 'culture',
   museums_theatres: 'culture',
   hotels: 'culture',

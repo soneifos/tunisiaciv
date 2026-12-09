@@ -328,6 +328,19 @@ metrics:
       h3: {source_id: agridata_crops, from_level: admin1,
            method: "Value of the hexagon's governorate (published by governorate only)"}
 
+  bac_pass_rate:
+    label: {fr: Réussite au bac, ar: نسبة النجاح في الباكالوريا, en: Bac pass rate}
+    unit: "%"
+    pct: true
+    period: "Session 2024 (principale + contrôle)"
+    by_level:
+      admin1: {source_id: moe_bac,
+               method: "Candidates admitted (main + resit session) / candidates who sat the exam, all candidate types (public, private, independent), Ministry of Education tables per regional education office; Tunis and Sfax have two offices each, summed. National total 55.60 %, as published by the ministry"}
+      admin2: {source_id: moe_bac, from_level: admin1,
+               method: "Value of the delegation's governorate (published by regional education office)"}
+      h3: {source_id: moe_bac, from_level: admin1,
+           method: "Value of the hexagon's governorate (published by regional education office)"}
+
   mines_energy_sites:
     label: {fr: "Mines, carrières et énergie", ar: "المناجم والمقاطع والطاقة", en: "Mines, quarries & energy"}
     unit: sites

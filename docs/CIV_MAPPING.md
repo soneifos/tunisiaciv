@@ -168,3 +168,13 @@ terrain also has a glyph on the map (zoom ≥ 7) and its name in the legend and 
   COD-AB names); 3 cannot be placed. Hexes count located points only.
 - Private schools (1,317) are listed without coordinates, so the metric is public schools only (labelled so).
 - Per resident, rural delegations with many small schools rank highest; dense suburbs (Soukra, Le Kram) lowest.
+
+### Phase 3 — bac pass rate (Science)
+- `bac_pass_rate`: candidates admitted after both sessions / candidates who sat the 2024 bac, all candidate types,
+  per regional education office (Tunis and Sfax: two offices summed). The national total reproduces the
+  ministry's 55.60 %. Range: Gafsa 39.2 % to Sfax 67.3 %.
+- Science = higher education 0.4 + internet 0.3 (planned) + schools 0.3 + bac 0.2 (weights normalised over the
+  metrics that exist: 44 / 33 / 22 % today). The bac weight is smaller because it is one value per governorate.
+- All candidate types are counted, as in the official figure; independent candidates (12.6 % pass) and private
+  school candidates (23 %) pass far less often than public school pupils (61.7 %), and their share differs by
+  region.

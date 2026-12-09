@@ -98,8 +98,11 @@ official_tunisia:
     level: admin1 (regional education offices, CRE)
     license: Licence Nationale de Données Publiques Ouvertes (Tunisia)
     accessed: 2026-12-08
-    notes: Registered / sitting / passing candidates per CRE, session 2024 -> pass rate by governorate.
-    status: todo
+    notes: >-
+      Registered / sitting / passing candidates per CRE, session 2024 (passing = main + resit session). Pass rate =
+      passed / sat, all candidate types; national 74,379 / 133,765 = 55.60 %, the ministry's published figure. 20 blank
+      "sat" cells (1-23 registered each) count as 0. Tunis 1+2 and Sfax 1+2 summed per governorate.
+    status: processed
   inp_monuments:
     name: Institut National du Patrimoine — monuments classés (catalog.data.gov.tn)
     url: https://catalog.data.gov.tn/fr/dataset/la-liste-des-monuments-tunisiens-classes-en-2020

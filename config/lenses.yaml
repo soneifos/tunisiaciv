@@ -18,7 +18,8 @@ lenses:
   science:
     label: {fr: Science, ar: العلوم, en: Science}
     icon: "🔬"
-    metrics: {higher_education_share: 0.4, internet_speed: 0.3, schools_per_1000: 0.3}
+    # bac_pass_rate is a governorate value (same for every delegation of a governorate), hence the smaller weight
+    metrics: {higher_education_share: 0.4, internet_speed: 0.3, schools_per_1000: 0.3, bac_pass_rate: 0.2}
   culture:
     label: {fr: Culture, ar: الثقافة, en: Culture}
     icon: "🎭"
