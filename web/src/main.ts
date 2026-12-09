@@ -1,4 +1,4 @@
-import { Map as MLMap, setWorkerUrl, type ExpressionSpecification, type GeoJSONSource, type MapGeoJSONFeature } from 'maplibre-gl';
+import { AttributionControl, Map as MLMap, setWorkerUrl, type ExpressionSpecification, type GeoJSONSource, type MapGeoJSONFeature } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { cellToBoundary, cellToLatLng } from 'h3-js';
@@ -7,10 +7,11 @@ import type { Topology, GeometryCollection } from 'topojson-specification';
 import type { Feature, FeatureCollection, Polygon, Point } from 'geojson';
 import { FOG, INK, NO_DATA, REVERSED, TERRAIN_STYLE, rampFor } from './colors';
 import {
-  getJSON, getLens, type Hexes, type Index, type Fires, type LensData, type Level, type Markers, type Provenance, type Values,
+  getJSON, getLens, type Hexes, type I18n, type Index, type Fires, type LensData, type Level, type Markers, type Provenance, type Values,
 } from './data';
 import { beachLens, COMFORT, DAYS, fetchBeach, type Beach } from './beach';
 import { aqiBand, describe, fetchAir, fetchWeather, type Air, type Weather } from './weather';
+import { L, LANGS, lang, locale, setLang, t, unit } from './i18n';
 import './style.css';
 
 setWorkerUrl(workerUrl);
@@ -21,7 +22,12 @@ const state = { level: 'h3' as Level, active: 'terrain', metric: 'terrain', day:
 const SRC: Record<Level, string> = { h3: 'hex', admin2: 'deleg' };
 const FILL: Record<Level, string> = { h3: 'hex-fill', admin2: 'deleg-fill' };
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
-const nf = (d: number) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: d });
+const nf = (d: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: d });
+document.documentElement.lang = lang;
+const rtl = lang === 'ar';
+document.documentElement.dir = rtl ? 'rtl' : 'ltr';
+// names: the current language's script first (Arabic in AR, French otherwise)
+const nm = (fr: string, ar: string | null | undefined) => (lang === 'ar' && ar ? ar : fr);
 
 let index: Index;
 let prov: Provenance;
@@ -34,14 +40,14 @@ let markers: Markers;
 let ids: Record<Level, string[]> = { h3: [], admin2: [] };
 // marker groups shown on the map (toggled in the legend)
 const MARKER_GROUPS = {
-  wonders: { label: '🏛️ Merveilles (UNESCO)', layers: ['wonders'], on: true },
-  sites: { label: '🏺 Patrimoine & sites religieux', layers: ['sites'], on: true },
-  people: { label: '⭐ Personnalités (lieu de naissance)', layers: ['births'], on: false },
-  resources: { label: '⛏️ Mines, énergie & phosphate', layers: ['resources'], on: true },
-  places: { label: '🏙️ Villes', layers: ['places-city', 'places-town'], on: true },
-  weather: { label: '🌤️ Météo en direct (chefs-lieux)', layers: ['weather'], on: true },
-  air: { label: '🌫️ Qualité de l’air (modèle CAMS)', layers: ['air'], on: true },
-  fires: { label: '🔥 Feux détectés par satellite (10 jours)', layers: ['fires'], on: true },
+  wonders: { label: t('mg_wonders'), layers: ['wonders'], on: true },
+  sites: { label: t('mg_sites'), layers: ['sites'], on: true },
+  people: { label: t('mg_people'), layers: ['births'], on: false },
+  resources: { label: t('mg_resources'), layers: ['resources'], on: true },
+  places: { label: t('mg_places'), layers: ['places-city', 'places-town'], on: true },
+  weather: { label: t('mg_weather'), layers: ['weather'], on: true },
+  air: { label: t('mg_air'), layers: ['air'], on: true },
+  fires: { label: t('mg_fires'), layers: ['fires'], on: true },
 };
 let fires: Fires = { generated: '', window: ['', ''], fires: [] };
 let weather: Weather[] = [];
@@ -51,16 +57,16 @@ let current: { data: LensData; values: Values | null; classMode: boolean } | nul
 
 // ------------------------------------------------------------------ formatting
 function fmt(metric: string, v: number | null | undefined, withUnit = true): string {
-  if (v === null || v === undefined || Number.isNaN(v)) return 'aucune donnée';
+  if (v === null || v === undefined || Number.isNaN(v)) return t('no_data');
   const m = index.metrics[metric];
   if (!m) return nf(2).format(v);
   if (m.pct) return `${nf(v < 0.1 ? 1 : 0).format(v * 100)}${withUnit ? ' %' : ''}`;
   const digits = Math.abs(v) >= 100 ? 0 : 1;
-  return withUnit ? `${nf(digits).format(v)} ${m.unit}` : nf(digits).format(v);
+  return withUnit ? `${nf(digits).format(v)} ${unit(m.unit)}` : nf(digits).format(v);
 }
 const label = (metric: string) =>
-  metric === 'score' ? 'Score' : metric === 'terrain' ? 'Type de terrain'
-    : index.metrics[metric]?.label.fr ?? index.planned[metric]?.label.fr ?? metric;
+  metric === 'score' ? t('score') : metric === 'terrain' ? t('terrain_type')
+    : index.metrics[metric] ? L(index.metrics[metric].label) : index.planned[metric] ? L(index.planned[metric].label) : metric;
 const planned = (metric: string) => `${label(metric)} (phase ${index.planned[metric]?.phase ?? '?'})`;
 const sourceName = (sid: string) => prov.sources[sid]?.name ?? sid;
 const defOf = (id: string) => index.lenses.find((l) => l.id === id) ?? index.views.find((v) => v.id === id)!;
@@ -73,7 +79,7 @@ let beachData: Beach | null = null;
 const inland = (id: string, lvl: Level) => !!beachData && !(id in (lvl === 'h3' ? beachData.hexes : beachData.byDeleg));
 async function liveLens(id: string): Promise<LensData> {
   if (!beach) {
-    $('#legend').innerHTML = '<p class="note">Chargement des prévisions Open-Meteo…</p>';
+    $('#legend').innerHTML = `<p class="note">${t('loading_forecast')}</p>`;
     beach = fetchBeach().catch((err) => { console.warn('beach forecast unavailable:', err); beachError = String(err); return null; });
   }
   const b = (beachData = await beach);
@@ -86,10 +92,12 @@ const map = new MLMap({
   container: 'map',
   style: { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': FOG } }] },
   bounds: [[7.4, 30.1], [11.7, 37.6]],
-  fitBoundsOptions: { padding: { top: 90, bottom: 30, left: 30, right: 340 } },
-  attributionControl: { compact: true, customAttribution: 'Données : voir 📜 Sources' },
+  // the legend sits on the inline-end side (right, or left in Arabic); the card and attribution on the other one
+  fitBoundsOptions: { padding: { top: 90, bottom: 30, [rtl ? 'right' : 'left']: 30, [rtl ? 'left' : 'right']: 340 } },
+  attributionControl: false,
   dragRotate: false,
 });
+map.addControl(new AttributionControl({ compact: true, customAttribution: t('attribution') }), rtl ? 'bottom-left' : 'bottom-right');
 if (import.meta.env.DEV) (window as unknown as { __map: MLMap }).__map = map; // for screenshot scripts
 
 function glyphImage(emoji: string): ImageData {
@@ -295,7 +303,7 @@ async function loadAir() {
     air = await fetchAir(markers.capitals.map(([, , , lon, lat]) => [lon, lat]));
   } catch (err) {
     console.warn('air quality unavailable:', err);
-    MARKER_GROUPS.air.label = '🌫️ Qualité de l’air : indisponible';
+    MARKER_GROUPS.air.label = t('air_unavailable');
     const lbl = document.querySelector('.markers input[data-group="air"]')?.parentElement;
     if (lbl) lbl.lastChild!.textContent = ` ${MARKER_GROUPS.air.label}`;
     return;
@@ -309,7 +317,7 @@ async function loadWeather() {
     weather = await fetchWeather(markers.capitals.map(([, , , lon, lat]) => [lon, lat]));
   } catch (err) {
     console.warn('weather unavailable:', err);
-    MARKER_GROUPS.weather.label = '🌤️ Météo en direct : indisponible';
+    MARKER_GROUPS.weather.label = t('weather_unavailable');
     const lbl = document.querySelector('.markers input[data-group="weather"]')?.parentElement;
     if (lbl) lbl.lastChild!.textContent = ` ${MARKER_GROUPS.weather.label}`;
     return;
@@ -332,7 +340,7 @@ async function init() {
     getJSON<Markers>('markers.json'),
     // refreshed daily by the GitHub Action; if missing the layer is empty and says so
     getJSON<Fires>('live/fires.json').then((f) => (fires = f)).catch(() => {
-      MARKER_GROUPS.fires.label = '🔥 Feux détectés : données indisponibles';
+      MARKER_GROUPS.fires.label = t('fires_unavailable');
     }),
   ]);
   index = idx;
@@ -471,15 +479,14 @@ function buildLensBar() {
     const b = document.createElement('button');
     b.className = `lens ${it.kind}`;
     b.dataset.id = it.id;
-    b.innerHTML = `<span class="ic">${it.icon}</span><span class="lb">${it.label.fr}</span>`;
+    b.innerHTML = `<span class="ic">${it.icon}</span><span class="lb">${L(it.label)}</span>`;
     if (!it.ok) {
       b.disabled = true;
       const hold = 'hold_until_phase' in it ? it.hold_until_phase : null;
-      b.title = hold ? `Bientôt (phase ${hold}) — en attente de données plus complètes`
-        : `Bientôt — données à venir : ${it.missing.map(planned).join(', ')}`;
-      b.innerHTML += '<span class="soon">bientôt</span>';
+      b.title = hold ? t('soon_hold', { n: hold }) : t('soon_missing', { list: it.missing.map(planned).join(', ') });
+      b.innerHTML += `<span class="soon">${t('soon')}</span>`;
     } else {
-      b.title = `${it.label.fr} · ${it.label.ar}`;
+      b.title = lang === 'ar' ? `${it.label.ar} · ${it.label.fr}` : `${L(it.label)} · ${it.label.ar}`;
     }
     b.addEventListener('click', () => selectLens(it.id));
     nav.appendChild(b);
@@ -522,43 +529,43 @@ async function renderLegend(ramp: string[], breaks: number[]) {
     : `<div class="metric-name">${label(state.metric)}</div>`;
   let body = '';
   if (current!.classMode) {
-    body = `<ul class="classes">${Object.entries(TERRAIN_STYLE).map(([t, s]) =>
-      `<li><i style="background:${s.color}"></i>${s.glyph} ${index.terrain[t].fr} <span class="ar" dir="rtl">${index.terrain[t].ar}</span></li>`).join('')}</ul>
-      <p class="note">Classement par règles (altitude, pente, couvert ESA, pluie CHIRPS) — voir 📜 Sources.</p>`;
+    body = `<ul class="classes">${Object.entries(TERRAIN_STYLE).map(([k, s]) =>
+      `<li><i style="background:${s.color}"></i>${s.glyph} ${L(index.terrain[k])}${lang === 'ar' ? '' : ` <span class="ar" dir="rtl">${index.terrain[k].ar}</span>`}</li>`).join('')}</ul>
+      <p class="note">${t('terrain_note')}</p>`;
   } else {
     const grad = `linear-gradient(90deg, ${ramp.join(',')})`;
     const ticks = state.metric === 'score'
-      ? ['0', '2,5', '5', '7,5', '10']
+      ? [0, 2.5, 5, 7.5, 10].map((x) => nf(1).format(x))
       : breaks.map((b) => fmt(state.metric, b, false));
     body = `<div class="bar" style="background:${grad}"></div>
       <div class="ticks">${ticks.map((t) => `<span>${t}</span>`).join('')}</div>
-      ${state.metric !== 'score' ? `<div class="unit">${index.metrics[state.metric].pct ? '%' : index.metrics[state.metric].unit}</div>` : ''}
+      ${state.metric !== 'score' ? `<div class="unit">${index.metrics[state.metric].pct ? '%' : unit(index.metrics[state.metric].unit)}</div>` : ''}
       <p class="note">${state.metric === 'score' && isLive(state.active) ? ''
         : state.metric === 'score'
-        ? 'Score 0–10 = moyenne pondérée des composantes (10 = le plus élevé). Chaque composante est soit un rang centile parmi les unités tunisiennes, soit la valeur rapportée au 99<sup>e</sup> centile (échelle linéaire, ou logarithmique pour les comptages) : 0 = rien.'
-        : `Couleurs par quantiles (min, Q1, médiane, Q3, max) : les valeurs extrêmes n’écrasent pas la carte.${
-          REVERSED.has(state.metric) ? ({ poverty_rate: ' Plus foncé = moins de pauvreté.', wave_height: ' Plus foncé = mer plus calme.' }[state.metric] ?? ' Plus foncé = plus proche.') : ''}`}</p>`;
+        ? t('score_note')
+        : `${t('quantile_note')}${
+          REVERSED.has(state.metric) ? ` ${({ poverty_rate: t('rev_poverty'), wave_height: t('rev_wave') } as Record<string, string>)[state.metric] ?? t('rev_default')}` : ''}`}</p>`;
   }
   const shown = state.metric === 'score' ? (index.lenses.find((x) => x.id === state.active)?.available ?? []) : [state.metric];
   let lensInfo = '';
   if (isLens(state.active)) {
     const l = index.lenses.find((x) => x.id === state.active)!;
     const wsum = l.available.reduce((a, m) => a + l.weights[m], 0);
-    lensInfo = `<p class="note">Indicateurs (poids effectif, échelle) : ${l.available.map((m) =>
-      `${label(m)} (${Math.round((l.weights[m] / wsum) * 100)} %, ${SCALE_FR[index.metrics[m].scale]}${index.metrics[m].higher_is_better ? '' : ', inversé'})`).join(', ')}${
-      l.missing.length ? `<br><b>Pas encore de données</b> (exclu du score) : ${l.missing.map(planned).join(', ')}` : ''}</p>`;
+    lensInfo = `<p class="note">${t('indicators', { list: l.available.map((m) =>
+      `${label(m)} (${Math.round((l.weights[m] / wsum) * 100)} %, ${t(`scale_${index.metrics[m].scale}`)}${index.metrics[m].higher_is_better ? '' : `, ${t('inverted')}`})`).join(', ') })}${
+      l.missing.length ? `<br>${t('not_yet', { list: l.missing.map(planned).join(', ') })}` : ''}</p>`;
   }
   const live = isLive(state.active);
   if (live) lensInfo = await beachInfo();
   const caveats = caveatsFor(shown);
   const sparse = !live && state.level === 'h3' && !current!.classMode && ids.h3.some((h) => hexSparse[h] && current!.values![h] == null);
-  el.innerHTML = `<h2>${def.icon} ${def.label.fr} <span class="ar" dir="rtl">${def.label.ar}</span></h2>
+  el.innerHTML = `<h2>${def.icon} ${L(def.label)}${lang === 'ar' ? '' : ` <span class="ar" dir="rtl">${def.label.ar}</span>`}</h2>
     ${live ? await daySelect() : ''}${select}${body}${lensInfo}${caveats}
-    <div class="nodata"><i style="background:${NO_DATA}"></i> ${live && beachData ? 'pas de littoral' : 'aucune donnée'}</div>
-    ${sparse ? `<div class="nodata"><i class="hatch"></i> peu habité (&lt; ${sparseRule.min_pop} hab.) : mesure par habitant non calculée</div>` : ''}
+    <div class="nodata"><i style="background:${NO_DATA}"></i> ${live && beachData ? t('no_coast') : t('no_data')}</div>
+    ${sparse ? `<div class="nodata"><i class="hatch"></i> ${t('sparse_legend', { n: sparseRule.min_pop })}</div>` : ''}
     <p class="src">${sourcesLine(shown)}</p>
-    <p class="lvl">${state.level === 'h3' ? 'Hexagones H3 (~36 km²)' : '264 délégations (COD-AB 2022)'}</p>
-    <fieldset class="markers"><legend>Marqueurs</legend>${Object.entries(MARKER_GROUPS).map(([k, g]) =>
+    <p class="lvl">${state.level === 'h3' ? t('level_h3') : t('level_admin2')}</p>
+    <fieldset class="markers"><legend>${t('markers')}</legend>${Object.entries(MARKER_GROUPS).map(([k, g]) =>
       `<label><input type="checkbox" data-group="${k}" ${g.on ? 'checked' : ''}> ${g.label}</label>`).join('')}</fieldset>`;
   $('#metric')?.addEventListener('change', (e) => {
     state.metric = (e.target as HTMLSelectElement).value;
@@ -573,47 +580,47 @@ async function renderLegend(ramp: string[], breaks: number[]) {
     applyMarkerVisibility();
   }));
 }
-const SCALE_FR = { percentile: 'centile', linear: 'linéaire', log: 'log' } as const;
-const dayName = (date: string, k: number) => (k === 0 ? 'Aujourd’hui' : k === 1 ? 'Demain'
-  : new Date(`${date}T12:00`).toLocaleDateString('fr-FR', { weekday: 'long' }).replace(/^./, (c) => c.toUpperCase()));
+const dayName = (date: string, k: number) => (k === 0 ? t('today') : k === 1 ? t('tomorrow')
+  : new Date(`${date}T12:00`).toLocaleDateString(locale, { weekday: 'long' }).replace(/^./, (c) => c.toUpperCase()));
 async function daySelect(): Promise<string> {
   const b = await beach;
   if (!b) return '';
   return `<select id="day">${b.dates.slice(0, DAYS).map((d, k) => `<option value="${k}" ${k === state.day ? 'selected' : ''}>${
-    dayName(d, k)} · ${new Date(`${d}T12:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}</option>`).join('')}</select>`;
+    dayName(d, k)} · ${new Date(`${d}T12:00`).toLocaleDateString(locale, { day: 'numeric', month: 'long' })}</option>`).join('')}</select>`;
 }
 // how the live beach score is made (absolute comfort scale, not a ranking)
 async function beachInfo(): Promise<string> {
   const b = await beach;
-  if (!b) return `<p class="caveat">⚠️ Prévisions Open-Meteo indisponibles pour le moment (${esc(beachError)}) : aucune valeur affichée.</p>`;
+  if (!b) return `<p class="caveat">${t('beach_unavailable', { e: esc(beachError) })}</p>`;
   const l = index.lenses.find((x) => x.id === state.active)!;
   const wsum = Object.values(l.weights).reduce((a, w) => a + w, 0);
-  const rule = { sea_temperature: 'mer 18 °C → 0, 24 °C → 1', wave_height: 'vagues 0,5 m → 1, 2 m → 0',
-    air_temperature_max: 'air max. 20 °C → 0, 27–33 °C → 1, 40 °C → 0' } as Record<keyof typeof COMFORT, string>;
-  return `<p class="note">Score 0–10 sur une échelle <b>absolue</b> de confort (pas un classement) : moyenne géométrique
-    pondérée de ${Object.entries(l.weights).map(([m, w]) => `${label(m)} (${Math.round((w / wsum) * 100)} %)`).join(', ')}.
-    Seuils : ${Object.values(rule).join(' ; ')}. Un critère à 0 met la journée à 0. Seuils choisis par TunisiaCiv.</p>
-    <p class="note">Mer : point de grille du modèle le plus proche du littoral de chaque délégation (${nf(0).format(b.snapKm.median)} km
-    en médiane, jusqu’à ${nf(0).format(b.snapKm.max)} km) : une valeur de large, pas celle d’une plage précise.</p>`;
+  const rule = { sea_temperature: t('beach_rule_sea'), wave_height: t('beach_rule_wave'),
+    air_temperature_max: t('beach_rule_air') } as Record<keyof typeof COMFORT, string>;
+  return `<p class="note">${t('beach_note', {
+    weights: Object.entries(l.weights).map(([m, w]) => `${label(m)} (${Math.round((w / wsum) * 100)} %)`).join(', '),
+    rules: Object.values(rule).join(' ; ') })}</p>
+    <p class="note">${t('beach_sea_note', { median: nf(0).format(b.snapKm.median), max: nf(0).format(b.snapKm.max) })}</p>`;
 }
 // data-quality caveats for the metrics on screen (sources that only count what is documented)
 function caveatsFor(metrics: string[]): string {
   const sids = new Set(metrics.map((m) => index.metrics[m]?.levels[state.level]?.source_id));
   const out: string[] = [];
   if (sids.has('osm') || sids.has('osm_access'))
-    out.push('OpenStreetMap ne compte que ce qui est cartographié : les comptages sont des minimums et les distances peuvent être surestimées là où la carte est incomplète.');
-  if (sids.has('wikidata')) out.push('Wikidata : sites documentés dans Wikidata, pas un inventaire officiel.');
-  return out.map((t) => `<p class="caveat">⚠️ ${t}</p>`).join('');
+    out.push(t('caveat_osm'));
+  if (sids.has('wikidata')) out.push(t('caveat_wikidata'));
+  return out.map((x) => `<p class="caveat">⚠️ ${x}</p>`).join('');
 }
+const per = (p: string | I18n) => (typeof p === 'string' ? p : L(p));
+
 function sourcesLine(metrics: string[]): string {
   const parts = new Set<string>();
   for (const m of metrics) {
     if (m === 'terrain') { parts.add('Copernicus DEM, ESA WorldCover, CHIRPS'); continue; }
     const meta = index.metrics[m]?.levels[state.level];
-    if (meta) parts.add(`${sourceName(meta.source_id)} (${index.metrics[m].period})${meta.estimated ? ' — estimé' : ''}${
-      meta.from_level ? ` — valeur ${meta.from_level === 'admin1' ? 'du gouvernorat' : 'de la délégation'}` : ''}`);
+    if (meta) parts.add(`<bdi>${sourceName(meta.source_id)}</bdi> (<bdi>${per(index.metrics[m].period)}</bdi>)${meta.estimated ? ` — ${t('estimated')}` : ''}${
+      meta.from_level ? ` — ${meta.from_level === 'admin1' ? t('value_gov') : t('value_deleg')}` : ''}`);
   }
-  return parts.size ? `Source : ${[...parts].join(' · ')}` : '';
+  return parts.size ? t('source', { s: [...parts].join(' · ') }) : '';
 }
 
 // ------------------------------------------------------------------ tooltip + card
@@ -628,27 +635,27 @@ function unitHTML(id: string): string {
   const dId = lvl === 'h3' ? hexDeleg[id] : id;
   const d = deleg[dId];
   const data = current!.data.levels[lvl];
-  let h = `<div class="names"><b>${d.name_fr}</b> <span class="ar" dir="rtl">${d.name_ar}</span></div>
-    <div class="gov">Gouvernorat ${d.gov_fr} · <span dir="rtl">${d.gov_ar}</span></div>`;
+  let h = `${names(d.name_fr, d.name_ar)}
+    <div class="gov">${t('governorate', { g: nm(d.gov_fr, d.gov_ar) })} · <span dir="${lang === 'ar' ? 'ltr' : 'rtl'}">${lang === 'ar' ? d.gov_fr : d.gov_ar}</span></div>`;
   if (lvl === 'h3') {
-    const t = hexTerrain[id];
-    h += `<div class="hexinfo">Hexagone de la délégation · ${t ? `${TERRAIN_STYLE[t].glyph} ${index.terrain[t].fr}` : 'terrain : aucune donnée'}</div>`;
+    const tr = hexTerrain[id];
+    h += `<div class="hexinfo">${t('hex_of_deleg')} · ${tr ? `${TERRAIN_STYLE[tr].glyph} ${L(index.terrain[tr])}` : t('terrain_nodata')}</div>`;
   }
   const sparse = lvl === 'h3' && hexSparse[id];
-  const nullText = isLive(state.active) && inland(id, lvl) ? 'pas de littoral' : sparse ? 'peu habité' : 'aucune donnée';
+  const nullText = isLive(state.active) && inland(id, lvl) ? t('no_coast') : sparse ? t('sparse') : t('no_data');
   if (isLens(state.active)) {
     const s = data.score?.[id];
-    h += `<div class="score">${defOf(state.active).icon} ${defOf(state.active).label.fr} : <b>${s == null ? nullText : `${nf(1).format(s)} / 10`}</b></div>`;
+    h += `<div class="score">${defOf(state.active).icon} ${L(defOf(state.active).label)} : <b>${s == null ? nullText : `${nf(1).format(s)} / 10`}</b></div>`;
   }
   const rows = Object.entries(data.metrics).map(([m, vals]) => {
     const meta = index.metrics[m]?.levels[lvl];
-    const est = (meta?.estimated ? ' <span class="est">estimé</span>' : '')
-      + (meta?.from_level ? ` <span class="est lvl">${meta.from_level === 'admin1' ? 'gouvernorat' : 'délégation'}</span>` : '');
+    const est = (meta?.estimated ? ` <span class="est">${t('estimated')}</span>` : '')
+      + (meta?.from_level ? ` <span class="est lvl">${meta.from_level === 'admin1' ? t('lvl_gov') : t('lvl_deleg')}</span>` : '');
     const on = m === state.metric ? ' class="on"' : '';
     return `<tr${on}><td>${label(m)}</td><td>${vals[id] == null ? nullText : fmt(m, vals[id])}${est}</td></tr>`;
   });
   if (sparse && rows.length && Object.values(data.metrics).some((v) => v[id] == null))
-    h += `<div class="hexinfo">Moins de ${sparseRule.min_pop} habitants estimés (ou fragment côtier) : les mesures par habitant ne sont pas calculées.</div>`;
+    h += `<div class="hexinfo">${t('sparse_tip', { n: sparseRule.min_pop })}</div>`;
   if (rows.length) h += `<table>${rows.join('')}</table>`;
   h += `<div class="src">${sourcesLine(Object.keys(data.metrics))}</div>`;
   return h;
@@ -699,7 +706,7 @@ function bindHover() {
 }
 function openCard(html: string) {
   const card = $('#card');
-  card.innerHTML = `<button class="close" aria-label="Fermer">✕</button>${html}`;
+  card.innerHTML = `<button class="close" aria-label="${t('close')}">✕</button>${html}`;
   card.classList.remove('hidden');
   card.querySelector('.close')!.addEventListener('click', closeCard);
 }
@@ -707,94 +714,93 @@ function openCard(html: string) {
 // ------------------------------------------------------------------ markers: tooltip / card content
 const esc = (s: string | null | undefined) => (s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const wd = (qid: string, text: string) => `<a href="https://www.wikidata.org/wiki/${qid}" target="_blank" rel="noopener">${text}</a>`;
-const yr = (y: number | null) => (y == null ? '?' : y < 0 ? `${-y} av. J.-C.` : String(y));
+const yr = (y: number | null) => (y == null ? '?' : y < 0 ? t('bc', { y: -y }) : String(y));
 const lifespan = (b: number | null, d: number | null) => `${yr(b)} – ${yr(d)}`;
-const where = (did: string) => (deleg[did] ? `${deleg[did].name_fr} · gouvernorat ${deleg[did].gov_fr}` : '');
-const names = (fr: string, ar: string | null) =>
-  `<div class="names"><b>${esc(fr)}</b>${ar && ar !== fr ? ` <span class="ar" dir="rtl">${esc(ar)}</span>` : ''}</div>`;
+const where = (did: string) => (deleg[did]
+  ? t('where', { d: nm(deleg[did].name_fr, deleg[did].name_ar), g: nm(deleg[did].gov_fr, deleg[did].gov_ar) }) : '');
+// primary name in the UI language's script, the other one beside it
+const names = (fr: string, ar: string | null) => {
+  const [a, b, bDir] = lang === 'ar' && ar ? [ar, fr, 'ltr'] : [fr, ar, 'rtl'];
+  return `<div class="names"><b>${esc(a)}</b>${b && b !== a ? ` <span class="${bDir === 'rtl' ? 'ar' : 'lat'}" dir="${bDir}">${esc(b)}</span>` : ''}</div>`;
+};
+const govOf = (did: string) => (deleg[did] ? nm(deleg[did].gov_fr, deleg[did].gov_ar) : '');
 
 function markerHTML(layer: string, i: number, full: boolean): string {
-  const srcWD = '<div class="src">Source : Wikidata (CC0)</div>';
+  const srcWD = `<div class="src">${t('src_wikidata')}</div>`;
   if (layer === 'wonders') {
     const [qid, fr, ar, , , did] = markers.wonders[i];
-    return `<div class="kind">🏛️ Merveille — patrimoine mondial de l’UNESCO</div>${names(fr, ar)}
-      <div class="gov">${where(did)}</div>${full ? `<p>${wd(qid, 'Fiche Wikidata ↗')}</p>` : ''}${srcWD}`;
+    return `<div class="kind">${t('wonder_kind')}</div>${names(fr, ar)}
+      <div class="gov">${where(did)}</div>${full ? `<p>${wd(qid, t('wd_link'))}</p>` : ''}${srcWD}`;
   }
   if (layer === 'sites') {
     const [qid, k, fr, ar, , , , did] = markers.sites[i];
-    return `<div class="kind">${k === 'r' ? '🛐 Site religieux historique' : '🏺 Site patrimonial'}</div>${names(fr, ar)}
-      <div class="gov">${where(did)}</div>${full ? `<p>${wd(qid, 'Fiche Wikidata ↗')}</p>` : ''}${srcWD}`;
+    return `<div class="kind">${k === 'r' ? t('site_r') : t('site_h')}</div>${names(fr, ar)}
+      <div class="gov">${where(did)}</div>${full ? `<p>${wd(qid, t('wd_link'))}</p>` : ''}${srcWD}`;
   }
   if (layer === 'births') {
     const [, , , did, ppl] = markers.births[i];
     const n = full ? 30 : 6;
-    const list = ppl.slice(0, n).map(([qid, fr, , b, d]) => `<li>${full ? wd(qid, esc(fr)) : esc(fr)} <span class="yrs">${lifespan(b, d)}</span></li>`).join('');
-    return `<div class="kind">⭐ Personnalités nées ici</div><div class="gov">${where(did)}</div>
-      <ul class="people">${list}</ul>${ppl.length > n ? `<p class="note">… et ${ppl.length - n} autres${full ? '' : ' (cliquer pour la liste)'}</p>` : ''}
-      <p class="note">Personnes décédées, nées à cet endroit selon Wikidata ; classées par nombre d’articles Wikipédia.</p>${srcWD}`;
+    const list = ppl.slice(0, n).map(([qid, fr, ar, b, d]) => `<li>${full ? wd(qid, esc(nm(fr, ar))) : esc(nm(fr, ar))} <span class="yrs">${lifespan(b, d)}</span></li>`).join('');
+    return `<div class="kind">${t('people_here')}</div><div class="gov">${where(did)}</div>
+      <ul class="people">${list}</ul>${ppl.length > n ? `<p class="note">${t('and_more', { n: ppl.length - n })}${full ? '' : ` ${t('click_list')}`}</p>` : ''}
+      <p class="note">${t('people_note')}</p>${srcWD}`;
   }
   if (layer === 'resources') {
     const [k, name, , , did, src] = markers.resources[i];
-    const kind = { mine: '⛏️ Mine ou carrière', energy: '⚡ Site énergétique (centrale, puits, raffinerie)', phosphate: '🏭 Usine de transformation du phosphate' }[k];
+    const kind = { mine: t('res_mine'), energy: t('res_energy'), phosphate: t('res_phosphate') }[k];
     return `<div class="kind">${kind}</div>${name ? names(name, null) : ''}<div class="gov">${where(did)}</div>
-      <div class="src">Source : ${src === 'osm' ? 'OpenStreetMap (ODbL) — sites cartographiés seulement' : 'Ministère de l’Industrie, des Mines et de l’Énergie (data.gov.tn)'}</div>`;
+      <div class="src">${t('source', { s: src === 'osm' ? t('src_osm_sites') : t('src_industry') })}</div>`;
   }
   if (layer === 'weather') return weatherHTML(i);
   if (layer === 'fires') return fireHTML(i);
   if (layer === 'air') return airHTML(i);
   const [fr, ar, kind, , , did] = markers.places[i];
-  return `<div class="kind">${kind === 'city' ? '🏙️ Ville' : '🏘️ Localité'}</div>${names(fr, ar)}<div class="gov">${where(did)}</div>
-    <p class="note">Cliquer pour la vue de la ville.</p><div class="src">Source : OpenStreetMap (ODbL)</div>`;
+  return `<div class="kind">${kind === 'city' ? t('city') : t('town')}</div>${names(fr, ar)}<div class="gov">${where(did)}</div>
+    <p class="note">${t('click_city')}</p><div class="src">${t('src_osm')}</div>`;
 }
 function airHTML(i: number): string {
   const [, fr, ar, , , did] = markers.capitals[i];
   const a = air[i];
   const b = aqiBand(a.aqi), bMax = aqiBand(a.aqiMax24);
   const ug = (v: number | null) => (v == null ? '–' : `${nf(v < 10 ? 1 : 0).format(v)} µg/m³`);
-  return `<div class="kind">🌫️ Qualité de l’air — chef-lieu du gouvernorat ${esc(deleg[did]?.gov_fr)}</div>${names(fr, ar)}
-    <p><b><i class="aqi" style="background:${b.color}"></i> ${b.text}</b> · indice européen ${a.aqi == null ? '–' : Math.round(a.aqi)}
-    ${a.aqiMax24 == null ? '' : `<br>Pire heure prévue dans les 24 h : <i class="aqi" style="background:${bMax.color}"></i> ${bMax.text} (${Math.round(a.aqiMax24)})`}</p>
-    <table><tr><td>Particules fines PM2.5</td><td>${ug(a.pm25)}</td></tr><tr><td>Particules PM10</td><td>${ug(a.pm10)}</td></tr>
-    <tr><td>Poussière (désert)</td><td>${ug(a.dust)}</td></tr></table>
-    <p class="note">Estimation d’un modèle (grille d’environ 10 km), <b>pas une mesure</b> : aucune station tunisienne ne publie
-    actuellement ses mesures sur OpenAQ. Indice de l’Agence européenne pour l’environnement : 0–20 bon, 20–40 correct, 40–60 moyen,
-    60–80 médiocre, 80–100 très médiocre.</p>
-    <div class="src">Source : <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0),
-    modèle Copernicus CAMS Europe — heure locale ${a.time.slice(11, 16)}</div>`;
+  return `<div class="kind">${t('air_kind', { g: esc(govOf(did)) })}</div>${names(fr, ar)}
+    <p><b><i class="aqi" style="background:${b.color}"></i> ${b.text}</b> · ${t('eu_index', { v: a.aqi == null ? '–' : Math.round(a.aqi) })}
+    ${a.aqiMax24 == null ? '' : `<br>${t('worst24')} <i class="aqi" style="background:${bMax.color}"></i> ${bMax.text} (${Math.round(a.aqiMax24)})`}</p>
+    <table><tr><td>${t('pm25')}</td><td>${ug(a.pm25)}</td></tr><tr><td>${t('pm10')}</td><td>${ug(a.pm10)}</td></tr>
+    <tr><td>${t('dust')}</td><td>${ug(a.dust)}</td></tr></table>
+    <p class="note">${t('air_note')}</p>
+    <div class="src">${t('source', { s: '<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0)' })},
+    ${t('air_src', { t: a.time.slice(11, 16) })}</div>`;
 }
 const tunisTime = (iso: string, opts: Intl.DateTimeFormatOptions) =>
-  new Date(iso).toLocaleString('fr-FR', { timeZone: 'Africa/Tunis', ...opts });
+  new Date(iso).toLocaleString(locale, { timeZone: 'Africa/Tunis', ...opts });
 function fireHTML(i: number): string {
   const [, , utc, sat, conf, frp, did, fixed] = fires.fires[i];
-  const confFr = { l: 'faible', n: 'nominale', h: 'élevée' }[conf];
-  return `<div class="kind">${fixed ? '♨️ Source de chaleur fixe probable (torchère, usine)' : '🔥 Feu probable — détection satellite'}</div>
+  const confText = { l: t('conf_l'), n: t('conf_n'), h: t('conf_h') }[conf];
+  return `<div class="kind">${fixed ? t('fixed_kind') : t('fire_kind')}</div>
     <div class="names"><b>${tunisTime(utc, { dateStyle: 'full', timeStyle: 'short' })}</b></div><div class="gov">${where(did)}</div>
-    <table><tr><td>Satellite</td><td>VIIRS ${sat === 'N20' ? 'NOAA-20' : sat === 'N21' ? 'NOAA-21' : esc(sat)}</td></tr>
-    <tr><td>Confiance</td><td>${confFr ?? esc(conf)}</td></tr>
-    <tr><td>Puissance radiative</td><td>${frp == null ? '–' : `${nf(1).format(frp)} MW`}</td></tr></table>
-    <p class="note">${fixed
-      ? 'À moins de 1 km d’un point que la NASA classe comme source de chaleur fixe (archive VIIRS d’un an) : probablement pas un incendie.'
-      : 'Point chaud de 375 m détecté par satellite : feu de végétation, agricole ou de déchets. Toutes les détections ne sont pas des incendies, et un feu masqué par les nuages ou passé entre deux survols n’apparaît pas.'}</p>
-    <div class="src">Source : NASA FIRMS (VIIRS, ${esc(fires.window[0])} → ${esc(fires.window[1])}), mis à jour le
-    ${tunisTime(fires.generated.replace('Z', ':00Z'), { dateStyle: 'short', timeStyle: 'short' })}</div>`;
+    <table><tr><td>${t('satellite')}</td><td>VIIRS ${sat === 'N20' ? 'NOAA-20' : sat === 'N21' ? 'NOAA-21' : esc(sat)}</td></tr>
+    <tr><td>${t('confidence')}</td><td>${confText ?? esc(conf)}</td></tr>
+    <tr><td>${t('frp')}</td><td>${frp == null ? '–' : `${nf(1).format(frp)} MW`}</td></tr></table>
+    <p class="note">${fixed ? t('fixed_note') : t('fire_note')}</p>
+    <div class="src">${t('fire_src', { a: esc(fires.window[0]), b: esc(fires.window[1]),
+      u: tunisTime(fires.generated.replace('Z', ':00Z'), { dateStyle: 'short', timeStyle: 'short' }) })}</div>`;
 }
 const nf0 = (v: number | null, unit: string) => (v == null ? '–' : `${nf(0).format(v)}${unit}`);
 function weatherHTML(i: number): string {
   const [, fr, ar, , , did] = markers.capitals[i];
   const w = weather[i];
   const now = describe(w.code, w.isDay);
-  const day = (date: string, k: number) => (k === 0 ? 'Aujourd’hui' : k === 1 ? 'Demain'
-    : new Date(`${date}T12:00`).toLocaleDateString('fr-FR', { weekday: 'long' }).replace(/^./, (c) => c.toUpperCase()));
   const rows = w.days.map((d, k) => {
     const x = describe(d.code);
-    return `<tr><td>${day(d.date, k)}</td><td title="${x.text}">${x.icon}</td><td>${nf0(d.tmin, '°')} / ${nf0(d.tmax, '°')}</td>
+    return `<tr><td>${dayName(d.date, k)}</td><td title="${x.text}">${x.icon}</td><td>${nf0(d.tmin, '°')} / ${nf0(d.tmax, '°')}</td>
       <td>${d.rain == null ? '–' : `${nf(d.rain < 10 ? 1 : 0).format(d.rain)} mm`}</td></tr>`;
   }).join('');
-  return `<div class="kind">🌤️ Météo en direct — chef-lieu du gouvernorat ${esc(deleg[did]?.gov_fr)}</div>${names(fr, ar)}
-    <p><b>${now.icon} ${now.text} · ${nf0(w.temp, ' °C')}</b> · vent ${nf0(w.wind, ' km/h')}</p>
-    <table><tr><th></th><th></th><th>min / max</th><th>pluie</th></tr>${rows}</table>
-    <div class="src">Source : <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a>
-    (CC BY 4.0) — prévision de modèles météo, heure locale ${w.time.slice(11, 16)}</div>`;
+  return `<div class="kind">${t('weather_kind', { g: esc(govOf(did)) })}</div>${names(fr, ar)}
+    <p><b>${now.icon} ${now.text} · ${nf0(w.temp, ' °C')}</b> · ${t('wind', { v: nf0(w.wind, ' km/h') })}</p>
+    <table><tr><th></th><th></th><th>${t('minmax')}</th><th>${t('rain')}</th></tr>${rows}</table>
+    <div class="src">${t('source', { s: '<a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a>' })}
+    ${t('weather_src', { t: w.time.slice(11, 16) })}</div>`;
 }
 const km = (a: [number, number], b: [number, number]) => {
   const R = 6371, r = Math.PI / 180;
@@ -812,25 +818,25 @@ async function cityView(i: number): Promise<string> {
   const yields = lenses.map((l, k) => {
     const s = datas[k].levels.admin2.score?.[did];
     const w = s == null ? 0 : Math.round(s * 10);
-    return `<tr><td>${l.icon} ${l.label.fr}</td><td><span class="meter"><i style="width:${w}%"></i></span> ${s == null ? 'aucune donnée' : nf(1).format(s)}</td></tr>`;
+    return `<tr><td>${l.icon} ${L(l.label)}</td><td><span class="meter"><i style="width:${w}%"></i></span> ${s == null ? t('no_data') : nf(1).format(s)}</td></tr>`;
   }).join('');
   const here: [number, number] = [lon, lat];
   const near = [
-    ...markers.wonders.map(([qid, f, , lo, la]) => ({ qid, f, icon: '🏛️', d: km(here, [lo, la]), rank: 1e6 })),
-    ...markers.sites.map(([qid, k, f, , lo, la, sl]) => ({ qid, f, icon: k === 'r' ? '🛐' : '🏺', d: km(here, [lo, la]), rank: sl })),
+    ...markers.wonders.map(([qid, f, a, lo, la]) => ({ qid, f: nm(f, a), icon: '🏛️', d: km(here, [lo, la]), rank: 1e6 })),
+    ...markers.sites.map(([qid, k, f, a, lo, la, sl]) => ({ qid, f: nm(f, a), icon: k === 'r' ? '🛐' : '🏺', d: km(here, [lo, la]), rank: sl })),
   ].filter((x) => x.d <= 15).sort((a, b) => b.rank - a.rank || a.d - b.d)
     .filter((x, k, arr) => arr.findIndex((y) => y.qid === x.qid) === k); // a wonder is also a heritage item
   const people = markers.births.filter((b) => b[3] === did).flatMap((b) => b[4]);
   const p = pop.levels.admin2.metrics.population?.[did];
-  return `<div class="kind">${kind === 'city' ? '🏙️ Vue de la ville' : '🏘️ Vue de la localité'}</div>${names(fr, ar)}
-    <div class="gov">Délégation ${d.name_fr} · gouvernorat ${d.gov_fr} · <span dir="rtl">${d.gov_ar}</span></div>
-    <div class="hexinfo">Population de la délégation (RGPH 2024) : <b>${p == null ? 'aucune donnée' : nf(0).format(p)}</b></div>
-    <h4>Rendements de la délégation</h4><table class="yields">${yields}</table>
-    <h4>Patrimoine à moins de 15 km (${near.length})</h4>
-    ${near.length ? `<ul class="people">${near.slice(0, 6).map((x) => `<li>${x.icon} ${wd(x.qid, esc(x.f))} <span class="yrs">${nf(0).format(x.d)} km</span></li>`).join('')}</ul>` : '<p class="note">Aucun site documenté dans Wikidata.</p>'}
-    ${people.length ? `<h4>Personnalités nées ici (${people.length})</h4><p class="note">Lieux de naissance (Wikidata) situés dans la délégation ; personnes décédées.</p><ul class="people">${people.slice(0, 5).map(([qid, f, , b, dd]) =>
-      `<li>${wd(qid, esc(f))} <span class="yrs">${lifespan(b, dd)}</span></li>`).join('')}</ul>` : ''}
-    <div class="src">Sources : ${sourceName('ins_rgph')}, OpenStreetMap (ODbL), Wikidata (CC0) — scores au niveau de la délégation.</div>`;
+  return `<div class="kind">${kind === 'city' ? t('city_view') : t('town_view')}</div>${names(fr, ar)}
+    <div class="gov">${t('deleg_line', { d: nm(d.name_fr, d.name_ar), g: nm(d.gov_fr, d.gov_ar) })}</div>
+    <div class="hexinfo">${t('pop_line')} <b>${p == null ? t('no_data') : nf(0).format(p)}</b></div>
+    <h4>${t('yields_h')}</h4><table class="yields">${yields}</table>
+    <h4>${t('heritage_h', { n: near.length })}</h4>
+    ${near.length ? `<ul class="people">${near.slice(0, 6).map((x) => `<li>${x.icon} ${wd(x.qid, esc(x.f))} <span class="yrs">${nf(0).format(x.d)} km</span></li>`).join('')}</ul>` : `<p class="note">${t('no_heritage')}</p>`}
+    ${people.length ? `<h4>${t('people_h', { n: people.length })}</h4><p class="note">${t('people_note2')}</p><ul class="people">${people.slice(0, 5).map(([qid, f, a, b, dd]) =>
+      `<li>${wd(qid, esc(nm(f, a)))} <span class="yrs">${lifespan(b, dd)}</span></li>`).join('')}</ul>` : ''}
+    <div class="src">${t('city_src', { s: sourceName('ins_rgph') })}</div>`;
 }
 function closeCard() {
   $('#card').classList.add('hidden');
@@ -842,22 +848,38 @@ function buildSources() {
   const esc = (s: string | null) => (s ?? '—').replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const srcHTML = Object.entries(prov.sources).map(([sid, s]) => `
     <section><h3><a href="${s.url}" target="_blank" rel="noopener">${esc(s.name)}</a> <code>${sid}</code></h3>
-    <p><b>Licence :</b> ${esc(s.license)}</p>${s.citation ? `<p><b>Citation :</b> ${esc(s.citation)}</p>` : ''}
-    ${s.notes ? `<p class="note">${esc(s.notes)}</p>` : ''}<p class="note">Consulté le ${esc(s.accessed)}</p></section>`).join('');
+    <p><b>${t('licence')} :</b> ${esc(s.license)}</p>${s.citation ? `<p><b>${t('citation')} :</b> ${esc(s.citation)}</p>` : ''}
+    ${s.notes ? `<p class="note" dir="ltr">${esc(s.notes)}</p>` : ''}<p class="note">${t('accessed', { d: esc(s.accessed) })}</p></section>`).join('');
   const rows = Object.values(index.metrics).flatMap((meta) =>
-    Object.entries(meta.levels).map(([lv, x]) => `<tr><td>${meta.label.fr}</td><td>${lv === 'h3' ? 'hexagone' : 'délégation'}</td>
-      <td><code>${x!.source_id}</code></td><td>${esc(meta.period)}</td><td>${esc(x!.method)}${x!.estimated ? ' <span class="est">estimé</span>' : ''}${x!.from_level ? ' <span class="est lvl">valeur de niveau supérieur</span>' : ''}</td></tr>`));
-  dlg.innerHTML = `<button class="close" aria-label="Fermer">✕</button>
-    <h2>📜 Sources & méthodes</h2>
-    <p>Aucune valeur n'est inventée : une donnée manquante s'affiche « aucune donnée ». Chaque indicateur indique sa source, sa période et son niveau.
-    Découpage : 24 gouvernorats et 264 délégations (OCHA COD-AB 2022). Population : recensement RGPH 2024 (total ${nf(0).format(index.census_total_2024)}).</p>
+    Object.entries(meta.levels).map(([lv, x]) => `<tr><td>${L(meta.label)}</td><td>${lv === 'h3' ? t('hexagon') : t('delegation')}</td>
+      <td><code>${x!.source_id}</code></td><td>${esc(per(meta.period))}</td><td dir="ltr">${esc(x!.method)}${x!.estimated ? ` <span class="est">${t('estimated')}</span>` : ''}${x!.from_level ? ` <span class="est lvl">${t('upper_level')}</span>` : ''}</td></tr>`));
+  dlg.innerHTML = `<button class="close" aria-label="${t('close')}">✕</button>
+    <h2>${t('sources_title')}</h2>
+    <p>${t('sources_intro', { n: nf(0).format(index.census_total_2024) })}</p>
+    ${t('sources_lang_note') ? `<p class="note">${t('sources_lang_note')}</p>` : ''}
     ${srcHTML}
-    <h2>Indicateurs</h2>
-    <table class="metrics"><thead><tr><th>Indicateur</th><th>Niveau</th><th>Source</th><th>Période</th><th>Méthode</th></tr></thead><tbody>${rows.join('')}</tbody></table>
-    <p class="note">Généré le ${esc(prov.generated)}</p>`;
+    <h2>${t('indicators_h')}</h2>
+    <table class="metrics"><thead><tr><th>${t('th_indicator')}</th><th>${t('th_level')}</th><th>${t('th_source')}</th><th>${t('th_period')}</th><th>${t('th_method')}</th></tr></thead><tbody>${rows.join('')}</tbody></table>
+    <p class="note">${t('generated', { d: esc(prov.generated) })}</p>`;
   dlg.querySelector('.close')!.addEventListener('click', () => dlg.close());
   $('#sources-btn').addEventListener('click', () => dlg.showModal());
 }
+
+// static page text and the language switcher
+function setupPage() {
+  document.title = t('title');
+  $('#lenses').setAttribute('aria-label', t('lenses_aria'));
+  $('#level').setAttribute('aria-label', t('level_aria'));
+  $('#level button[data-level="h3"]').textContent = t('hexagons');
+  $('#level button[data-level="admin2"]').textContent = t('delegations');
+  $('#sources-btn').textContent = t('sources_btn');
+  const box = $('#lang');
+  box.setAttribute('aria-label', t('lang_aria'));
+  box.innerHTML = LANGS.map(([l, txt]) => `<button data-lang="${l}" class="${l === lang ? 'on' : ''}" lang="${l}">${txt}</button>`).join('');
+  box.querySelectorAll<HTMLButtonElement>('button').forEach((b) =>
+    b.addEventListener('click', () => b.dataset.lang !== lang && setLang(b.dataset.lang as typeof lang)));
+}
+setupPage();
 
 // keep the legend below the top bar, whose height depends on how many lens buttons wrap
 const placeBelowBar = () =>
@@ -866,5 +888,5 @@ addEventListener('resize', placeBelowBar);
 
 init().then(placeBelowBar).catch((err) => {
   console.error(err);
-  $('#legend').innerHTML = `<p class="error">Erreur de chargement des données : ${err.message}</p>`;
+  $('#legend').innerHTML = `<p class="error">${t('load_error', { e: err.message })}</p>`;
 });

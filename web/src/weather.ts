@@ -1,3 +1,5 @@
+import { t } from './i18n';
+
 // Live weather for the 24 governorate seats, fetched by the browser from Open-Meteo (no key, CORS ok,
 // CC BY 4.0). One request for all seats; nothing is cached in the repository. On failure: no data shown.
 
@@ -43,23 +45,23 @@ export async function fetchWeather(points: [number, number][]): Promise<Weather[
 }
 
 // WMO weather interpretation codes, as documented by Open-Meteo
-const WMO: [number[], string, string][] = [
-  [[0], '☀️', 'Ciel dégagé'],
-  [[1], '🌤️', 'Plutôt dégagé'],
-  [[2], '⛅', 'Partiellement nuageux'],
-  [[3], '☁️', 'Couvert'],
-  [[45, 48], '🌫️', 'Brouillard'],
-  [[51, 53, 55, 56, 57], '🌦️', 'Bruine'],
-  [[61, 63, 65, 66, 67], '🌧️', 'Pluie'],
-  [[71, 73, 75, 77, 85, 86], '🌨️', 'Neige'],
-  [[80, 81, 82], '🌦️', 'Averses'],
-  [[95, 96, 99], '⛈️', 'Orage'],
+const WMO: [number[], string, Parameters<typeof t>[0]][] = [
+  [[0], '☀️', 'wmo_0'],
+  [[1], '🌤️', 'wmo_1'],
+  [[2], '⛅', 'wmo_2'],
+  [[3], '☁️', 'wmo_3'],
+  [[45, 48], '🌫️', 'wmo_fog'],
+  [[51, 53, 55, 56, 57], '🌦️', 'wmo_drizzle'],
+  [[61, 63, 65, 66, 67], '🌧️', 'wmo_rain'],
+  [[71, 73, 75, 77, 85, 86], '🌨️', 'wmo_snow'],
+  [[80, 81, 82], '🌦️', 'wmo_showers'],
+  [[95, 96, 99], '⛈️', 'wmo_storm'],
 ];
 export function describe(code: number | null, isDay = true): { icon: string; text: string } {
   const w = WMO.find(([cs]) => code != null && cs.includes(code));
-  if (!w) return { icon: '❔', text: 'inconnu' };
+  if (!w) return { icon: '❔', text: t('unknown') };
   const night = !isDay && code != null && code <= 1;
-  return { icon: night ? '🌙' : w[1], text: w[2] };
+  return { icon: night ? '🌙' : w[1], text: t(w[2]) };
 }
 
 // Air quality at the same seats: Open-Meteo air-quality API, CAMS European model (~10 km grid, covers Tunisia).
@@ -95,12 +97,12 @@ export async function fetchAir(points: [number, number][]): Promise<Air[]> {
   });
 }
 // EEA European Air Quality Index bands (Open-Meteo scale: 20 points per band) and the EEA colours
-const AQI_BANDS: [number, string, string][] = [
-  [20, 'Bon', '#50f0e6'], [40, 'Correct', '#50ccaa'], [60, 'Moyen', '#f0e641'],
-  [80, 'Médiocre', '#ff5050'], [100, 'Très médiocre', '#960032'], [Infinity, 'Extrêmement médiocre', '#7d2181'],
+const AQI_BANDS: [number, Parameters<typeof t>[0], string][] = [
+  [20, 'aqi_0', '#50f0e6'], [40, 'aqi_1', '#50ccaa'], [60, 'aqi_2', '#f0e641'],
+  [80, 'aqi_3', '#ff5050'], [100, 'aqi_4', '#960032'], [Infinity, 'aqi_5', '#7d2181'],
 ];
 export function aqiBand(aqi: number | null): { text: string; color: string } {
-  if (aqi == null) return { text: 'inconnu', color: '#b9b2a0' };
+  if (aqi == null) return { text: t('unknown'), color: '#b9b2a0' };
   const b = AQI_BANDS.find(([max]) => aqi <= max)!;
-  return { text: b[1], color: b[2] };
+  return { text: t(b[1]), color: b[2] };
 }

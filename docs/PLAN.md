@@ -100,7 +100,10 @@ Blocked: OpenAQ, GDELT, ONAGRI dam levels (agridata access) — carried over.
 - [ ] Explorer: any metric → sortable table + scatter plot linked to the map
 - [ ] "Where to live" score with user-adjustable weights
 - [ ] Drought advisor: dams + rainfall + vegetation (NDVI) by region
-- [ ] i18n FR / AR (RTL) / EN
+- [x] i18n FR / AR (RTL) / EN — done 2026-12-09: `web/src/i18n.ts` (FR source dictionary; EN/AR typed so no key
+      can be missing), switcher FR | ع | EN in the top bar (`?lang=` + localStorage), Arabic mirrors the layout
+      (logical CSS properties, legend/card/attribution swap sides), Arabic names first, ar-TN number format,
+      metric periods trilingual in `config/metrics.yaml`. Source descriptions/methods stay in English (flagged).
 - [ ] Mobile layout, performance pass, deploy
 
 ## Stretch ideas

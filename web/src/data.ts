@@ -14,7 +14,7 @@ export interface MetricMeta {
   label: I18n;
   unit: string;
   pct: boolean;
-  period: string;
+  period: string | I18n; // plain string when language-neutral (e.g. "RGPH 2024")
   scale: 'percentile' | 'linear' | 'log';
   higher_is_better: boolean;
   levels: Partial<Record<Level, MetricLevelMeta>>;

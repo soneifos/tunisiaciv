@@ -151,7 +151,7 @@ metrics:
   schools_per_1000:
     label: {fr: Écoles publiques pour 1000 hab., ar: مدارس عمومية لكل 1000 ساكن, en: Public schools per 1,000}
     unit: /1000 hab.
-    period: "Liste du ministère, mars 2026"
+    period: {fr: "Liste du ministère, mars 2026", ar: "قائمة الوزارة، مارس 2026", en: "Ministry list, March 2026"}
     by_level:
       admin2: {source_id: moe_schools,
                method: "Public primary and secondary schools (Ministry of Education list with GPS) per 1,000 residents (census 2024); a school whose point lies outside its education office's governorate is counted in the delegation named in the list. Private schools not included (no coordinates published)"}
@@ -190,7 +190,7 @@ metrics:
   protected_monuments:
     label: {fr: Monuments classés, ar: المعالم المصنفة, en: Protected monuments}
     unit: monuments
-    period: "Liste de l'INP, 2020"
+    period: {fr: "Liste de l'INP, 2020", ar: "قائمة المعهد الوطني للتراث، 2020", en: "INP list, 2020"}
     source_id: inp_monuments
     scale: log
     method: "Count of monuments on the Institut National du Patrimoine list of protected monuments (classified 1891-2010s), placed by their coordinates; 10 of 929 not counted because their point lies in another governorate than the one listed"
@@ -286,7 +286,7 @@ metrics:
     label: {fr: Participation électorale, ar: نسبة الإقبال على التصويت, en: Voter turnout}
     unit: "%"
     pct: true
-    period: "Présidentielle 2024 (6 octobre)"
+    period: {fr: "Présidentielle 2024 (6 octobre)", ar: "الانتخابات الرئاسية 2024 (6 أكتوبر)", en: "2024 presidential election (6 October)"}
     by_level:
       admin1: {source_id: isie,
                method: "Voters / registered voters in Tunisia per regional election body (one per governorate), ISIE report on the 2024 presidential election, p. 219 (scanned table, transcribed and checked against OCR); participation only, no candidate results"}
@@ -298,7 +298,7 @@ metrics:
   olive_production:
     label: {fr: Production d'olives à huile, ar: إنتاج زيتون الزيت, en: Oil olive production}
     unit: t/an
-    period: "Moyenne des campagnes 2013/14–2017/18"
+    period: {fr: "Moyenne des campagnes 2013/14–2017/18", ar: "معدل مواسم 2013/14–2017/18", en: "Mean of the 2013/14–2017/18 seasons"}
     known_gaps: "Tozeur and Kebili have no row in the DGEDA olive table"
     scale: log
     by_level:
@@ -312,7 +312,7 @@ metrics:
   citrus_production:
     label: {fr: Production d'agrumes, ar: إنتاج القوارص, en: Citrus production}
     unit: t/an
-    period: "Moyenne des saisons 2022–2025"
+    period: {fr: "Moyenne des saisons 2022–2025", ar: "معدل مواسم 2022–2025", en: "Mean of the 2022–2025 seasons"}
     scale: log
     by_level:
       admin1: {source_id: agridata_crops,
@@ -325,7 +325,7 @@ metrics:
   irrigated_area:
     label: {fr: Cultures irriguées, ar: المساحات المزروعة السقوية, en: Irrigated crops}
     unit: ha
-    period: "Campagne 2017/18"
+    period: {fr: "Campagne 2017/18", ar: "موسم 2017/18", en: "2017/18 season"}
     scale: log
     by_level:
       admin1: {source_id: agridata_crops,
@@ -339,7 +339,7 @@ metrics:
     label: {fr: Réussite au bac, ar: نسبة النجاح في الباكالوريا, en: Bac pass rate}
     unit: "%"
     pct: true
-    period: "Session 2024 (principale + contrôle)"
+    period: {fr: "Session 2024 (principale + contrôle)", ar: "دورة 2024 (الرئيسية + المراقبة)", en: "2024 session (main + resit)"}
     by_level:
       admin1: {source_id: moe_bac,
                method: "Candidates admitted (main + resit session) / candidates who sat the exam, all candidate types (public, private, independent), Ministry of Education tables per regional education office; Tunis and Sfax have two offices each, summed. National total 55.60 %, as published by the ministry"}
@@ -351,7 +351,7 @@ metrics:
   internet_fixed_mbps:
     label: {fr: Débit internet fixe, ar: سرعة الإنترنت القار, en: Fixed internet speed}
     unit: Mbit/s
-    period: "T4 2025 – T3 2026"
+    period: {fr: "T4 2025 – T3 2026", ar: "الربع الرابع 2025 – الربع الثالث 2026", en: "Q4 2025 – Q3 2026"}
     known_gaps: "Joumine, Goubellat, Hassi El Ferid, Jedeliane, Ayoun, Menzel Habib, Belkhir: fewer than 30 fixed-line tests in a year"
     by_level:
       admin2: {source_id: ookla,
@@ -363,7 +363,7 @@ metrics:
   internet_mobile_mbps:
     label: {fr: Débit internet mobile, ar: سرعة الإنترنت الجوال, en: Mobile internet speed}
     unit: Mbit/s
-    period: "T4 2025 – T3 2026"
+    period: {fr: "T4 2025 – T3 2026", ar: "الربع الرابع 2025 – الربع الثالث 2026", en: "Q4 2025 – Q3 2026"}
     known_gaps: "Bourouis, Hassi El Ferid, Jedeliane, Ayoun, Belkhir: fewer than 30 mobile tests in a year"
     by_level:
       admin2: {source_id: ookla,
@@ -386,7 +386,7 @@ metrics:
   sea_temperature:
     label: {fr: Température de la mer, ar: حرارة البحر, en: Sea temperature}
     unit: °C
-    period: "prévision du jour (Open-Meteo)"
+    period: {fr: "prévision du jour", ar: "توقعات اليوم", en: "forecast for the day"}
     live: true
     source_id: open_meteo
     method: >-
@@ -395,7 +395,7 @@ metrics:
   wave_height:
     label: {fr: Hauteur des vagues (max), ar: ارتفاع الأمواج, en: Wave height (max)}
     unit: m
-    period: "prévision du jour (Open-Meteo)"
+    period: {fr: "prévision du jour", ar: "توقعات اليوم", en: "forecast for the day"}
     live: true
     higher_is_better: false
     source_id: open_meteo
@@ -405,7 +405,7 @@ metrics:
   air_temperature_max:
     label: {fr: Température de l'air (max), ar: الحرارة القصوى, en: Air temperature (max)}
     unit: °C
-    period: "prévision du jour (Open-Meteo)"
+    period: {fr: "prévision du jour", ar: "توقعات اليوم", en: "forecast for the day"}
     live: true
     source_id: open_meteo
     method: >-
