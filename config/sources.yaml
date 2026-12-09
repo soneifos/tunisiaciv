@@ -147,6 +147,8 @@ official_tunisia:
       seasons 2022-2025; the title's "Mille tonne" is wrong: the national total is ~383 kt). Olive table has no row for
       Tozeur and Kebili (left null, not 0). No national cereal production table by governorate exists in the
       catalogue (national series and per-CRDA files only; press figures are partial collection data) -> no cereal layer.
+      Package "superficie-des-cultures-irriguees-en-ha-2017-2018": irrigated crop area 2017/18 by governorate, two sheets
+      (public schemes PPI, private farms) by crop type; empty cells = none of that crop; summed to one total.
     status: processed
 
 global_raster:

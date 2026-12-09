@@ -48,7 +48,8 @@ Tick boxes as you go. Each phase must end with a working map.
 - [ ] ONAGRI: dam-by-dam reserves → "Fresh Water" resource (WAITING: agridata.tn dataset is private, access
       requested 2026-12-08)
 - [x] Crop production by governorate (DGEDA via catalog.agridata.tn): "Agriculture" view with oil olives
-      (22/24 governorates, mean 2013/14–2017/18) and citrus (24/24, mean 2022–2025). No national cereal table by
+      (22/24 governorates, mean 2013/14–2017/18), citrus (24/24, mean 2022–2025) and irrigated crop area
+      (24/24, 2017/18, public schemes + private farms). No national cereal table by
       governorate is published → no cereal layer; not in the Food score (governorate totals)
 - [x] Ministry of Industry/Energy/Mines (via catalog.data.gov.tn): 6 phosphate plants as markers; the ministry's
       concession coordinates are unreliable, so the Production metric "mines, quarries & energy" counts OSM

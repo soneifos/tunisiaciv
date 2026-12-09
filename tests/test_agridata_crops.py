@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
 
-from pipeline.process.agridata_crops import fix_mojibake, parse_citrus, parse_olives, seasonal_mean
+from pipeline.process.agridata_crops import fix_mojibake, parse_citrus, parse_irrigated, parse_olives, seasonal_mean
 
 
 def test_fix_mojibake():
@@ -30,3 +30,13 @@ def test_seasonal_mean_needs_enough_seasons():
     m = seasonal_mean(t, range(2014, 2019), 4)
     assert "11" not in m.index
     assert m["34"] == pytest.approx(202880)
+
+
+def test_parse_irrigated_sums_crops_and_needs_all_governorates():
+    govs = pd.DataFrame({"gov_code": [f"{i:02d}" for i in range(24)], "gov_ar": [f"ولاية{i}" for i in range(24)]})
+    rows = [["الولاية_gouvernorat", "cereale", "arbo"]] + [[f"ولاية{i}", None, 10 * i + 5] for i in range(24)]
+    rows[1][1] = 100
+    s = parse_irrigated(pd.DataFrame(rows), govs)
+    assert s["00"] == 105 and s["23"] == 235
+    with pytest.raises(AssertionError):
+        parse_irrigated(pd.DataFrame(rows[:-1]), govs)

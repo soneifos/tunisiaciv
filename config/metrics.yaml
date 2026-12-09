@@ -313,6 +313,19 @@ metrics:
       h3: {source_id: agridata_crops, from_level: admin1,
            method: "Value of the hexagon's governorate (published by governorate only)"}
 
+  irrigated_area:
+    label: {fr: Cultures irriguées, ar: المساحات المزروعة السقوية, en: Irrigated crops}
+    unit: ha
+    period: "Campagne 2017/18"
+    scale: log
+    by_level:
+      admin1: {source_id: agridata_crops,
+               method: "Hectares of irrigated crops, public irrigation schemes (PPI) + private farms, all crop types summed (DGEDA, 2017/18); intercropping can count the same land twice, so this is cropped area, not equipped land"}
+      admin2: {source_id: agridata_crops, from_level: admin1,
+               method: "Value of the delegation's governorate (published by governorate only)"}
+      h3: {source_id: agridata_crops, from_level: admin1,
+           method: "Value of the hexagon's governorate (published by governorate only)"}
+
   mines_energy_sites:
     label: {fr: "Mines, carrières et énergie", ar: "المناجم والمقاطع والطاقة", en: "Mines, quarries & energy"}
     unit: sites

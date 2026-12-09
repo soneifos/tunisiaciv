@@ -1,7 +1,7 @@
 """Fetch crop production by governorate from the Ministry of Agriculture open-data catalogue (CKAN API).
 
 catalog.agridata.tn has no national cereal production table by governorate (only national series and
-per-CRDA files), so this source covers the national by-governorate tables that exist: oil olives and citrus.
+per-CRDA files), so this source covers the national by-governorate tables that exist: oil olives, citrus and irrigated area.
 Each package's metadata (title, licence, dates) is saved next to its resources as provenance.
 """
 import json
@@ -15,6 +15,7 @@ API = "https://catalog.agridata.tn/api/3/action/package_show"
 PACKAGES = {
     "1994-2016": ["efe84210"],                                                # DGEDA: oil olive production by governorate
     "repartition-de-la-production-des-agrumes-par-gouvernorat": ["400855da"],  # DGEDA: citrus production by governorate
+    "superficie-des-cultures-irriguees-en-ha-2017-2018": ["0fe868a0", "48fc27b7"],  # DGEDA: irrigated area, public schemes + private
 }
 
 

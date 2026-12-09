@@ -62,4 +62,4 @@ views:
   farming:
     label: {fr: Agriculture, ar: الفلاحة, en: Farming}
     icon: "🫒"
-    metrics: [olive_production, citrus_production]
+    metrics: [olive_production, citrus_production, irrigated_area]

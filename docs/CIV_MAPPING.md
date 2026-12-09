@@ -156,3 +156,7 @@ terrain also has a glyph on the map (zoom ≥ 7) and its name in the legend and 
   using delegation-level cropland, vegetation and rainfall.
 - Olives: Tozeur and Kebili have no row in the source table, so they show "no data" (recorded as `known_gaps` in
   `config/metrics.yaml`; QA lists them without failing).
+- `irrigated_area`: hectares of irrigated crops in 2017/18 (public irrigation schemes + private farms, all crop
+  types; DGEDA). Cropped area, not equipped land: intercropping can count the same plot twice. Blue ramp, as it
+  is about water use. Milk collection was left out: it counts deliveries to collection centres, so governorates
+  without a centre show 0 dairy, which would mislead.
