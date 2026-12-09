@@ -258,10 +258,17 @@ metrics:
       h3: {source_id: ins_rgph_thematic, from_level: admin2,
            method: "Value of the hexagon's delegation (census, no sub-delegation detail)"}
 
+  mines_energy_sites:
+    label: {fr: "Mines, carrières et énergie", ar: "المناجم والمقاطع والطاقة", en: "Mines, quarries & energy"}
+    unit: sites
+    period: "OSM 2026-12-07"
+    source_id: osm
+    scale: log
+    method: "Count of OSM features tagged as quarry/mine, power plant, oil or gas well, oil/gas facility or refinery (mapped sites only)"
+
 # Metrics referenced by lenses but not built yet (phase noted). Labels only: the UI lists them as
 # "pas encore de données" and they are excluded from scores. Move to `metrics` once a source provides them.
 planned:
   ndvi_mean: {label: {fr: Végétation (NDVI), ar: مؤشر الغطاء النباتي, en: Vegetation (NDVI)}, phase: 5}
-  mines_energy_sites: {label: {fr: Mines et énergie, ar: المناجم والطاقة, en: Mines & energy sites}, phase: 3}
   internet_speed: {label: {fr: Débit internet, ar: سرعة الإنترنت, en: Internet speed}, phase: 4}
   dam_fill_rate_nearest: {label: {fr: Remplissage du barrage proche, ar: نسبة امتلاء أقرب سد, en: Nearest dam fill rate}, phase: 3}

@@ -39,6 +39,9 @@ CATEGORIES = {
     "theatre_cinema": [("amenity", {"theatre", "cinema", "arts_centre"})],
     "place_of_worship": [("amenity", {"place_of_worship"})],
     "marketplace": [("amenity", {"marketplace"})],
+    "mine_quarry": [("landuse", {"quarry"}), ("industrial", {"mine"})],
+    "energy_site": [("power", {"plant"}), ("man_made", {"petroleum_well"}),
+                    ("industrial", {"oil", "gas", "refinery"})],
 }
 TAG_RE = re.compile(r'"((?:[^"\\]|\\.)*)"=>"((?:[^"\\]|\\.)*)"')
 
@@ -133,10 +136,11 @@ def main() -> None:
         w["worship_pk"] = per("place_of_worship")
         w["pharm_pk"] = per("pharmacy")
         w["museums_theatres"] = w.museum + w.theatre_cinema
+        w["mines_energy"] = w.mine_quarry + w.energy_site
         cols = {f"{c}": f"osm_count_{c}" for c in CATEGORIES} | {
             "industrial": "industrial_area", "schools_pk": "schools_per_1000",
             "worship_pk": "places_of_worship_density", "pharm_pk": "pharmacies_per_1000",
-            "museums_theatres": "museums_theatres", "hotel": "hotels"}
+            "museums_theatres": "museums_theatres", "hotel": "hotels", "mines_energy": "mines_energy_sites"}
         long = pd.concat([to_long(w, {c: m}, year, SOURCE_ID) for c, m in cols.items()], ignore_index=True)
         write_metrics(long, SOURCE_ID, level)
 

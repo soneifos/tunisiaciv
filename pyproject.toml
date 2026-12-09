@@ -19,6 +19,8 @@ dependencies = [
   "tqdm",
   "topojson",
   "openpyxl>=3.1.5",
+  "truststore>=0.10.5",
+  "xlrd>=2.0.2",
 ]
 
 [dependency-groups]

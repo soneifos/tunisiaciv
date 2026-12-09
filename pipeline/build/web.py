@@ -134,6 +134,9 @@ def build_markers() -> None:
     sites = pd.read_parquet(PROCESSED / "wikidata_sites.parquet").sort_values("sitelinks", ascending=False)
     people = pd.read_parquet(PROCESSED / "wikidata_people.parquet").sort_values("sitelinks", ascending=False)
     places = pd.read_parquet(PROCESSED / "osm_places.parquet")
+    pois = pd.read_parquet(PROCESSED / "osm_pois.parquet")
+    res = pois[pois.category.isin(["mine_quarry", "energy_site"])]
+    plants = pd.read_parquet(PROCESSED / "industrie_sites.parquet")
     births = []
     for (place, lon, lat, did), g in people.groupby(["place", "lon", "lat", "deleg_id"], sort=False):
         births.append([place, c(lon), c(lat), did, [[r.qid, r.name_fr, txt(r.name_ar), None if pd.isna(r.birth_year)
@@ -143,8 +146,10 @@ def build_markers() -> None:
         "fields": {"wonders": ["qid", "fr", "ar", "lon", "lat", "deleg"],
                    "sites": ["qid", "kind", "fr", "ar", "lon", "lat", "sitelinks", "deleg"],
                    "births": ["place_qid", "lon", "lat", "deleg", "people[qid, fr, ar, birth, death]"],
-                   "places": ["fr", "ar", "kind", "lon", "lat", "deleg"]},
-        "sources": {"wonders": "wikidata", "sites": "wikidata", "births": "wikidata", "places": "osm"},
+                   "places": ["fr", "ar", "kind", "lon", "lat", "deleg"],
+                   "resources": ["kind (mine|energy|phosphate)", "name", "lon", "lat", "deleg", "source"]},
+        "sources": {"wonders": "wikidata", "sites": "wikidata", "births": "wikidata", "places": "osm",
+                    "resources": "osm, industrie_open_data"},
         "wonders": [[r.qid, r.name_fr, txt(r.name_ar), c(r.lon), c(r.lat), r.deleg_id]
                     for r in sites[sites.kind == "wonder"].itertuples()],
         "sites": [[r.qid, r.kind[0], txt(r.name_fr) or r.qid, txt(r.name_ar), c(r.lon), c(r.lat), int(r.sitelinks), r.deleg_id]
@@ -152,10 +157,14 @@ def build_markers() -> None:
         "births": births,
         "places": [[txt(r.name_fr) or r.name, txt(r.name_ar) or r.name, r.place, c(r.lon), c(r.lat), r.deleg_id]
                    for r in places.itertuples()],
+        "resources": [["mine" if r.category == "mine_quarry" else "energy", txt(r.name_fr) or txt(r.name),
+                       c(r.lon), c(r.lat), r.deleg_id, "osm"] for r in res.itertuples()]
+                     + [["phosphate", r.name, c(r.lon), c(r.lat), r.deleg_id, "industrie_open_data"]
+                        for r in plants.itertuples()],
     }
     write_json("markers.json", out)
     print(f"  markers: {len(out['wonders'])} wonders, {len(out['sites'])} sites, {len(people)} people at "
-          f"{len(births)} birthplaces, {len(out['places'])} places")
+          f"{len(births)} birthplaces, {len(out['places'])} places, {len(out['resources'])} resources")
 
 
 # ---------------------------------------------------------------- main
@@ -253,7 +262,7 @@ def main() -> None:
                                   "period": m["period"], "levels": levels}
         prov["metrics"][name] = {"label": m["label"]["en"], "period": m["period"], "levels": levels}
         used_sources |= {v["source_id"] for v in levels.values()}
-    used_sources |= {"wikidata", "osm"}  # markers.json
+    used_sources |= {"wikidata", "osm", "industrie_open_data"}  # markers.json
     for sid in sorted(used_sources):
         s = sources[sid]
         prov["sources"][sid] = {k: (str(s[k]) if s.get(k) is not None else None)

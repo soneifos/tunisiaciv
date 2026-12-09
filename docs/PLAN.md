@@ -46,7 +46,9 @@ Tick boxes as you go. Each phase must end with a working map.
 - [ ] data.gov.tn CKAN API: list datasets, pick the best per theme (agriculture, health, education,
       tourism, transport), document choices in `config/sources.yaml`
 - [ ] ONAGRI: dam-by-dam reserves → "Fresh Water" resource; crop production by governorate
-- [ ] Ministry of Industry/Energy/Mines portal: phosphate, oil & gas, salt → strategic resources
+- [x] Ministry of Industry/Energy/Mines (via catalog.data.gov.tn): 6 phosphate plants as markers; the ministry's
+      concession coordinates are unreliable, so the Production metric "mines, quarries & energy" counts OSM
+      quarries/mines, power plants, oil & gas wells and refineries (lower bound)
 - [ ] Marsad Baladia: municipal budgets & investment per municipality
 - [ ] INS poverty map / household survey indicators where published
 - [ ] ISIE: turnout by constituency (neutral, factual)

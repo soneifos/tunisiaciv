@@ -55,22 +55,37 @@ official_tunisia:
     status: processed
   data_gov_tn:
     name: Portail national Open Data (CKAN)
-    url: https://data.gov.tn/fr/
+    url: https://catalog.data.gov.tn/
     access: api
-    notes: CKAN API — use package_search to inventory datasets by theme.
-    status: todo
+    notes: >-
+      The CKAN API moved to catalog.data.gov.tn (data.gov.tn/api answers 404). Its TLS chain validates with the OS
+      trust store, agridata.tn's with certifi (TunTrust Root CA): pipeline.common.paths tries both, always verifying.
+    status: "in use (per-ministry sources: industrie_open_data, onagri)"
   onagri:
     name: ONAGRI — situation des barrages + production agricole
-    url: http://www.onagri.nat.tn
-    access: scrape
+    url: https://catalog.agridata.tn/fr/dataset/barrages
+    access: api
     level: point (dams) / admin1
     refresh: daily
-    status: todo
+    license: Licence Nationale de Données Publiques Ouvertes (Tunisia)
+    accessed: 2026-12-08
+    status: blocked
+    notes: >-
+      The national daily dam dataset ("Situation journalière des barrages", catalog.agridata.tn, also listed on
+      catalog.data.gov.tn as `barrages`) answers 403 "not authorised to download resource" without a logged-in
+      account, including the CKAN datastore API. onagri.nat.tn's dam page has an empty table and only 2014 PDFs.
+      Needs an agridata.tn account (or a public export) -> dam_fill_rate_nearest stays planned.
   industrie_open_data:
-    name: Ministry of Industry, Energy & Mines open data
-    url: http://data.industrie.gov.tn/
-    access: download
-    status: todo
+    name: Ministry of Industry, Mines & Energy — open data (via catalog.data.gov.tn)
+    url: https://catalog.data.gov.tn/fr/organization/ministere-de-l-industrie-de-l-energie-et-des-mines
+    access: api
+    license: "otl-data.industrie.gov.tn (catalogue licence id; text not published in the catalogue)"
+    accessed: 2026-12-08
+    status: processed (phosphate plants only)
+    notes: >-
+      CKAN packages: phosphate processing plants (6 sites, used as resource markers), mining concessions map (2021
+      list, NOT used: about half the coordinates fall in another governorate than listed, several lie offshore or
+      across the border), hydrocarbon blocks and electoral constituencies (GeoJSON, not used yet).
   marsad_baladia:
     name: Al Bawsala — Marsad Baladia (municipal finances)
     url: https://baladia.marsad.tn/

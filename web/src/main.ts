@@ -35,6 +35,7 @@ const MARKER_GROUPS = {
   wonders: { label: '🏛️ Merveilles (UNESCO)', layers: ['wonders'], on: true },
   sites: { label: '🏺 Patrimoine & sites religieux', layers: ['sites'], on: true },
   people: { label: '⭐ Personnalités (lieu de naissance)', layers: ['births'], on: false },
+  resources: { label: '⛏️ Mines, énergie & phosphate', layers: ['resources'], on: true },
   places: { label: '🏙️ Villes', layers: ['places-city', 'places-town'], on: true },
 };
 const MARKER_LAYERS = Object.values(MARKER_GROUPS).flatMap((g) => g.layers);
@@ -151,16 +152,25 @@ function addMarkerLayers() {
   map.addImage('m-heritage', badgeImage('🏺', '#7d6142'), { pixelRatio: 2 });
   map.addImage('m-religious', badgeImage('🛐', '#418d7f'), { pixelRatio: 2 });
   map.addImage('m-people', badgeImage('⭐', '#6e2450'), { pixelRatio: 2 });
+  map.addImage('m-mine', badgeImage('⛏️', '#4b4f58'), { pixelRatio: 2 });
+  map.addImage('m-energy', badgeImage('⚡', '#4b4f58'), { pixelRatio: 2 });
+  map.addImage('m-phosphate', badgeImage('🏭', '#4b4f58'), { pixelRatio: 2 });
   markers.places.forEach(([fr, ar, kind], i) => map.addImage(`pl-${i}`, labelImage(fr, ar, kind === 'city'), { pixelRatio: 2 }));
 
   map.addSource('wonders', { type: 'geojson', data: pointFC(markers.wonders, ([qid, , , lon, lat], i) => [lon, lat, { i, qid }]) });
   map.addSource('sites', { type: 'geojson', data: pointFC(markers.sites, ([qid, k, , , lon, lat, sl], i) => [lon, lat, { i, qid, k, sl }]) });
   map.addSource('births', { type: 'geojson', data: pointFC(markers.births, ([, lon, lat, , ppl], i) => [lon, lat, { i, n: ppl.length }]) });
+  map.addSource('resources', { type: 'geojson', data: pointFC(markers.resources, ([k, , lon, lat], i) => [lon, lat, { i, k }]) });
   map.addSource('places', { type: 'geojson', data: pointFC(markers.places, ([, , kind, lon, lat], i) => [lon, lat, { i, kind }]) });
 
   map.addLayer({ id: 'sites', type: 'symbol', source: 'sites', minzoom: 7.5,
     layout: { 'icon-image': ['match', ['get', 'k'], 'r', 'm-religious', 'm-heritage'],
       'icon-size': ['interpolate', ['linear'], ['zoom'], 7.5, 0.5, 11, 0.8], 'symbol-sort-key': ['-', 0, ['get', 'sl']] } });
+  // phosphate plants from zoom 5 (6 sites), OSM mines & energy sites from zoom 7.5
+  map.addLayer({ id: 'resources', type: 'symbol', source: 'resources', minzoom: 5,
+    filter: ['any', ['==', ['get', 'k'], 'phosphate'], ['>=', ['zoom'], 7.5]],
+    layout: { 'icon-image': ['concat', 'm-', ['get', 'k']], 'symbol-sort-key': ['match', ['get', 'k'], 'phosphate', 0, 1],
+      'icon-size': ['interpolate', ['linear'], ['zoom'], 5, 0.55, 11, 0.8] } });
   map.addLayer({ id: 'births', type: 'symbol', source: 'births', minzoom: 6,
     layout: { 'icon-image': 'm-people', 'icon-allow-overlap': true, 'icon-ignore-placement': true,
       'icon-size': ['interpolate', ['linear'], ['get', 'n'], 1, 0.45, 30, 0.75, 300, 1] } });
@@ -553,6 +563,12 @@ function markerHTML(layer: string, i: number, full: boolean): string {
     return `<div class="kind">⭐ Personnalités nées ici</div><div class="gov">${where(did)}</div>
       <ul class="people">${list}</ul>${ppl.length > n ? `<p class="note">… et ${ppl.length - n} autres${full ? '' : ' (cliquer pour la liste)'}</p>` : ''}
       <p class="note">Personnes décédées, nées à cet endroit selon Wikidata ; classées par nombre d’articles Wikipédia.</p>${srcWD}`;
+  }
+  if (layer === 'resources') {
+    const [k, name, , , did, src] = markers.resources[i];
+    const kind = { mine: '⛏️ Mine ou carrière', energy: '⚡ Site énergétique (centrale, puits, raffinerie)', phosphate: '🏭 Usine de transformation du phosphate' }[k];
+    return `<div class="kind">${kind}</div>${name ? names(name, null) : ''}<div class="gov">${where(did)}</div>
+      <div class="src">Source : ${src === 'osm' ? 'OpenStreetMap (ODbL) — sites cartographiés seulement' : 'Ministère de l’Industrie, des Mines et de l’Énergie (data.gov.tn)'}</div>`;
   }
   const [fr, ar, kind, , , did] = markers.places[i];
   return `<div class="kind">${kind === 'city' ? '🏙️ Ville' : '🏘️ Localité'}</div>${names(fr, ar)}<div class="gov">${where(did)}</div>

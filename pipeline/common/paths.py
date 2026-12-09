@@ -21,6 +21,30 @@ def raw_dir(source_id: str) -> Path:
     return d
 
 
+def _verify_contexts():
+    """TLS trust stores to try, in order; certificates are always verified.
+    Some Tunisian public servers only validate against one of them: catalog.data.gov.tn omits an intermediate
+    that the OS store resolves, while *.agridata.tn chains to TunTrust Root CA, present in certifi (Mozilla)
+    but not in the macOS store."""
+    import ssl
+
+    import certifi
+    import truststore
+    return [truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT), ssl.create_default_context(cafile=certifi.where())]
+
+
+def http_get(url: str, timeout: float = 120, **kw) -> httpx.Response:
+    """GET with certificate verification against the OS store, then certifi."""
+    err = None
+    for ctx in _verify_contexts():
+        try:
+            return httpx.get(url, verify=ctx, timeout=timeout, follow_redirects=True,
+                             headers={"User-Agent": "tunisiaciv-pipeline"}, **kw)
+        except httpx.ConnectError as e:  # includes certificate verification failures
+            err = e
+    raise err
+
+
 def download(url: str, dest: Path, force: bool = False, timeout: float = 600) -> Path:
     """Download url to dest unless it already exists (idempotent cache)."""
     if dest.exists() and dest.stat().st_size > 0 and not force:
@@ -29,11 +53,19 @@ def download(url: str, dest: Path, force: bool = False, timeout: float = 600) ->
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = dest.with_suffix(dest.suffix + ".part")
     print(f"  downloading {url}")
-    with httpx.stream("GET", url, follow_redirects=True, timeout=timeout,
-                      headers={"User-Agent": "tunisiaciv-pipeline"}) as r:
-        r.raise_for_status()
-        with open(tmp, "wb") as f:
-            f.writelines(r.iter_bytes(1 << 20))
+    err = None
+    for ctx in _verify_contexts():
+        try:
+            with httpx.stream("GET", url, follow_redirects=True, timeout=timeout, verify=ctx,
+                              headers={"User-Agent": "tunisiaciv-pipeline"}) as r:
+                r.raise_for_status()
+                with open(tmp, "wb") as f:
+                    f.writelines(r.iter_bytes(1 << 20))
+            break
+        except httpx.ConnectError as e:
+            err = e
+    else:
+        raise err
     tmp.rename(dest)
     print(f"  saved {dest.relative_to(ROOT)} ({dest.stat().st_size / 1e6:.1f} MB)")
     return dest
