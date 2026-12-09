@@ -140,6 +140,11 @@ Blocked: OpenAQ, GDELT, ONAGRI dam levels (agridata access) — carried over.
     (new census metrics: shares aged 0–14 / 15–59 / 60+, also in the Population view)
   - [x] lot 5: zoom-dependent roads and railways (OSM): motorways, trunk and primary roads, running railway
     lines, 247 stations (`pipeline/process/osm_transport.py`, `pipeline/build/transport.py` -> `geo/transport.json`)
+  - [x] quality control after lots 1–5 (2026-12-09): `make qa` 0 problems (59 metrics, 25 sources, 55 indicators x
+    264 delegations); nulls only in documented gaps (olives: Tozeur, Kebili; Ookla speeds: 5 / 7 delegations with
+    < 30 tests); census total OK; outliers re-read in the raw files (age bands: Bab Bhar, Hassi El Ferid;
+    electricity: Djebel Jelloud 92.56 %); all 18 lenses/views rendered in FR / AR / EN, no console errors;
+    tooltips show both names and the source; every web file < 400 kB
 - [ ] Mobile layout, performance pass, deploy
   - [x] mobile (2026-12-09): compact bar, scrolling lens strip, folding legend sheet, full-width card and
         explorer, map fitted between bar and legend, tap = card (no hover tooltips on touch screens)
