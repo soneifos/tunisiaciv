@@ -76,7 +76,7 @@ official_tunisia:
       trust store, agridata.tn's with certifi (TunTrust Root CA): pipeline.common.paths tries both, always verifying.
     status: "in use (per-ministry sources: industrie_open_data, onagri)"
   onagri:
-    name: ONAGRI — situation des barrages + production agricole
+    name: ONAGRI — situation des barrages (crop production is under agridata_crops)
     url: https://catalog.agridata.tn/fr/dataset/barrages
     access: api
     level: point (dams) / admin1
@@ -133,6 +133,20 @@ official_tunisia:
       and matched digit for digit by an independent tesseract OCR of the page; Arabic names are checked against
       COD-AB governorate names at processing. Candidate results are deliberately not used (neutral, participation
       only). Turnout by the 27 legislative constituencies / delegations is not published in a usable form.
+    status: processed
+  agridata_crops:
+    name: Ministère de l'Agriculture (DGEDA) — production agricole par gouvernorat (catalog.agridata.tn)
+    url: https://catalog.agridata.tn/fr/dataset/repartition-de-la-production-des-agrumes-par-gouvernorat
+    access: api
+    level: admin1
+    license: Licence Nationale de Données Publiques Ouvertes (Tunisia)
+    accessed: 2026-12-08
+    notes: >-
+      CKAN packages "1994-2016" (Olivier - suivi du secteur oléicole: oil olive production by governorate, tonnes,
+      campaigns 2005/06-2017/18) and "repartition-de-la-production-des-agrumes-par-gouvernorat" (citrus, tonnes,
+      seasons 2022-2025; the title's "Mille tonne" is wrong: the national total is ~383 kt). Olive table has no row for
+      Tozeur and Kebili (left null, not 0). No national cereal production table by governorate exists in the
+      catalogue (national series and per-CRDA files only; press figures are partial collection data) -> no cereal layer.
     status: processed
 
 global_raster:

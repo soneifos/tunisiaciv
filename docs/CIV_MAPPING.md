@@ -146,3 +146,13 @@ terrain also has a glyph on the map (zoom ≥ 7) and its name in the legend and 
 - Delegations and hexes display their governorate's value with a "gouvernorat" badge.
 - The report is scanned: values are kept in `data/manual/isie_presidentielle_2024_turnout.csv` (transcribed, then
   matched digit for digit by an independent OCR pass); the processor checks each row's Arabic name against COD-AB.
+
+### Phase 3 — crop production (view, not a yield)
+- `olive_production` and `citrus_production`: governorate totals in tonnes per year from the Ministry of
+  Agriculture (DGEDA) tables on catalog.agridata.tn, averaged over the latest seasons published (olives: 5 campaigns
+  2013/14–2017/18, because olive trees bear heavily one year in two; citrus: 2022–2025).
+- Shown as an "Agriculture" view, not in the Food score: a governorate total says nothing about one delegation's
+  capacity, and cereals — the main crop in the north-west — have no national by-governorate table. Food keeps
+  using delegation-level cropland, vegetation and rainfall.
+- Olives: Tozeur and Kebili have no row in the source table, so they show "no data" (recorded as `known_gaps` in
+  `config/metrics.yaml`; QA lists them without failing).

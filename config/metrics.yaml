@@ -286,6 +286,33 @@ metrics:
       h3: {source_id: isie, from_level: admin1,
            method: "Value of the hexagon's governorate (ISIE publishes turnout by governorate)"}
 
+  olive_production:
+    label: {fr: Production d'olives à huile, ar: إنتاج زيتون الزيت, en: Oil olive production}
+    unit: t/an
+    period: "Moyenne des campagnes 2013/14–2017/18"
+    known_gaps: "Tozeur and Kebili have no row in the DGEDA olive table"
+    scale: log
+    by_level:
+      admin1: {source_id: agridata_crops,
+               method: "Governorate total, mean of the 5 campaigns 2013/14-2017/18 (DGEDA table; harvests alternate between heavy and light years)"}
+      admin2: {source_id: agridata_crops, from_level: admin1,
+               method: "Value of the delegation's governorate (published by governorate only)"}
+      h3: {source_id: agridata_crops, from_level: admin1,
+           method: "Value of the hexagon's governorate (published by governorate only)"}
+
+  citrus_production:
+    label: {fr: Production d'agrumes, ar: إنتاج القوارص, en: Citrus production}
+    unit: t/an
+    period: "Moyenne des saisons 2022–2025"
+    scale: log
+    by_level:
+      admin1: {source_id: agridata_crops,
+               method: "Governorate total, mean of the 4 seasons 2022-2025 (DGEDA table)"}
+      admin2: {source_id: agridata_crops, from_level: admin1,
+               method: "Value of the delegation's governorate (published by governorate only)"}
+      h3: {source_id: agridata_crops, from_level: admin1,
+           method: "Value of the hexagon's governorate (published by governorate only)"}
+
   mines_energy_sites:
     label: {fr: "Mines, carrières et énergie", ar: "المناجم والمقاطع والطاقة", en: "Mines, quarries & energy"}
     unit: sites

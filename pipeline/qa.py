@@ -4,7 +4,7 @@ import sys
 
 import pandas as pd
 
-from pipeline.common.paths import CENSUS_2024_TOTAL, WEB_DATA
+from pipeline.common.paths import CENSUS_2024_TOTAL, WEB_DATA, load_yaml
 from pipeline.common.units import load_units
 
 
@@ -17,6 +17,8 @@ def main(only: list[str]) -> int:
     deleg = load_units("admin2").set_index("unit_id")
     hexes = load_units("h3").set_index("unit_id")
     problems = 0
+    # source gaps documented in metrics.yaml: still listed below, not counted as problems
+    known_gaps = {k: v["known_gaps"] for k, v in load_yaml("metrics.yaml")["metrics"].items() if "known_gaps" in v}
     sparse = {c[0] for c in load("geo/hexes.json")["cells"] if c[3]}  # per-resident measures null by design
     ids = [x["id"] for x in idx["lenses"] + idx["views"] if not only or x["id"] in only]
 
@@ -41,10 +43,11 @@ def main(only: list[str]) -> int:
                 s = s.where(~s.isna() | isna, 0)
                 n = int(isna.sum())
                 if n:
-                    problems += 1
+                    problems += name not in known_gaps
                     gov = (units.loc[s[s.isna()].index, "gov_fr"] if level == "admin2"
                            else deleg.loc[units.loc[s[s.isna()].index, "deleg_id"], "gov_fr"])
-                    print(f"  {lid:10s} {level:6s} {name}: {n} null -> {gov.value_counts().to_dict()}")
+                    print(f"  {lid:10s} {level:6s} {name}: {n} null -> {gov.value_counts().to_dict()}"
+                          + (f" (known gap: {known_gaps[name]})" if name in known_gaps else ""))
         print(f"  {lid:10s} checked")
 
     print("== 2. sanity")

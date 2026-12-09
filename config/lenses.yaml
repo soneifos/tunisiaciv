@@ -59,3 +59,7 @@ views:
     label: {fr: Participation, ar: المشاركة, en: Turnout}
     icon: "🗳️"
     metrics: [voter_turnout]
+  farming:
+    label: {fr: Agriculture, ar: الفلاحة, en: Farming}
+    icon: "🫒"
+    metrics: [olive_production, citrus_production]
