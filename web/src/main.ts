@@ -11,8 +11,8 @@ import {
 } from './data';
 import { beachLens, COMFORT, DAYS, fetchBeach, type Beach } from './beach';
 import { aqiBand, describe, fetchAir, fetchWeather, type Air, type Weather } from './weather';
-import { closeExplorer, explorerOpen, highlight as exHighlight, openExplorer } from './explorer';
-import { advisorFor, renderAdvisors } from './advisors';
+import { closeExplorer, explorerOpen, highlight as exHighlight, openExplorer, type ExplorerCtx } from './explorer';
+import { ADVISORS, advisorFor, renderAdvisors } from './advisors';
 import { L, LANGS, lang, locale, setLang, t, unit } from './i18n';
 import { COASTAL, CRITERIA, CULTURE, defaultWeights, livabilityLens, loadLivability, loadWeights, saveWeights, weightText } from './livability';
 import { readUrl, writeUrl } from './urlstate';
@@ -62,11 +62,13 @@ const MARKER_GROUPS = {
   weather: { label: t('mg_weather'), layers: ['weather'], on: true },
   air: { label: t('mg_air'), layers: ['air'], on: true },
   fires: { label: t('mg_fires'), layers: ['fires'], on: true },
+  govnames: { label: t('mg_govnames'), layers: ['gov-names'], on: true },
 };
 let fires: Fires = { generated: '', window: ['', ''], fires: [] };
 let weather: Weather[] = [];
 let air: Air[] = [];
-const MARKER_LAYERS = Object.values(MARKER_GROUPS).flatMap((g) => g.layers);
+// clickable marker layers (governorate names are painted on the map, not clickable)
+const MARKER_LAYERS = Object.values(MARKER_GROUPS).flatMap((g) => g.layers).filter((l) => l !== 'gov-names');
 let current: { data: LensData; values: Values | null; classMode: boolean } | null = null;
 let selected: string | null = null; // unit whose card is open (kept in the URL)
 let legendScale: { ramp: string[]; ticks: string[] } | null = null; // for the PNG caption
@@ -120,11 +122,12 @@ const map = new MLMap({
   bounds: TUNISIA,
   maxBounds: [[2.5, 26.5], [17, 41]], // extent of geo/context.json (pipeline/build/context.py)
   // the legend sits on the inline-end side (right, or left in Arabic); the card and attribution on the other one
-  fitBoundsOptions: { padding: narrow() ? 20 : { top: 90, bottom: 30, [rtl ? 'right' : 'left']: 30, [rtl ? 'left' : 'right']: 340 } },
+  fitBoundsOptions: { padding: narrow() ? 20 : { top: 60, bottom: 70, [rtl ? 'right' : 'left']: 170, [rtl ? 'left' : 'right']: 340 } },
   attributionControl: false,
   dragRotate: false,
 });
-map.addControl(new AttributionControl({ compact: true, customAttribution: t('attribution') }), rtl ? 'bottom-left' : 'bottom-right');
+// attribution under the top bar on the inline-end side: the dock, legend and minimap hold the bottom corners
+map.addControl(new AttributionControl({ compact: true, customAttribution: t('attribution') }), rtl ? 'top-left' : 'top-right');
 if (import.meta.env.DEV) (window as unknown as { __map: MLMap }).__map = map; // for screenshot scripts
 
 function glyphImage(emoji: string): ImageData {
@@ -311,6 +314,7 @@ function addMarkerLayers() {
   map.addSource('weather', { type: 'geojson', data: pointFC([], () => [0, 0, {}]) }); // filled by loadWeather()
   map.addSource('air', { type: 'geojson', data: pointFC([], () => [0, 0, {}]) }); // filled by loadAir()
 
+  addGovNames();
   map.addLayer({ id: 'sites', type: 'symbol', source: 'sites', minzoom: 7.5,
     layout: { 'icon-image': ['match', ['get', 'k'], 'r', 'm-religious', 'm-heritage'],
       'icon-size': ['interpolate', ['linear'], ['zoom'], 7.5, 0.5, 11, 0.8], 'symbol-sort-key': ['-', 0, ['get', 'sl']] } });
@@ -352,6 +356,63 @@ function addMarkerLayers() {
       7, ['concat', 'bx-', ['to-string', ['get', 'i']]]],
       'icon-anchor': 'top', 'icon-offset': [0, 6], 'icon-padding': 1, 'symbol-sort-key': ['-', 0, ['get', 'pop']] } });
   applyMarkerVisibility();
+}
+// governorate name painted across its land in spaced serif capitals (Arabic: no letter spacing)
+function govNameImage(text: string, arabic: boolean): ImageData {
+  const r = 2, size = 22, track = arabic ? 0 : size * 0.32, h = size * 1.7;
+  const font = arabic ? `${size + 3}px "Geeza Pro", "Noto Naskh Arabic", serif` : `${size}px Palatino, "Book Antiqua", Georgia, serif`;
+  const c = document.createElement('canvas');
+  const ctx = c.getContext('2d')!;
+  ctx.font = font;
+  const chars = arabic ? [text] : [...text.toUpperCase()];
+  const widths = chars.map((ch) => ctx.measureText(ch).width);
+  const w = widths.reduce((a, b) => a + b, 0) + track * (chars.length - 1) + 12;
+  c.width = Math.ceil(w * r);
+  c.height = Math.ceil(h * r);
+  ctx.scale(r, r);
+  ctx.font = font;
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  let x = 6;
+  chars.forEach((ch, k) => {
+    ctx.lineWidth = 3.5;
+    ctx.strokeStyle = 'rgba(12, 20, 30, 0.55)';
+    ctx.strokeText(ch, x, h / 2);
+    ctx.fillStyle = 'rgba(246, 236, 208, 0.9)';
+    ctx.fillText(ch, x, h / 2);
+    x += widths[k] + track;
+  });
+  return ctx.getImageData(0, 0, c.width, c.height);
+}
+// area-weighted centre of each governorate (from its delegations); small governorates only show closer in
+function addGovNames() {
+  const acc: Record<string, { a: number; x: number; y: number; fr: string; ar: string }> = {};
+  for (const [did, f] of Object.entries(delegGeom)) {
+    const g = deleg[did];
+    const polys = (f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : (f.geometry as unknown as { coordinates: number[][][][] }).coordinates);
+    for (const ring of polys.map((p) => p[0])) {
+      let a = 0, cx = 0, cy = 0;
+      for (let k = 0; k < ring.length - 1; k++) {
+        const [x0, y0] = ring[k], [x1, y1] = ring[k + 1], cr = x0 * y1 - x1 * y0;
+        a += cr; cx += (x0 + x1) * cr; cy += (y0 + y1) * cr;
+      }
+      if (!a) continue;
+      const s = (acc[g.gov] ??= { a: 0, x: 0, y: 0, fr: g.gov_fr, ar: g.gov_ar });
+      s.a += a / 2; s.x += cx / 6; s.y += cy / 6; // shoelace: Σ cx/6 = area × centroid
+    }
+  }
+  const govs = Object.values(acc);
+  govs.forEach((g, i) => map.addImage(`gn-${i}`, govNameImage(nm(g.fr, g.ar), lang === 'ar'), { pixelRatio: 2 }));
+  const km2 = (g: (typeof govs)[number]) => Math.abs(g.a) * 111.3 ** 2 * Math.cos((g.y / g.a) * Math.PI / 180);
+  map.addSource('gov-names', { type: 'geojson', data: pointFC(govs, (g, i) => {
+    const s = km2(g);
+    return [g.x / g.a, g.y / g.a, { i, z: s >= 6000 ? 0 : s >= 2500 ? 6.5 : s >= 1000 ? 7.2 : 8 }];
+  }) });
+  map.addLayer({ id: 'gov-names', type: 'symbol', source: 'gov-names', maxzoom: 9.5,
+    filter: ['>=', ['zoom'], ['get', 'z']],
+    layout: { 'icon-image': ['concat', 'gn-', ['to-string', ['get', 'i']]], 'icon-allow-overlap': true, 'icon-ignore-placement': true,
+      'icon-size': ['interpolate', ['linear'], ['zoom'], 5, 0.5, 7, 0.75, 9, 1] },
+    paint: { 'icon-opacity': ['interpolate', ['linear'], ['zoom'], 8.5, 0.85, 9.5, 0] } });
 }
 // banners at the 24 governorate seats (banners.ts): population, and close up the five yields
 let govS: Record<string, GovStats> = {};
@@ -409,8 +470,7 @@ async function loadAir() {
   } catch (err) {
     console.warn('air quality unavailable:', err);
     MARKER_GROUPS.air.label = t('air_unavailable');
-    const lbl = document.querySelector('.markers input[data-group="air"]')?.parentElement;
-    if (lbl) lbl.lastChild!.textContent = ` ${MARKER_GROUPS.air.label}`;
+    buildLayersMenu();
     return;
   }
   air.forEach((a, i) => map.addImage(`a-${i}`, airImage(a.aqi), { pixelRatio: 2 }));
@@ -423,8 +483,7 @@ async function loadWeather() {
   } catch (err) {
     console.warn('weather unavailable:', err);
     MARKER_GROUPS.weather.label = t('weather_unavailable');
-    const lbl = document.querySelector('.markers input[data-group="weather"]')?.parentElement;
-    if (lbl) lbl.lastChild!.textContent = ` ${MARKER_GROUPS.weather.label}`;
+    buildLayersMenu();
     return;
   }
   weather.forEach((w, i) => map.addImage(`w-${i}`, weatherImage(describe(w.code, w.isDay).icon, w.temp), { pixelRatio: 2 }));
@@ -434,6 +493,8 @@ async function loadWeather() {
 function applyMarkerVisibility() {
   for (const g of Object.values(MARKER_GROUPS))
     for (const l of g.layers) map.setLayoutProperty(l, 'visibility', g.on ? 'visible' : 'none');
+  const on = Object.values(MARKER_GROUPS).filter((g) => g.on).length;
+  $('#layers-btn').innerHTML = `${iconLabel(t('layers_btn'))} <span class="badge">${on}</span>`;
 }
 
 async function init() {
@@ -532,13 +593,16 @@ async function init() {
   addBanners().catch((err) => console.warn('banners unavailable:', err));
 
   buildLensBar();
+  buildLayersMenu();
+  bindMenus();
   bindLevel();
   bindHover();
-  buildSources();
+  buildAlmanac();
   buildSearch();
   bindShare();
   bindKeys();
-  $('#explorer-btn').addEventListener('click', toggleExplorer);
+  buildMinimap();
+  $('#council-btn').addEventListener('click', toggleCouncil);
   const url = restoreUrl();
   await render();
   return url;
@@ -614,6 +678,7 @@ async function render(legend = true) {
     ? [0, 2.5, 5, 7.5, 10].map((x) => nf(1).format(x)) : breaks.map((b) => fmt(state.metric, b, false)) };
   if (legend) await renderLegend();
   else { livTop(); drawHist(); }
+  paintMinimap();
   fadeOut?.();
   syncUrl();
 }
@@ -622,10 +687,13 @@ async function crossfade(): Promise<() => void> {
   const shot = await grab(map);
   shot.className = 'fade';
   $('#map').appendChild(shot);
-  return () => map.once('render', () => requestAnimationFrame(() => {
-    shot.style.opacity = '0';
-    setTimeout(() => shot.remove(), 500);
-  }));
+  return () => {
+    map.once('render', () => requestAnimationFrame(() => {
+      shot.style.opacity = '0';
+      setTimeout(() => shot.remove(), 500);
+    }));
+    map.triggerRepaint(); // same colours (lens picked again): no style change would trigger a frame
+  };
 }
 // colour of a normalised value (0–1) on a ramp, as MapLibre interpolates it (linear RGB)
 function rampColor(ramp: string[], x: number): string {
@@ -659,13 +727,29 @@ function drawHist() {
 }
 
 // ------------------------------------------------------------------ UI: lens bar, level, legend
+// lens menu: grouped by theme; the dock keeps four favourites one click away
+const LENS_GROUPS: [Parameters<typeof t>[0], string[]][] = [
+  ['lg_base', ['terrain']],
+  ['lg_yields', ['food', 'production', 'gold', 'science', 'culture', 'faith', 'amenities']],
+  ['lg_people', ['population', 'civic', 'internet']],
+  ['lg_land', ['climate', 'farming', 'water']],
+  ['lg_life', ['livability', 'beach']],
+];
+const FAVS = ['terrain', 'population', 'water', 'livability'];
+// colour strip under each lens button: its ramp (terrain: its class colours)
+function lensRamp(id: string): string {
+  const cols = id === 'terrain' ? Object.values(TERRAIN_STYLE).map((s) => s.color)
+    : rampFor(id, isLens(id) ? null : index.views.find((v) => v.id === id)?.metrics[0] ?? null);
+  return `linear-gradient(90deg, ${cols.join(', ')})`;
+}
 function buildLensBar() {
-  const nav = $('#lenses');
   const items = [...index.views.map((v) => ({ ...v, kind: 'view' as const, ok: true, missing: [] as string[] })),
     ...index.lenses.map((l) => ({ ...l, kind: 'lens' as const, ok: l.available.length > 0 }))];
-  for (const it of items) {
+  const byId = new Map(items.map((it) => [it.id, it]));
+  const make = (id: string, cls: string) => {
+    const it = byId.get(id)!;
     const b = document.createElement('button');
-    b.className = `lens ${it.kind}`;
+    b.className = `lens ${it.kind} ${cls}`;
     b.dataset.id = it.id;
     b.innerHTML = `<span class="ic">${it.icon}</span><span class="lb">${L(it.label)}</span>`;
     if (!it.ok) {
@@ -676,13 +760,68 @@ function buildLensBar() {
     } else {
       b.title = lang === 'ar' ? `${it.label.ar} · ${it.label.fr}` : `${L(it.label)} · ${it.label.ar}`;
     }
-    b.addEventListener('click', () => selectLens(it.id));
-    nav.appendChild(b);
+    b.style.setProperty('--ramp', lensRamp(id));
+    b.addEventListener('click', () => { closeMenus(); selectLens(it.id); });
+    return b;
+  };
+  // every lens appears once in the menu, even one the groups above forget
+  const placed = new Set(LENS_GROUPS.flatMap(([, ids]) => ids));
+  const groups = LENS_GROUPS.map(([k, ids]) => [k, ids.filter((id) => byId.has(id))] as [typeof k, string[]]);
+  groups[groups.length - 1][1].push(...items.filter((it) => !placed.has(it.id)).map((it) => it.id));
+  const nav = $('#lenses');
+  nav.innerHTML = `<h3>${t('lenses_h')}<button class="close" aria-label="${t('close')}">✕</button></h3><div class="lg-grid"></div>`;
+  nav.querySelector('.close')!.addEventListener('click', closeMenus);
+  for (const [k, ids] of groups) {
+    if (!ids.length) continue;
+    const sec = document.createElement('section');
+    sec.innerHTML = `<h4>${t(k)}</h4><div class="lg-items"></div>`;
+    ids.forEach((id) => sec.querySelector('.lg-items')!.appendChild(make(id, '')));
+    nav.querySelector('.lg-grid')!.appendChild(sec);
   }
+  FAVS.filter((id) => byId.has(id)).forEach((id) => $('#favs').appendChild(make(id, 'fav')));
   markActive();
 }
 function markActive() {
-  document.querySelectorAll<HTMLButtonElement>('#lenses .lens').forEach((b) => b.classList.toggle('on', b.dataset.id === state.active));
+  document.querySelectorAll<HTMLButtonElement>('#lenses .lens, #favs .lens').forEach((b) => b.classList.toggle('on', b.dataset.id === state.active));
+  // the menu button names the lens on screen when it is not one of the favourites
+  const def = FAVS.includes(state.active) ? null : defOf(state.active);
+  const btn = $('#lenses-btn');
+  btn.innerHTML = def ? `<span class="ic">${def.icon}</span><span class="bl">${L(def.label)}</span> ▴` : `${iconLabel(t('lenses_btn'))} ▴`;
+  btn.classList.toggle('on', !!def);
+  btn.title = t('lenses_tip');
+}
+// dock pop-ups (lens menu, map layers): one open at a time, closed by a click elsewhere or Esc
+function closeMenus() {
+  $('#lenses-menu').classList.add('hidden');
+  $('#layers-menu').classList.add('hidden');
+}
+function bindMenus() {
+  const pair: [string, string][] = [['#lenses-btn', '#lenses-menu'], ['#layers-btn', '#layers-menu']];
+  for (const [b, m] of pair) {
+    $(b).addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const open = $(m).classList.contains('hidden');
+      closeMenus();
+      if (!open) return;
+      $(m).classList.remove('hidden');
+      // above its button, kept on screen
+      const r = $(b).getBoundingClientRect(), w = $(m).offsetWidth;
+      $(m).style.left = `${Math.max(8, Math.min(rtl ? r.left : r.right - w, innerWidth - w - 8))}px`;
+    });
+  }
+  addEventListener('click', (ev) => {
+    if (!pair.some(([, m]) => $(m).contains(ev.target as Node))) closeMenus();
+  });
+}
+function buildLayersMenu() {
+  const menu = $('#layers-menu');
+  menu.innerHTML = `<h3>${t('layers_h')}</h3>${Object.entries(MARKER_GROUPS).map(([k, g]) =>
+    `<label class="sw"><span>${g.label}</span><input type="checkbox" role="switch" data-group="${k}" ${g.on ? 'checked' : ''}></label>`).join('')}`;
+  menu.querySelectorAll<HTMLInputElement>('input').forEach((cb) => cb.addEventListener('change', () => {
+    MARKER_GROUPS[cb.dataset.group as keyof typeof MARKER_GROUPS].on = cb.checked;
+    applyMarkerVisibility();
+  }));
+  $('#layers-btn').title = t('layers_tip');
 }
 function metricOptions(id: string): string[] {
   if (isClient(id)) return ['score'];
@@ -716,59 +855,50 @@ async function renderLegend() {
   const select = opts.length > 1
     ? `<select id="metric">${opts.map((m) => `<option value="${m}" ${m === state.metric ? 'selected' : ''}>${label(m)}</option>`).join('')}</select>`
     : `<div class="metric-name">${label(state.metric)}</div>`;
-  let body = '';
+  // visible: what the colours mean; folded under "Method and indicators": how they are computed
+  let body = '', method = '';
   if (current!.classMode) {
     body = `<ul class="classes">${Object.entries(TERRAIN_STYLE).map(([k, s]) =>
-      `<li><i class="tex" style="background:${s.color} url(${textureURL(k, s.color)}) center / 24px"></i>${s.glyph} ${L(index.terrain[k])}${lang === 'ar' ? '' : ` <span class="ar" dir="rtl">${index.terrain[k].ar}</span>`}</li>`).join('')}</ul>
-      <p class="note">${t('terrain_note')}</p>`;
+      `<li><i class="tex" style="background:${s.color} url(${textureURL(k, s.color)}) center / 24px"></i>${s.glyph} ${L(index.terrain[k])}${lang === 'ar' ? '' : ` <span class="ar" dir="rtl">${index.terrain[k].ar}</span>`}</li>`).join('')}</ul>`;
+    method = `<p class="note">${t('terrain_note')}</p>`;
   } else {
     body = `<div id="hist" dir="ltr"></div>
       ${state.metric !== 'score' ? `<div class="unit">${index.metrics[state.metric].pct ? '%' : unit(index.metrics[state.metric].unit)}</div>` : ''}
-      <p class="note">${state.metric === 'score' && (isLive(state.active) || isClient(state.active)) ? ''
-        : state.metric === 'score'
-        ? t('score_note')
-        : `${t('quantile_note')}${
-          REVERSED.has(state.metric) ? ` ${({ poverty_rate: t('rev_poverty'), wave_height: t('rev_wave') } as Record<string, string>)[state.metric] ?? t('rev_default')}` : ''}`}</p>`;
+      ${REVERSED.has(state.metric) ? `<p class="note">${({ poverty_rate: t('rev_poverty'), wave_height: t('rev_wave') } as Record<string, string>)[state.metric] ?? t('rev_default')}</p>` : ''}`;
+    method = state.metric === 'score' && (isLive(state.active) || isClient(state.active)) ? ''
+      : `<p class="note">${state.metric === 'score' ? t('score_note') : t('quantile_note')}</p>`;
   }
   const shown = isClient(state.active) ? CRITERIA.filter((c) => livW[c.id] !== 0).map((c) => c.key)
     : state.metric === 'score' ? (index.lenses.find((x) => x.id === state.active)?.available ?? []) : [state.metric];
-  let lensInfo = '';
-  if (isLens(state.active)) {
-    const l = index.lenses.find((x) => x.id === state.active)!;
-    const wsum = l.available.reduce((a, m) => a + l.weights[m], 0);
-    lensInfo = `<p class="note">${t('indicators', { list: l.available.map((m) =>
-      `${label(m)} (${Math.round((l.weights[m] / wsum) * 100)} %, ${t(`scale_${index.metrics[m].scale}`)}${index.metrics[m].higher_is_better ? '' : `, ${t('inverted')}`})`).join(', ') })}${
-      l.missing.length ? `<br>${t('not_yet', { list: l.missing.map(planned).join(', ') })}` : ''}</p>`;
-  }
+  let lensInfo = lensInfoHTML(state.active);
   const live = isLive(state.active);
   if (live) lensInfo = await beachInfo();
   if (isClient(state.active)) lensInfo = livPanel();
   const caveats = caveatsFor(shown);
   const sparse = !live && state.level === 'h3' && !current!.classMode && ids.h3.some((h) => hexSparse[h] && current!.values![h] == null);
-  el.innerHTML = `<h2>${def.icon} ${L(def.label)}${lang === 'ar' ? '' : ` <span class="ar" dir="rtl">${def.label.ar}</span>`}<button class="fold" aria-expanded="${legendOpen}" aria-label="${t('legend_toggle')}">${legendOpen ? '▾' : '▴'}</button></h2>
-    ${live ? await daySelect() : ''}${select}${body}${lensInfo}${caveats}
+  // "Où vivre": the sliders are the lens itself, they stay in view
+  const client = isClient(state.active);
+  el.innerHTML = `<h2><button class="fold" aria-expanded="${legendOpen}" aria-label="${t('legend_toggle')}">${legendOpen ? '▾' : '▴'}</button><span class="lt">${def.icon} ${L(def.label)}</span>${lang === 'ar' ? '' : ` <span class="ar" dir="rtl">${def.label.ar}</span>`}</h2>
+    ${live ? await daySelect() : ''}${select}${body}${client ? lensInfo : ''}${caveats}
     <div class="nodata"><i style="background:${NO_DATA}"></i> ${live && beachData ? t('no_coast') : t('no_data')}</div>
     ${sparse ? `<div class="nodata"><i class="hatch"></i> ${t('sparse_legend', { n: sparseRule.min_pop })}</div>` : ''}
     <p class="src">${sourcesLine(shown)}</p>
-    <p class="lvl">${state.level === 'h3' ? t('level_h3') : t('level_admin2')}</p>
-    <fieldset class="markers"><legend>${t('markers')}</legend>${Object.entries(MARKER_GROUPS).map(([k, g]) =>
-      `<label><input type="checkbox" data-group="${k}" ${g.on ? 'checked' : ''}> ${g.label}</label>`).join('')}</fieldset>`;
+    <details class="method"><summary>${t('legend_more')}</summary>${method}${client ? '' : lensInfo}
+      <p class="lvl">${state.level === 'h3' ? t('level_h3') : t('level_admin2')}</p></details>`;
   $('#metric')?.addEventListener('change', (e) => {
     state.metric = (e.target as HTMLSelectElement).value;
     render();
   });
-  if (isClient(state.active)) bindLivPanel();
+  if (client) bindLivPanel();
   drawHist();
-  el.classList.toggle('folded', narrow() && !legendOpen);
-  el.querySelector('h2')!.addEventListener('click', () => { if (narrow()) setLegendOpen(!legendOpen); });
+  el.classList.toggle('folded', !legendOpen);
+  el.querySelector('h2')!.addEventListener('click', (e) => {
+    if ((e.target as HTMLElement).closest('.fold') || narrow()) setLegendOpen(!legendOpen);
+  });
   $('#day')?.addEventListener('change', (e) => {
     state.day = Number((e.target as HTMLSelectElement).value);
     render();
   });
-  el.querySelectorAll<HTMLInputElement>('.markers input').forEach((cb) => cb.addEventListener('change', () => {
-    MARKER_GROUPS[cb.dataset.group as keyof typeof MARKER_GROUPS].on = cb.checked;
-    applyMarkerVisibility();
-  }));
 }
 const dayName = (date: string, k: number) => (k === 0 ? t('today') : k === 1 ? t('tomorrow')
   : new Date(`${date}T12:00`).toLocaleDateString(locale, { weekday: 'long' }).replace(/^./, (c) => c.toUpperCase()));
@@ -1059,7 +1189,7 @@ function closeCard() {
 function setLegendOpen(open: boolean) {
   legendOpen = open;
   const el = $('#legend');
-  el.classList.toggle('folded', narrow() && !open);
+  el.classList.toggle('folded', !open);
   const b = el.querySelector('.fold');
   if (b) { b.textContent = open ? '▾' : '▴'; b.setAttribute('aria-expanded', String(open)); }
 }
@@ -1100,16 +1230,225 @@ function selectDeleg(did: string) {
   exHighlight(did, false, true);
   hoverDeleg(did); // outline it (no hover on touch screens)
 }
-function toggleExplorer() {
-  if (explorerOpen()) return closeExplorer();
-  if (narrow()) closeCard(); // the explorer covers the screen on phones
-  setLevel('admin2'); // the explorer compares delegations
-  openExplorer({
+function explorerCtx(fromCouncil: boolean): ExplorerCtx {
+  return {
     index, deleg, fmt, label, sourcesLine,
     unitOf: (m) => (index.metrics[m]?.pct ? '%' : unit(index.metrics[m]?.unit ?? '')),
     onHover: hoverDeleg,
     onSelect: selectDeleg,
-  }, state.metric === 'score' && !isClient(state.active) ? `score:${state.active}` : state.metric);
+    onBack: fromCouncil ? () => { closeExplorer(); openCouncil(); } : undefined,
+  };
+}
+function toggleExplorer() {
+  if (explorerOpen()) return closeExplorer();
+  closeCouncil();
+  if (narrow()) closeCard(); // the explorer covers the screen on phones
+  setLevel('admin2'); // the explorer compares delegations
+  openExplorer(explorerCtx(false), state.metric === 'score' && !isClient(state.active) ? `score:${state.active}` : state.metric);
+}
+
+// ------------------------------------------------------------------ council of advisors (drawer, inline-start side)
+const COUNCIL: [Parameters<typeof t>[0], string[]][] = [['cg_daily', ['water', 'health']], ['cg_wealth', ['edu', 'econ']],
+  ['cg_land', ['culture', 'climate']]];
+const ADV_LENS: Record<string, string> = { water: 'water', health: 'amenities', edu: 'science', econ: 'gold', culture: 'culture', climate: 'climate' };
+const tk = (k: string) => t(k as Parameters<typeof t>[0]);
+function closeCouncil() {
+  $('#council').classList.add('hidden');
+  document.body.classList.remove('counselling');
+}
+function toggleCouncil() {
+  if (!$('#council').classList.contains('hidden')) return closeCouncil();
+  openCouncil();
+}
+function openCouncil() {
+  closeExplorer();
+  if (narrow()) closeCard();
+  const el = $('#council');
+  const card = (id: string) => {
+    const a = ADVISORS.find((x) => x.id === id)!;
+    return `<button type="button" class="adv-card" data-a="${id}"><span class="adv-ic">${a.icon}</span>
+      <span class="adv-tx"><small>${tk(`adv_role_${id}`)}</small><b>${tk(`adv_${id}`)}</b><span>${tk(`adv_desc_${id}`)}</span></span></button>`;
+  };
+  el.innerHTML = `<button class="close" aria-label="${t('close')}">✕</button>
+    <div class="kind">${t('council_kicker')}</div><h2>${t('council_h')}</h2><p class="note">${t('council_intro')}</p>
+    ${COUNCIL.map(([g, ids]) => `<h4>${t(g)}</h4>${ids.map(card).join('')}`).join('')}
+    <h4>${t('cg_free')}</h4><button type="button" class="adv-card" data-a=""><span class="adv-ic">📊</span>
+      <span class="adv-tx"><b>${t('ex_free_t').replace(/^\S+\s/, '')}</b><span>${t('ex_free_d')}</span></span></button>`;
+  el.classList.remove('hidden');
+  document.body.classList.add('counselling');
+  el.querySelector('.close')!.addEventListener('click', closeCouncil);
+  el.querySelectorAll<HTMLButtonElement>('.adv-card').forEach((b) => b.addEventListener('click', () => {
+    const id = b.dataset.a!;
+    closeCouncil();
+    setLevel('admin2');
+    if (!id) return openExplorer(explorerCtx(true), state.metric === 'score' && !isClient(state.active) ? `score:${state.active}` : state.metric);
+    const a = ADVISORS.find((x) => x.id === id)!;
+    if (ADV_LENS[id] && state.active !== ADV_LENS[id]) selectLens(ADV_LENS[id]);
+    // the advisor's first two indicators, as the two axes
+    openExplorer(explorerCtx(true), a.facts[0][0], a.facts[1]?.[0]);
+  }));
+}
+
+// ------------------------------------------------------------------ minimap (SVG of the delegations + the current view)
+const MM = { k: 0, w: 110, h: 0, x0: TUNISIA[0][0], y1: TUNISIA[1][1], cos: Math.cos((34 * Math.PI) / 180) };
+const mmXY = ([lon, lat]: number[]) => [(lon - MM.x0) * MM.cos * MM.k, (MM.y1 - lat) * MM.k];
+let mmOpen = localStorage.getItem('minimap') !== '0';
+function buildMinimap() {
+  MM.k = MM.w / ((TUNISIA[1][0] - TUNISIA[0][0]) * MM.cos);
+  MM.h = Math.round((TUNISIA[1][1] - TUNISIA[0][1]) * MM.k);
+  const ringPath = (ring: number[][]) => `M${ring.map((p) => mmXY(p).map((v) => v.toFixed(1)).join(' ')).join('L')}Z`;
+  const paths = Object.entries(delegGeom).map(([did, f]) => {
+    const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : (f.geometry as unknown as { coordinates: number[][][][] }).coordinates;
+    return `<path data-d="${did}" d="${polys.map((p) => ringPath(p[0])).join('')}"/>`;
+  }).join('');
+  const box = $('#minimap');
+  box.innerHTML = `<button type="button" class="mm-toggle"></button>
+    <svg viewBox="0 0 ${MM.w} ${MM.h}" width="${MM.w}" height="${MM.h}" role="img"><title>${t('minimap_tip')}</title>
+    <g class="mm-d">${paths}</g><rect class="mm-view"/></svg>`;
+  const svg = box.querySelector('svg')!;
+  const jump = (e: PointerEvent) => {
+    const r = svg.getBoundingClientRect();
+    const x = ((e.clientX - r.left) / r.width) * MM.w, y = ((e.clientY - r.top) / r.height) * MM.h;
+    map.jumpTo({ center: [MM.x0 + x / (MM.cos * MM.k), MM.y1 - y / MM.k] });
+  };
+  svg.addEventListener('pointerdown', (e) => { svg.setPointerCapture(e.pointerId); jump(e); });
+  svg.addEventListener('pointermove', (e) => { if (svg.hasPointerCapture(e.pointerId)) jump(e); });
+  box.querySelector('.mm-toggle')!.addEventListener('click', () => setMinimap(!mmOpen));
+  setMinimap(mmOpen);
+  map.on('move', minimapView);
+  minimapView();
+}
+function setMinimap(open: boolean) {
+  mmOpen = open;
+  localStorage.setItem('minimap', open ? '1' : '0');
+  const box = $('#minimap');
+  box.classList.toggle('closed', !open);
+  const b = box.querySelector('.mm-toggle')!;
+  b.textContent = open ? '✕' : '🧭';
+  b.setAttribute('aria-label', t(open ? 'minimap_hide' : 'minimap_show'));
+  (b as HTMLElement).title = t(open ? 'minimap_hide' : 'minimap_show');
+}
+function minimapView() {
+  const rect = document.querySelector<SVGRectElement>('#minimap .mm-view');
+  if (!rect) return;
+  const b = map.getBounds();
+  const [x0, y0] = mmXY([b.getWest(), b.getNorth()]), [x1, y1] = mmXY([b.getEast(), b.getSouth()]);
+  const cx0 = Math.max(x0, 1), cy0 = Math.max(y0, 1), cx1 = Math.min(x1, MM.w - 1), cy1 = Math.min(y1, MM.h - 1);
+  rect.setAttribute('x', String(cx0));
+  rect.setAttribute('y', String(cy0));
+  rect.setAttribute('width', String(Math.max(cx1 - cx0, 3)));
+  rect.setAttribute('height', String(Math.max(cy1 - cy0, 3)));
+}
+// delegations in the colours of the lens on screen (its delegation values); terrain: plain land
+function paintMinimap() {
+  const paths = document.querySelectorAll<SVGPathElement>('#minimap path');
+  if (!paths.length || !current) return;
+  const lv = current.data.levels.admin2;
+  const vals = current.classMode ? null : state.metric === 'score' ? lv?.score : lv?.metrics[state.metric];
+  const ramp = rampFor(state.active, state.metric === 'score' ? null : state.metric);
+  const present = vals ? Object.values(vals).filter((v): v is number => v != null) : [];
+  const norm = state.metric === 'score' ? (v: number) => v / 10 : percentileNormalizer(present);
+  paths.forEach((p) => {
+    const v = vals?.[p.dataset.d!];
+    p.style.fill = !vals ? '#a08c62' : v == null ? NO_DATA : rampColor(ramp, norm(v));
+  });
+}
+
+// ------------------------------------------------------------------ almanac: about, lenses, governorates, terrain, markers, sources, shortcuts
+type AlmSec = 'about' | 'lenses' | 'govs' | 'terrain' | 'markers' | 'sources' | 'keys';
+const ALM: AlmSec[] = ['about', 'lenses', 'govs', 'terrain', 'markers', 'sources', 'keys'];
+const MARKER_SOURCES: Record<keyof typeof MARKER_GROUPS, string[]> = {
+  wonders: ['unesco', 'wikidata'], sites: ['wikidata'], people: ['wikidata'], resources: ['osm', 'industrie_open_data'],
+  places: ['osm'], weather: ['open_meteo'], air: ['open_meteo_air'], fires: ['nasa_firms'], govnames: ['cod_ab'],
+};
+function lensInfoHTML(id: string): string {
+  const l = index.lenses.find((x) => x.id === id);
+  if (!l || l.live || l.client) return '';
+  const wsum = l.available.reduce((a, m) => a + l.weights[m], 0);
+  return `<p class="note">${t('indicators', { list: l.available.map((m) =>
+    `${label(m)} (${Math.round((l.weights[m] / wsum) * 100)} %, ${t(`scale_${index.metrics[m].scale}`)}${index.metrics[m].higher_is_better ? '' : `, ${t('inverted')}`})`).join(', ') })}${
+    l.missing.length ? `<br>${t('not_yet', { list: l.missing.map(planned).join(', ') })}` : ''}</p>`;
+}
+function almanacSection(s: AlmSec): string {
+  const head = `<h2>${tk(`alm_${s}`)}</h2>`;
+  if (s === 'about') return `${head}<p>${t('about_p1')}</p><h3>${t('about_h_built')}</h3>
+    <p>${t('about_p2', { n: nf(0).format(ids.h3.length) })}</p><p>${t('about_p3')}</p>
+    <h3>${t('about_h_controls')}</h3><p>${t('about_p4')}</p><p>${t('about_p5')}</p>
+    <p class="note">${t('sources_intro', { n: nf(0).format(index.census_total_2024) })}</p>`;
+  if (s === 'lenses') return head + LENS_GROUPS.map(([g, idsG]) => `<h3>${t(g)}</h3>${idsG.filter((id) => index.lenses.some((l) => l.id === id) || index.views.some((v) => v.id === id)).map((id) => {
+    const def = defOf(id);
+    const metrics = isClient(id) ? CRITERIA.map((c) => c.key) : isLens(id) ? index.lenses.find((l) => l.id === id)!.available : (def as { metrics: string[] }).metrics;
+    const info = lensInfoHTML(id) || `<p class="note">${metrics.map(label).join(' · ')}</p>`;
+    return `<div class="alm-lens"><div class="alm-lh"><b>${def.icon} ${L(def.label)}</b>${lang === 'ar' ? '' : ` <span class="ar" dir="rtl">${def.label.ar}</span>`}
+      <button type="button" class="alm-show" data-l="${id}">${t('alm_show')}</button></div>
+      <i class="ramp" style="background:${lensRamp(id)}"></i>${info}<p class="src">${isLive(id) ? t('source', { s: 'Open-Meteo' }) : sourcesLine(metrics.filter((m) => index.metrics[m] || m === COASTAL || m === CULTURE), 'admin2')}</p></div>`;
+  }).join('')}`).join('');
+  if (s === 'govs') {
+    const rows = markers.capitals.map(([gov, , , , , did], i) => ({ i, d: deleg[did], g: govS[gov] }))
+      .sort((a, b) => (b.g?.pop ?? 0) - (a.g?.pop ?? 0));
+    return `${head}<table class="metrics alm-govs"><thead><tr><th></th><th>${t('th_gov')}</th><th class="num">${t('th_pop24')}</th><th>${t('th_special')}</th></tr></thead><tbody>${
+      rows.map(({ i, d, g }, k) => {
+        const sp = g?.special ? defOf(g.special) : null;
+        return `<tr data-i="${i}"><td class="num">${k + 1}</td><td>${names(d.gov_fr, d.gov_ar)}</td><td class="num">${g?.pop == null ? t('no_data') : nf(0).format(g.pop)}</td>
+          <td>${sp ? `${sp.icon} ${L(sp.label)}` : '—'}</td></tr>`;
+      }).join('')}</tbody></table>
+      <p class="note">${t('gov_method')} ${t('alm_special_note', { k: TOP_QUARTER, n: rows.length })}</p>
+      <p class="src">${t('gov_src', { s: sourceName('ins_rgph') })}</p>`;
+  }
+  if (s === 'terrain') return `${head}<ul class="classes">${Object.entries(TERRAIN_STYLE).map(([k, st]) =>
+    `<li><i class="tex" style="background:${st.color} url(${textureURL(k, st.color)}) center / 24px"></i>${st.glyph} ${L(index.terrain[k])}${lang === 'ar' ? '' : ` <span class="ar" dir="rtl">${index.terrain[k].ar}</span>`}</li>`).join('')}</ul>
+    <p class="note">${t('terrain_note')}</p>`;
+  if (s === 'markers') return `${head}<table class="metrics">${Object.entries(MARKER_GROUPS).map(([k, g]) =>
+    `<tr><td>${g.label}</td><td class="src">${MARKER_SOURCES[k as keyof typeof MARKER_GROUPS].map(sourceName).join(' · ')}</td></tr>`).join('')}</table>
+    <p class="note">${t('alm_markers_note')}</p>`;
+  if (s === 'keys') return `${head}<table class="keys">${KEYS().map(([k, v]) => `<tr><td><kbd>${k}</kbd></td><td>${v}</td></tr>`).join('')}</table>
+    <p class="note">${t('help_note')}</p>`;
+  // sources & methods
+  const srcHTML = Object.entries(prov.sources).map(([sid, x]) => `
+    <section><h3><a href="${x.url}" target="_blank" rel="noopener">${esc(x.name)}</a> <code>${sid}</code></h3>
+    <p><b>${t('licence')} :</b> ${esc(x.license)}</p>${x.citation ? `<p><b>${t('citation')} :</b> ${esc(x.citation)}</p>` : ''}
+    ${x.notes ? `<p class="note" dir="ltr">${esc(x.notes)}</p>` : ''}<p class="note">${t('accessed', { d: esc(x.accessed) })}</p></section>`).join('');
+  const rows = Object.values(index.metrics).flatMap((meta) =>
+    Object.entries(meta.levels).map(([lv, x]) => `<tr><td>${L(meta.label)}</td><td>${lv === 'h3' ? t('hexagon') : t('delegation')}</td>
+      <td><code>${x!.source_id}</code></td><td>${esc(per(meta.period))}</td><td dir="ltr">${esc(x!.method)}${x!.estimated ? ` <span class="est">${t('estimated')}</span>` : ''}${x!.from_level ? ` <span class="est lvl">${t('upper_level')}</span>` : ''}</td></tr>`));
+  return `<h2>${t('sources_title')}</h2>
+    <p>${t('sources_intro', { n: nf(0).format(index.census_total_2024) })}</p>
+    ${t('sources_lang_note') ? `<p class="note">${t('sources_lang_note')}</p>` : ''}
+    ${srcHTML}
+    <h2>${t('indicators_h')}</h2>
+    <table class="metrics"><thead><tr><th>${t('th_indicator')}</th><th>${t('th_level')}</th><th>${t('th_source')}</th><th>${t('th_period')}</th><th>${t('th_method')}</th></tr></thead><tbody>${rows.join('')}</tbody></table>
+    <p class="note">${t('generated', { d: esc(prov.generated) })}</p>`;
+}
+function buildAlmanac() {
+  const dlg = $('#almanac') as HTMLDialogElement;
+  dlg.innerHTML = `<nav class="alm-nav"><h2>${t('alm_h')}</h2>${ALM.map((s) => `<button type="button" data-s="${s}">${tk(`alm_${s}`)}</button>`).join('')}</nav>
+    <div class="alm-body"></div><button class="close" aria-label="${t('close')}">✕</button>`;
+  dlg.querySelector('.close')!.addEventListener('click', () => dlg.close());
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); }); // backdrop
+  dlg.querySelectorAll<HTMLButtonElement>('.alm-nav button').forEach((b) => b.addEventListener('click', () => showAlmanac(b.dataset.s as AlmSec)));
+  $('#almanac-btn').addEventListener('click', () => openAlmanac('about'));
+  $('#help-btn').addEventListener('click', () => openAlmanac('keys'));
+}
+function openAlmanac(s: AlmSec) {
+  closeMenus();
+  const dlg = $('#almanac') as HTMLDialogElement;
+  if (!dlg.open) dlg.showModal();
+  showAlmanac(s);
+}
+function showAlmanac(s: AlmSec) {
+  const dlg = $('#almanac');
+  dlg.querySelectorAll<HTMLButtonElement>('.alm-nav button').forEach((b) => b.classList.toggle('on', b.dataset.s === s));
+  const body = dlg.querySelector<HTMLElement>('.alm-body')!;
+  body.innerHTML = almanacSection(s);
+  body.scrollTop = 0;
+  body.querySelectorAll<HTMLButtonElement>('.alm-show').forEach((b) => b.addEventListener('click', () => {
+    (dlg as HTMLDialogElement).close();
+    selectLens(b.dataset.l!);
+  }));
+  body.querySelectorAll<HTMLElement>('.alm-govs tbody tr').forEach((tr) => tr.addEventListener('click', () => {
+    (dlg as HTMLDialogElement).close();
+    openGov(Number(tr.dataset.i));
+  }));
 }
 
 // ------------------------------------------------------------------ "Où vivre" panel (livability.ts)
@@ -1264,16 +1603,10 @@ function cycleLens(dir: number) {
   const ok = [...document.querySelectorAll<HTMLButtonElement>('#lenses .lens:not(:disabled)')].map((b) => b.dataset.id!);
   selectLens(ok[(ok.indexOf(state.active) + dir + ok.length) % ok.length]);
 }
+const KEYS = (): [string, string][] => [['/', t('key_search')], ['L', t('key_lens')], ['⇧ L', t('key_lens_back')],
+  ['H', t('key_level')], ['A', t('key_council')], ['E', t('key_explorer')], ['M', t('key_minimap')], ['← ↑ → ↓', t('key_pan')],
+  ['+ −', t('key_zoom')], [t('key_esc_k'), t('key_esc')], ['?', t('key_help')]];
 function bindKeys() {
-  const help = $('#help') as HTMLDialogElement;
-  const keys: [string, string][] = [['/', t('key_search')], ['L', t('key_lens')], ['⇧ L', t('key_lens_back')],
-    ['H', t('key_level')], ['E', t('key_explorer')], ['← ↑ → ↓', t('key_pan')], ['+ −', t('key_zoom')],
-    [t('key_esc_k'), t('key_esc')], ['?', t('key_help')]];
-  help.innerHTML = `<button class="close" aria-label="${t('close')}">✕</button><h2>${t('help_h')}</h2>
-    <table class="keys">${keys.map(([k, v]) => `<tr><td><kbd>${k}</kbd></td><td>${v}</td></tr>`).join('')}</table>
-    <p class="note">${t('help_note')}</p>`;
-  help.querySelector('.close')!.addEventListener('click', () => help.close());
-  $('#help-btn').addEventListener('click', () => help.showModal());
   const pan: Record<string, [number, number]> = { ArrowLeft: [-120, 0], ArrowRight: [120, 0], ArrowUp: [0, -120], ArrowDown: [0, 120] };
   addEventListener('keydown', (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); searchFocus(); return; }
@@ -1282,11 +1615,13 @@ function bindKeys() {
     if (tgt.closest('input, select, textarea, [contenteditable]') || document.querySelector('dialog[open]')) return;
     const onMap = tgt === map.getCanvas(); // MapLibre already handles arrows and +/- there
     if (e.key === '/') { e.preventDefault(); searchFocus(); }
-    else if (e.key === '?') help.showModal();
-    else if (e.key === 'Escape') { closeCard(); closeExplorer(); $('#share-menu').classList.add('hidden'); }
+    else if (e.key === '?') openAlmanac('keys');
+    else if (e.key === 'Escape') { closeCard(); closeExplorer(); closeCouncil(); closeMenus(); $('#share-menu').classList.add('hidden'); }
     else if (e.code === 'KeyL') cycleLens(e.shiftKey ? -1 : 1);
     else if (e.code === 'KeyH') setLevel(state.level === 'h3' ? 'admin2' : 'h3');
+    else if (e.code === 'KeyA') toggleCouncil();
     else if (e.code === 'KeyE') toggleExplorer();
+    else if (e.code === 'KeyM') setMinimap(!mmOpen);
     else if (onMap) return;
     else if (pan[e.key]) { e.preventDefault(); map.panBy(pan[e.key]); }
     else if (e.key === '+' || e.key === '=') map.zoomIn();
@@ -1294,62 +1629,48 @@ function bindKeys() {
   });
 }
 
-// ------------------------------------------------------------------ sources panel
-function buildSources() {
-  const dlg = $('#sources') as HTMLDialogElement;
-  const esc = (s: string | null) => (s ?? '—').replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  const srcHTML = Object.entries(prov.sources).map(([sid, s]) => `
-    <section><h3><a href="${s.url}" target="_blank" rel="noopener">${esc(s.name)}</a> <code>${sid}</code></h3>
-    <p><b>${t('licence')} :</b> ${esc(s.license)}</p>${s.citation ? `<p><b>${t('citation')} :</b> ${esc(s.citation)}</p>` : ''}
-    ${s.notes ? `<p class="note" dir="ltr">${esc(s.notes)}</p>` : ''}<p class="note">${t('accessed', { d: esc(s.accessed) })}</p></section>`).join('');
-  const rows = Object.values(index.metrics).flatMap((meta) =>
-    Object.entries(meta.levels).map(([lv, x]) => `<tr><td>${L(meta.label)}</td><td>${lv === 'h3' ? t('hexagon') : t('delegation')}</td>
-      <td><code>${x!.source_id}</code></td><td>${esc(per(meta.period))}</td><td dir="ltr">${esc(x!.method)}${x!.estimated ? ` <span class="est">${t('estimated')}</span>` : ''}${x!.from_level ? ` <span class="est lvl">${t('upper_level')}</span>` : ''}</td></tr>`));
-  dlg.innerHTML = `<button class="close" aria-label="${t('close')}">✕</button>
-    <h2>${t('sources_title')}</h2>
-    <p>${t('sources_intro', { n: nf(0).format(index.census_total_2024) })}</p>
-    ${t('sources_lang_note') ? `<p class="note">${t('sources_lang_note')}</p>` : ''}
-    ${srcHTML}
-    <h2>${t('indicators_h')}</h2>
-    <table class="metrics"><thead><tr><th>${t('th_indicator')}</th><th>${t('th_level')}</th><th>${t('th_source')}</th><th>${t('th_period')}</th><th>${t('th_method')}</th></tr></thead><tbody>${rows.join('')}</tbody></table>
-    <p class="note">${t('generated', { d: esc(prov.generated) })}</p>`;
-  dlg.querySelector('.close')!.addEventListener('click', () => dlg.close());
-  $('#sources-btn').addEventListener('click', () => dlg.showModal());
-}
-
 // static page text and the language switcher
+// icon + label; phones show the icon only
+function iconLabel(s: string) { const i = s.indexOf(' '); return `${s.slice(0, i)}<span class="bl">${s.slice(i)}</span>`; }
 function setupPage() {
   document.title = t('title');
+  $('#brand .bt').textContent = t('brand');
+  $('#brand').title = 'TunisiaCiv';
   $('#lenses').setAttribute('aria-label', t('lenses_aria'));
   $('#level').setAttribute('aria-label', t('level_aria'));
   $('#level button[data-level="h3"]').textContent = t('hexagons');
   $('#level button[data-level="admin2"]').textContent = t('delegations');
-  // icon + label; phones show the icon only
-  const iconLabel = (s: string) => { const i = s.indexOf(' '); return `${s.slice(0, i)}<span class="bl">${s.slice(i)}</span>`; };
-  $('#sources-btn').innerHTML = iconLabel(t('sources_btn'));
-  $('#explorer-btn').innerHTML = iconLabel(t('explorer_btn'));
+  $('#council-btn').textContent = t('council_btn');
   $('#share-btn').innerHTML = iconLabel(t('share_btn'));
-  $('#help-btn').setAttribute('aria-label', t('help_h'));
-  $('#help-btn').title = t('help_h');
-  const box = $('#lang');
+  $('#almanac-btn').innerHTML = iconLabel(t('almanac_btn'));
+  for (const [id, k] of [['council-btn', 'council_tip'], ['help-btn', 'help_h'], ['almanac-btn', 'almanac_tip']] as const) {
+    $(`#${id}`).title = t(k);
+    $(`#${id}`).setAttribute('aria-label', t(k));
+  }
+  const box = $<HTMLSelectElement>('#lang');
   box.setAttribute('aria-label', t('lang_aria'));
-  box.innerHTML = LANGS.map(([l, txt]) => `<button data-lang="${l}" class="${l === lang ? 'on' : ''}" lang="${l}">${txt}</button>`).join('');
-  box.querySelectorAll<HTMLButtonElement>('button').forEach((b) =>
-    b.addEventListener('click', () => b.dataset.lang !== lang && setLang(b.dataset.lang as typeof lang)));
+  box.innerHTML = LANGS.map(([l, txt]) => `<option value="${l}" ${l === lang ? 'selected' : ''} lang="${l}">${txt}</option>`).join('');
+  box.addEventListener('change', () => box.value !== lang && setLang(box.value as typeof lang));
 }
 setupPage();
 
-// keep the legend below the top bar, whose height depends on how many lens buttons wrap
-const placeBelowBar = () =>
-  document.documentElement.style.setProperty('--below-bar', `${$('#topbar').getBoundingClientRect().bottom + 10}px`);
+// panels sit below the top bar and above the dock, whose heights depend on the screen width
+const placeBelowBar = () => {
+  const s = document.documentElement.style;
+  s.setProperty('--below-bar', `${$('#topbar').getBoundingClientRect().bottom + 10}px`);
+  s.setProperty('--above-dock', `${innerHeight - $('#dock').getBoundingClientRect().top + 8}px`);
+};
 addEventListener('resize', placeBelowBar);
+placeBelowBar();
 
-// fit Tunisia between the top bar and the legend (bottom sheet on phones, side panel otherwise)
+// fit Tunisia between the top bar, the minimap (inline-start) and the legend (inline-end; bottom sheet on phones)
 function fitTunisia() {
   const top = $('#topbar').getBoundingClientRect().bottom + 10;
   const pad = narrow()
     ? { top, bottom: innerHeight - $('#legend').getBoundingClientRect().top + 10, left: 10, right: 10 }
-    : { top, bottom: 30, [rtl ? 'right' : 'left']: 30, [rtl ? 'left' : 'right']: $('#legend').getBoundingClientRect().width + 40 };
+    : { top, bottom: innerHeight - $('#dock').getBoundingClientRect().top + 10,
+      [rtl ? 'right' : 'left']: (mmOpen ? $('#minimap').getBoundingClientRect().width : 0) + 30,
+      [rtl ? 'left' : 'right']: $('#legend').getBoundingClientRect().width + 40 };
   if (innerHeight - pad.top - pad.bottom > 120) map.fitBounds(TUNISIA, { padding: pad, duration: 0 });
 }
 // phones: start with the attribution folded to its (i) button (MapLibre opens it until the first interaction)

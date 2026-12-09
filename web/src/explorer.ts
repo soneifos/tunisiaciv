@@ -18,6 +18,7 @@ export interface ExplorerCtx {
   sourcesLine: (metrics: string[]) => string;
   onHover: (did: string | null) => void;
   onSelect: (did: string) => void;
+  onBack?: () => void; // opened from the council: a link back to it
 }
 
 const W = 560, H = 250, M = { l: 58, r: 14, t: 10, b: 44 };
@@ -136,7 +137,7 @@ function render() {
   const govs = [...new Map(Object.values(ctx.deleg).map((d) => [d.gov, nm(d.gov_fr, d.gov_ar)])).entries()]
     .sort((a, b) => a[1].localeCompare(b[1], locale));
   root.innerHTML = `<button class="close" aria-label="${t('close')}">✕</button>
-    <h2>${t('explorer_h')}</h2>
+    ${ctx.onBack ? `<button type="button" class="back">${t('council_back')}</button>` : ''}<h2>${t('explorer_h')}</h2>
     <div class="ex-controls">
       <label>${t('axis_x')}<select id="ex-x">${options(st.x)}</select></label>
       <label>${t('axis_y')}<select id="ex-y">${options(st.y)}</select></label>
@@ -147,6 +148,7 @@ function render() {
     <div class="ex-notes"></div>
     <div class="ex-table"></div>`;
   root.querySelector('.close')!.addEventListener('click', closeExplorer);
+  root.querySelector('.back')?.addEventListener('click', () => ctx.onBack?.());
   const bind = (id: string, k: 'x' | 'y' | 'gov') => root.querySelector(`#${id}`)!.addEventListener('change', (e) => {
     st[k] = (e.target as HTMLSelectElement).value;
     draw();
@@ -300,10 +302,12 @@ export function highlight(did: string | null, showTip = false, scroll = false) {
   tip.style.top = `${top > svg.height / 2 ? top - tip.offsetHeight - 10 : top + 12}px`;
 }
 
-export async function openExplorer(c: ExplorerCtx, initial: string) {
+/** `y` given (an advisor's two indicators): both axes are set; otherwise the last axes are kept when still valid. */
+export async function openExplorer(c: ExplorerCtx, initial: string, y?: string) {
   ctx = c;
   data ??= await getJSON<ExplorerData>('explorer.json');
   const valid = (k: string) => (k.startsWith(SCORE) ? k.slice(SCORE.length) in data!.scores : k in data!.metrics);
+  if (y && valid(initial) && valid(y)) { st.x = initial; st.y = y; st.sort = 'x'; }
   if (!st.x || !valid(st.x)) st.x = valid(initial) ? initial : `${SCORE}${Object.keys(data.scores)[0]}`;
   if (!st.y || !valid(st.y)) st.y = st.x === 'population_density' ? `${SCORE}amenities` : 'population_density';
   el().classList.remove('hidden');

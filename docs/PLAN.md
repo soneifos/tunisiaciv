@@ -122,8 +122,19 @@ Blocked: OpenAQ, GDELT, ONAGRI dam levels (agridata access) — carried over.
   - [x] terrain textures per class (dunes, peaks, tree crowns, furrows, palms, salt crust, ripples)
   - [x] city banners at the 24 governorate seats: population (RGPH 2024), close up the five governorate yields
         (population-weighted mean of delegation scores) and a specialty icon only in the top quarter
-  - [ ] not chosen yet: national yields bar + report, governorate panel, lens dock, minimap, Almanac,
-        curved governorate names, zoom-dependent roads/POIs
+- [ ] usaciv-style organisation and new INS data (2026-12-09), chosen with the user: lots 1 → 4
+  - [x] lot 1, layout: one-row top bar (country, national yields slot, search, 🦉 advisors, share, ?, 📖 Almanach,
+        language menu); bottom dock (🗺️ map layers with switches and a count, hexagons/delegations, four favourite
+        lenses, 📚 lens menu grouped by theme with each lens underlined by its ramp); compact legend above the dock
+        (method folded under "Méthode et indicateurs"); SVG minimap (delegations in the lens colours, view
+        rectangle, click/drag to move, M to hide); advisors drawer (six advisors in three groups, each opens the
+        explorer on its two first indicators, back link); Almanach (about, lenses with weights and sources,
+        governorates table, terrain, markers and their sources, sources & methods, shortcuts) replacing the
+        Sources and help dialogs; governorate names in spaced serif capitals (shown by zoom according to area)
+  - [ ] lot 2: RGPH 2024 employment (unemployment, employment, participation by sex), illiteracy, ICT by governorate
+  - [ ] lot 3: national yields in the top bar + national report with governorate / delegation leaderboards
+  - [ ] lot 4: richer city view (rank medals, comparison with Tunisia, standout, age pictograms)
+  - [ ] not chosen yet: zoom-dependent roads and railways (OSM)
 - [ ] Mobile layout, performance pass, deploy
   - [x] mobile (2026-12-09): compact bar, scrolling lens strip, folding legend sheet, full-width card and
         explorer, map fitted between bar and legend, tap = card (no hover tooltips on touch screens)

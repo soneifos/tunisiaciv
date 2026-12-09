@@ -7,28 +7,38 @@
     <title>TunisiaCiv — la Tunisie en mode Civilization, à partir de données réelles</title>
   </head>
   <body>
+    <!-- one row, as in a strategy game: country, national yields, then search and the four tools -->
     <header id="topbar">
-      <h1>Tunisia<span>Civ</span></h1>
+      <h1 id="brand"><span class="emblem">⬡</span><span class="bt"></span></h1>
+      <div id="yields" role="list"></div>
       <div id="search" role="search"></div>
-      <nav id="lenses" aria-label="Lentilles"></nav>
+      <button id="council-btn" class="tb ic-only"></button>
+      <button id="share-btn" class="tb"></button>
+      <button id="help-btn" class="tb ic-only">?</button>
+      <button id="almanac-btn" class="tb"></button>
+      <select id="lang"></select>
+    </header>
+    <div id="share-menu" class="panel hidden"></div>
+    <div id="map"></div>
+    <!-- bottom dock: map layers, level, favourite lenses and the full lens menu -->
+    <nav id="dock" class="panel">
+      <button id="layers-btn" class="dk" aria-haspopup="true"></button>
       <div id="level" role="group" aria-label="Niveau">
         <button data-level="h3" class="on">⬡ Hexagones</button>
         <button data-level="admin2">Délégations</button>
       </div>
-      <div id="lang" role="group" aria-label="Langue"></div>
-      <button id="explorer-btn">📊 Explorateur</button>
-      <button id="share-btn">🔗 Partager</button>
-      <button id="sources-btn">📜 Sources</button>
-      <button id="help-btn">?</button>
-    </header>
-    <div id="share-menu" class="panel hidden"></div>
-    <dialog id="help" class="panel"></dialog>
-    <div id="map"></div>
+      <div id="favs"></div>
+      <button id="lenses-btn" class="dk" aria-haspopup="true"></button>
+    </nav>
+    <div id="lenses-menu" class="panel hidden"><nav id="lenses" aria-label="Lentilles"></nav></div>
+    <div id="layers-menu" class="panel hidden"></div>
+    <div id="minimap" class="panel"></div>
     <aside id="legend" class="panel"></aside>
     <aside id="card" class="panel hidden"></aside>
+    <aside id="council" class="panel hidden"></aside>
     <aside id="explorer" class="panel hidden"></aside>
     <div id="tooltip" class="panel hidden"></div>
-    <dialog id="sources" class="panel"></dialog>
+    <dialog id="almanac" class="panel"></dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
