@@ -96,7 +96,9 @@ Blocked: OpenAQ, GDELT, ONAGRI dam levels (agridata access) — carried over.
       delegations would void it); CC BY-NC-SA 4.0
 
 ## Phase 5 — Game layer & polish
-- [ ] Advisors (Water, Economy, Culture, Science, Tourism…) generating short text from the data
+- [x] Advisors (Water, Economy, Culture, Science, Tourism…) generating short text from the data — done 2026-12-09:
+      six advisors as tabs in the delegation card (template text, national band + rank in the governorate,
+      strength / watch-out line), FR/AR/EN; verified against a Python recomputation. See CIV_MAPPING.md.
 - [x] Explorer: any metric → sortable table + scatter plot linked to the map — done 2026-12-09: 📊 panel
       (`web/src/explorer.ts`, data `explorer.json` = 42 indicators + 8 lens scores × 264 delegations, 103 kB);
       X/Y any indicator or lens score, governorate filter, Spearman ρ + n, automatic log axis for skewed

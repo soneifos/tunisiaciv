@@ -255,3 +255,17 @@ terrain also has a glyph on the map (zoom ≥ 7) and its name in the legend and 
   the browser's values equal the pipeline's `component()` for each criterion alone (264/264, nulls included).
 - Hexes show their delegation's score. Weights are kept in the browser (localStorage), not shared.
 - Not covered (no data in TunisiaCiv yet): rents and housing prices, jobs, transport, safety. Said in the legend.
+
+### Phase 5 — advisors (text in the delegation card)
+- `web/src/advisors.ts`: six advisors (water, health & services, education & digital, economy, culture & tourism,
+  climate & nature), shown as tabs in the card of a delegation or of a hexagon (its delegation). The tab opened
+  first follows the lens on the map.
+- Text from fixed templates over `explorer.json` (no language model; every number is a published value). Per fact:
+  value, position among the 264 delegations (or the 24 governorates for a governorate-level value) in six bands
+  (best 10 %, best quarter, above / below half, bottom quarter, bottom 10 %; "higher than in p % of delegations"
+  when the indicator has no better direction), and rank inside the governorate (ties shown as a range, "ex æquo").
+  Values older than 2020 show their year (poverty rate, 2015).
+- Summary line: "Point fort" when the best fact is in the best quarter, "À surveiller" when the worst is in the
+  bottom quarter; otherwise "no indicator stands clearly apart". Directions: distances and poverty rate lower is
+  better; temperatures, cropland share and schools per 1000 inhabitants have no better direction.
+- Checked on 2026-12-09: ranks and bands recomputed in Python for 7 delegations equal the displayed text (154/154).

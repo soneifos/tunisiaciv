@@ -12,6 +12,7 @@ import {
 import { beachLens, COMFORT, DAYS, fetchBeach, type Beach } from './beach';
 import { aqiBand, describe, fetchAir, fetchWeather, type Air, type Weather } from './weather';
 import { closeExplorer, explorerOpen, highlight as exHighlight, openExplorer } from './explorer';
+import { advisorFor, renderAdvisors } from './advisors';
 import { L, LANGS, lang, locale, setLang, t, unit } from './i18n';
 import { COASTAL, CRITERIA, CULTURE, defaultWeights, livabilityLens, loadLivability, loadWeights, saveWeights, weightText } from './livability';
 import './style.css';
@@ -639,10 +640,10 @@ function caveatsFor(metrics: string[]): string {
 }
 const per = (p: string | I18n) => (typeof p === 'string' ? p : L(p));
 
-function sourcesLine(metrics: string[]): string {
+function sourcesLine(metrics: string[], level?: Level): string {
   const parts = new Set<string>();
   // "Où vivre" works on delegation values at both levels (hexes show their delegation's score)
-  const lv: Level = isClient(state.active) ? 'admin2' : state.level;
+  const lv: Level = level ?? (isClient(state.active) ? 'admin2' : state.level);
   const culture = index.lenses.find((l) => l.id === 'culture')?.available ?? [];
   for (const m of metrics.flatMap((x) => (x === CULTURE ? culture : [x]))) {
     if (m === 'terrain') { parts.add('Copernicus DEM, ESA WorldCover, CHIRPS'); continue; }
@@ -737,9 +738,17 @@ function bindHover() {
     if (narrow() && (marker || unit)) setLegendOpen(false);
     if (marker?.layer.id.startsWith('places-')) return openCard(await cityView(Number(marker.properties.i)));
     if (marker) return openCard(markerHTML(marker.layer.id, Number(marker.properties.i), true));
-    if (unit) openCard(unitHTML(String(unit.id)));
+    if (unit) openUnitCard(String(unit.id));
     if (unit && state.level === 'admin2') exHighlight(String(unit.id), false, true);
   });
+}
+// unit card (hexagon or delegation) + the advisors of its delegation (advisors.ts, filled asynchronously)
+function openUnitCard(id: string) {
+  openCard(`${unitHTML(id)}<div class="advisors"></div>`);
+  const did = state.level === 'h3' ? hexDeleg[id] : id;
+  renderAdvisors($('#card .advisors'), {
+    index, deleg, label, fmt: (m, v) => fmt(m, v), sources: (ms) => sourcesLine(ms, 'admin2'),
+  }, did, advisorFor(state.active));
 }
 function openCard(html: string) {
   const card = $('#card');
@@ -917,7 +926,7 @@ function selectDeleg(did: string) {
   if (narrow()) { closeExplorer(); setLegendOpen(false); }
   setLevel('admin2');
   fitDelegation(did);
-  openCard(unitHTML(did));
+  openUnitCard(did);
   exHighlight(did, false, true);
   hoverDeleg(did); // outline it (no hover on touch screens)
 }
