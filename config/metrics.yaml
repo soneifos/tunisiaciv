@@ -348,6 +348,122 @@ metrics:
       h3: {source_id: moe_bac, from_level: admin1,
            method: "Value of the hexagon's governorate (published by regional education office)"}
 
+  unemployment_rate:
+    label: {fr: "Taux de chômage", ar: "نسبة البطالة", en: "Unemployment rate"}
+    unit: "%"
+    pct: true
+    period: "RGPH 2024"
+    higher_is_better: false
+    by_level:
+      admin2: {source_id: ins_rgph_thematic,
+               method: "Unemployed / labour force (aged 15+). INS publishes the rate for its 279 delegations (labour module of the census, ICLS 19th resolution); rates are turned into counts with census residents aged 15+ by sex of the delegation's secteurs, summed per COD-AB unit and divided again. One INS delegation (4364) spans two COD-AB delegations: each part gets its rates. National check: 17.21 % unemployment, 4.45 M labour force, as published by INS"}
+      admin1: {source_id: ins_rgph_thematic, method: "Unemployed / labour force (aged 15+). INS publishes the rate for its 279 delegations (labour module of the census, ICLS 19th resolution); rates are turned into counts with census residents aged 15+ by sex of the delegation's secteurs, summed per COD-AB unit and divided again. One INS delegation (4364) spans two COD-AB delegations: each part gets its rates. National check: 17.21 % unemployment, 4.45 M labour force, as published by INS"}
+      h3: {source_id: ins_rgph_thematic, from_level: admin2,
+           method: "Value of the hexagon's delegation (census; no sub-delegation detail)"}
+  unemployment_rate_women:
+    label: {fr: "Chômage des femmes", ar: "بطالة النساء", en: "Unemployment rate (women)"}
+    unit: "%"
+    pct: true
+    period: "RGPH 2024"
+    higher_is_better: false
+    by_level:
+      admin2: {source_id: ins_rgph_thematic,
+               method: "Unemployed women / female labour force (aged 15+). INS publishes the rate for its 279 delegations (labour module of the census, ICLS 19th resolution); rates are turned into counts with census residents aged 15+ by sex of the delegation's secteurs, summed per COD-AB unit and divided again. One INS delegation (4364) spans two COD-AB delegations: each part gets its rates. National check: 17.21 % unemployment, 4.45 M labour force, as published by INS"}
+      admin1: {source_id: ins_rgph_thematic, method: "Unemployed women / female labour force (aged 15+). INS publishes the rate for its 279 delegations (labour module of the census, ICLS 19th resolution); rates are turned into counts with census residents aged 15+ by sex of the delegation's secteurs, summed per COD-AB unit and divided again. One INS delegation (4364) spans two COD-AB delegations: each part gets its rates. National check: 17.21 % unemployment, 4.45 M labour force, as published by INS"}
+      h3: {source_id: ins_rgph_thematic, from_level: admin2,
+           method: "Value of the hexagon's delegation (census; no sub-delegation detail)"}
+  unemployment_rate_men:
+    label: {fr: "Chômage des hommes", ar: "بطالة الرجال", en: "Unemployment rate (men)"}
+    unit: "%"
+    pct: true
+    period: "RGPH 2024"
+    higher_is_better: false
+    by_level:
+      admin2: {source_id: ins_rgph_thematic,
+               method: "Unemployed men / male labour force (aged 15+). INS publishes the rate for its 279 delegations (labour module of the census, ICLS 19th resolution); rates are turned into counts with census residents aged 15+ by sex of the delegation's secteurs, summed per COD-AB unit and divided again. One INS delegation (4364) spans two COD-AB delegations: each part gets its rates. National check: 17.21 % unemployment, 4.45 M labour force, as published by INS"}
+      admin1: {source_id: ins_rgph_thematic, method: "Unemployed men / male labour force (aged 15+). INS publishes the rate for its 279 delegations (labour module of the census, ICLS 19th resolution); rates are turned into counts with census residents aged 15+ by sex of the delegation's secteurs, summed per COD-AB unit and divided again. One INS delegation (4364) spans two COD-AB delegations: each part gets its rates. National check: 17.21 % unemployment, 4.45 M labour force, as published by INS"}
+      h3: {source_id: ins_rgph_thematic, from_level: admin2,
+           method: "Value of the hexagon's delegation (census; no sub-delegation detail)"}
+  employment_rate:
+    label: {fr: "Taux d'emploi", ar: "نسبة التشغيل", en: "Employment rate"}
+    unit: "%"
+    pct: true
+    period: "RGPH 2024"
+    by_level:
+      admin2: {source_id: ins_rgph_thematic,
+               method: "Employed / residents aged 15+. INS publishes the rate for its 279 delegations (labour module of the census, ICLS 19th resolution); rates are turned into counts with census residents aged 15+ by sex of the delegation's secteurs, summed per COD-AB unit and divided again. One INS delegation (4364) spans two COD-AB delegations: each part gets its rates. National check: 17.21 % unemployment, 4.45 M labour force, as published by INS"}
+      admin1: {source_id: ins_rgph_thematic, method: "Employed / residents aged 15+. INS publishes the rate for its 279 delegations (labour module of the census, ICLS 19th resolution); rates are turned into counts with census residents aged 15+ by sex of the delegation's secteurs, summed per COD-AB unit and divided again. One INS delegation (4364) spans two COD-AB delegations: each part gets its rates. National check: 17.21 % unemployment, 4.45 M labour force, as published by INS"}
+      h3: {source_id: ins_rgph_thematic, from_level: admin2,
+           method: "Value of the hexagon's delegation (census; no sub-delegation detail)"}
+  participation_rate:
+    label: {fr: "Taux de participation", ar: "نسبة المشاركة في سوق الشغل", en: "Labour force participation"}
+    unit: "%"
+    pct: true
+    period: "RGPH 2024"
+    by_level:
+      admin2: {source_id: ins_rgph_thematic,
+               method: "Labour force (employed + unemployed) / residents aged 15+. INS publishes the rate for its 279 delegations (labour module of the census, ICLS 19th resolution); rates are turned into counts with census residents aged 15+ by sex of the delegation's secteurs, summed per COD-AB unit and divided again. One INS delegation (4364) spans two COD-AB delegations: each part gets its rates. National check: 17.21 % unemployment, 4.45 M labour force, as published by INS"}
+      admin1: {source_id: ins_rgph_thematic, method: "Labour force (employed + unemployed) / residents aged 15+. INS publishes the rate for its 279 delegations (labour module of the census, ICLS 19th resolution); rates are turned into counts with census residents aged 15+ by sex of the delegation's secteurs, summed per COD-AB unit and divided again. One INS delegation (4364) spans two COD-AB delegations: each part gets its rates. National check: 17.21 % unemployment, 4.45 M labour force, as published by INS"}
+      h3: {source_id: ins_rgph_thematic, from_level: admin2,
+           method: "Value of the hexagon's delegation (census; no sub-delegation detail)"}
+  participation_rate_women:
+    label: {fr: "Participation des femmes", ar: "مشاركة النساء في سوق الشغل", en: "Participation (women)"}
+    unit: "%"
+    pct: true
+    period: "RGPH 2024"
+    by_level:
+      admin2: {source_id: ins_rgph_thematic,
+               method: "Female labour force / women aged 15+. INS publishes the rate for its 279 delegations (labour module of the census, ICLS 19th resolution); rates are turned into counts with census residents aged 15+ by sex of the delegation's secteurs, summed per COD-AB unit and divided again. One INS delegation (4364) spans two COD-AB delegations: each part gets its rates. National check: 17.21 % unemployment, 4.45 M labour force, as published by INS"}
+      admin1: {source_id: ins_rgph_thematic, method: "Female labour force / women aged 15+. INS publishes the rate for its 279 delegations (labour module of the census, ICLS 19th resolution); rates are turned into counts with census residents aged 15+ by sex of the delegation's secteurs, summed per COD-AB unit and divided again. One INS delegation (4364) spans two COD-AB delegations: each part gets its rates. National check: 17.21 % unemployment, 4.45 M labour force, as published by INS"}
+      h3: {source_id: ins_rgph_thematic, from_level: admin2,
+           method: "Value of the hexagon's delegation (census; no sub-delegation detail)"}
+  illiteracy_rate:
+    label: {fr: "Taux d'analphabétisme", ar: "نسبة الأمية", en: "Illiteracy rate"}
+    unit: "%"
+    pct: true
+    period: "RGPH 2024"
+    higher_is_better: false
+    by_level:
+      admin2: {source_id: ins_rgph_thematic,
+               method: "Share of residents aged 10+ who cannot read and write; census secteurs re-aggregated to COD-AB delegations, weighted by residents aged 10+"}
+      admin1: {source_id: ins_rgph_thematic, method: "Share of residents aged 10+ who cannot read and write; census secteurs re-aggregated to COD-AB delegations, weighted by residents aged 10+"}
+      h3: {source_id: ins_rgph_thematic, from_level: admin2,
+           method: "Value of the hexagon's delegation (census; no sub-delegation detail)"}
+  illiteracy_rate_women:
+    label: {fr: "Analphabétisme des femmes", ar: "أمية النساء", en: "Illiteracy rate (women)"}
+    unit: "%"
+    pct: true
+    period: "RGPH 2024"
+    higher_is_better: false
+    by_level:
+      admin2: {source_id: ins_rgph_thematic,
+               method: "Share of women aged 10+ who cannot read and write; census secteurs re-aggregated to COD-AB delegations, weighted by women aged 10+"}
+      admin1: {source_id: ins_rgph_thematic, method: "Share of women aged 10+ who cannot read and write; census secteurs re-aggregated to COD-AB delegations, weighted by women aged 10+"}
+      h3: {source_id: ins_rgph_thematic, from_level: admin2,
+           method: "Value of the hexagon's delegation (census; no sub-delegation detail)"}
+  household_internet_access:
+    label: {fr: "Ménages avec accès Internet", ar: "الأسر النافذة إلى الإنترنت", en: "Households with internet access"}
+    unit: "%"
+    pct: true
+    period: "RGPH 2024"
+    by_level:
+      admin1: {source_id: ins_rgph_thematic, method: "Share of households with internet access at home (census ICT table, published by governorate only). National 40.4 %"}
+      admin2: {source_id: ins_rgph_thematic, from_level: admin1,
+               method: "Value of the delegation's governorate (published by governorate only)"}
+      h3: {source_id: ins_rgph_thematic, from_level: admin1,
+           method: "Value of the hexagon's governorate (published by governorate only)"}
+  household_computer:
+    label: {fr: "Ménages avec ordinateur", ar: "الأسر التي تملك حاسوبا", en: "Households with a computer"}
+    unit: "%"
+    pct: true
+    period: "RGPH 2024"
+    by_level:
+      admin1: {source_id: ins_rgph_thematic, method: "Share of households owning a computer (census ICT table, published by governorate only). National 26.1 %"}
+      admin2: {source_id: ins_rgph_thematic, from_level: admin1,
+               method: "Value of the delegation's governorate (published by governorate only)"}
+      h3: {source_id: ins_rgph_thematic, from_level: admin1,
+           method: "Value of the hexagon's governorate (published by governorate only)"}
+
   internet_fixed_mbps:
     label: {fr: Débit internet fixe, ar: سرعة الإنترنت القار, en: Fixed internet speed}
     unit: Mbit/s

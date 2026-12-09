@@ -51,7 +51,8 @@ lenses:
     client: true
     metrics: {water_access: 1, sewage_access: 1, dist_hospital: 1, dist_pharmacy: 1, internet_fixed_mbps: 1,
               internet_mobile_mbps: 1, temp_max_warmest_month: 1, temp_min_coldest_month: 1, tree_share: 1,
-              population_density: 1, heritage_sites: 1, protected_monuments: 1, museums_theatres: 1, hotels: 1}
+              population_density: 1, heritage_sites: 1, protected_monuments: 1, museums_theatres: 1, hotels: 1,
+              unemployment_rate: 1}
 
 # Non-yield views: show one raw metric at a time (no score). The first metric is the default.
 views:
@@ -78,4 +79,14 @@ views:
   internet:
     label: {fr: Internet, ar: الإنترنت, en: Internet}
     icon: "📶"
-    metrics: [internet_mobile_mbps, internet_fixed_mbps]
+    metrics: [internet_mobile_mbps, internet_fixed_mbps, household_internet_access, household_computer]
+  jobs:
+    label: {fr: Emploi, ar: الشغل, en: Jobs}
+    icon: "💼"
+    # RGPH 2024 labour module (INS rates per delegation). Lower unemployment is "better" (darker on the map)
+    metrics: [unemployment_rate, unemployment_rate_women, unemployment_rate_men, employment_rate, participation_rate,
+              participation_rate_women]
+  education:
+    label: {fr: Éducation, ar: التعليم, en: Education}
+    icon: "📖"
+    metrics: [illiteracy_rate, illiteracy_rate_women, higher_education_share, bac_pass_rate]

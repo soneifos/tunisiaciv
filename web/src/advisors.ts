@@ -11,8 +11,9 @@ export const ADVISORS: Advisor[] = [
   { id: 'water', icon: '💧', facts: [['water_access', 'high'], ['sewage_access', 'high'], ['rainfall_annual', 'high']] },
   { id: 'health', icon: '🏥', facts: [['dist_hospital', 'low'], ['dist_pharmacy', 'low'], ['electricity_access', 'high']] },
   { id: 'edu', icon: '🎓', facts: [['higher_education_share', 'high'], ['bac_pass_rate', 'high'], ['schools_per_1000', null],
-    ['internet_fixed_mbps', 'high'], ['internet_mobile_mbps', 'high']] },
-  { id: 'econ', icon: '💰', facts: [['household_wealth_index', 'high'], ['poverty_rate', 'low'], ['nightlights_radiance', 'high']] },
+    ['internet_fixed_mbps', 'high'], ['internet_mobile_mbps', 'high'], ['illiteracy_rate', 'low']] },
+  { id: 'econ', icon: '💰', facts: [['household_wealth_index', 'high'], ['unemployment_rate', 'low'], ['poverty_rate', 'low'],
+    ['nightlights_radiance', 'high']] },
   { id: 'culture', icon: '🎭', facts: [['heritage_sites', 'high'], ['protected_monuments', 'high'], ['museums_theatres', 'high'],
     ['hotels', 'high']] },
   { id: 'climate', icon: '🌦️', facts: [['temp_max_warmest_month', null], ['temp_min_coldest_month', null], ['tree_share', 'high'],
@@ -21,7 +22,7 @@ export const ADVISORS: Advisor[] = [
 // advisor opened first, after the lens shown on the map
 const BY_LENS: Record<string, string> = {
   water: 'water', amenities: 'health', livability: 'health', science: 'edu', internet: 'edu', gold: 'econ',
-  production: 'econ', culture: 'culture', faith: 'culture', climate: 'climate', terrain: 'climate', food: 'climate',
+  production: 'econ', jobs: 'econ', education: 'edu', culture: 'culture', faith: 'culture', climate: 'climate', terrain: 'climate', food: 'climate',
   farming: 'climate', beach: 'climate',
 };
 export const advisorFor = (lens: string) => BY_LENS[lens] ?? 'water';

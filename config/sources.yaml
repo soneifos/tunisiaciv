@@ -71,13 +71,18 @@ official_tunisia:
     access: download
     level: secteur (re-aggregated to admin2 / admin1)
     license: INS public statistics — free reuse with citation of the source (Institut National de la Statistique)
-    citation: INS, RGPH 2024, analyses thématiques (Sept 2025) and counts of dwellings / households by secteur (Nov 2025)
+    citation: INS, RGPH 2024, analyses thématiques (Sept 2025), counts of dwellings / households by secteur (Nov 2025), indicateurs de l'emploi par délégation (Jan 2026)
     accessed: 2026-12-08
     notes: >-
       Shares by secteur: dwelling connections (STEG, SONEDE), waste-water disposal (ONAS), main drinking-water
       source, education level (10+), household durable goods. Re-aggregated to the 264 COD-AB delegations with the
       census secteur crosswalk, weighted by occupied dwellings / households / residents 10+; the same weighting
       reproduces INS's own figures for its 279 delegations to < 1e-4. Hexes show their delegation's value.
+      Also: illiteracy (10+, total and women; same secteur method, INS national 17.27 % reproduced); labour-force
+      rates per INS delegation ("Indicateurs de l'emploi par Délégations", Jan 2026: unemployment, employment,
+      participation by sex), turned into counts with census residents aged 15+ by sex and re-aggregated to COD-AB
+      (reproduces the "Flash Emploi" national figures: 9.24 M aged 15+, 4.45 M labour force, 765.8 k unemployed,
+      17.21 %); household ICT access by governorate only (internet, computer; national 40.4 % reproduced).
     status: processed
   data_gov_tn:
     name: Portail national Open Data (CKAN)

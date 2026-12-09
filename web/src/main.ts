@@ -731,7 +731,7 @@ function drawHist() {
 const LENS_GROUPS: [Parameters<typeof t>[0], string[]][] = [
   ['lg_base', ['terrain']],
   ['lg_yields', ['food', 'production', 'gold', 'science', 'culture', 'faith', 'amenities']],
-  ['lg_people', ['population', 'civic', 'internet']],
+  ['lg_people', ['population', 'jobs', 'education', 'civic', 'internet']],
   ['lg_land', ['climate', 'farming', 'water']],
   ['lg_life', ['livability', 'beach']],
 ];
@@ -864,7 +864,9 @@ async function renderLegend() {
   } else {
     body = `<div id="hist" dir="ltr"></div>
       ${state.metric !== 'score' ? `<div class="unit">${index.metrics[state.metric].pct ? '%' : unit(index.metrics[state.metric].unit)}</div>` : ''}
-      ${REVERSED.has(state.metric) ? `<p class="note">${({ poverty_rate: t('rev_poverty'), wave_height: t('rev_wave') } as Record<string, string>)[state.metric] ?? t('rev_default')}</p>` : ''}`;
+      ${REVERSED.has(state.metric) ? `<p class="note">${({ poverty_rate: t('rev_poverty'), wave_height: t('rev_wave'), unemployment_rate: t('rev_unemployment'),
+        unemployment_rate_women: t('rev_unemployment'), unemployment_rate_men: t('rev_unemployment'), illiteracy_rate: t('rev_illiteracy'),
+        illiteracy_rate_women: t('rev_illiteracy') } as Record<string, string>)[state.metric] ?? t('rev_default')}</p>` : ''}`;
     method = state.metric === 'score' && (isLive(state.active) || isClient(state.active)) ? ''
       : `<p class="note">${state.metric === 'score' ? t('score_note') : t('quantile_note')}</p>`;
   }

@@ -24,6 +24,7 @@ export const CRITERIA: Criterion[] = [
   { id: 'sewage', icon: '🚿', key: 'sewage_access', better: 'high', def: 1 },
   { id: 'hospital', icon: '🏥', key: 'dist_hospital', better: 'low', def: 2 },
   { id: 'pharmacy', icon: '💊', key: 'dist_pharmacy', better: 'low', def: 1 },
+  { id: 'jobs', icon: '💼', key: 'unemployment_rate', better: 'low', def: 1 },
   { id: 'net_fixed', icon: '🌐', key: 'internet_fixed_mbps', better: 'high', def: 0 },
   { id: 'net_mobile', icon: '📶', key: 'internet_mobile_mbps', better: 'high', def: 0 },
   { id: 'summer', icon: '☀️', key: 'temp_max_warmest_month', better: 'low', def: 1 },

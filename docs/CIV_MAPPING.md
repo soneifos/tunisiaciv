@@ -287,3 +287,19 @@ terrain also has a glyph on the map (zoom ≥ 7) and its name in the legend and 
 - Sea: Natural Earth 1:10m bathymetry bands (200, 1000, 2000, 3000, 4000 m) + neighbouring countries' land in the
   fog colour (`pipeline/build/context.py` → `geo/context.json`, public domain). Terrain view: hand-drawn texture per
   terrain class (`web/src/textures.ts`), also in the legend swatches, so classes are not told apart by colour alone.
+
+### Phase 5 — jobs, education and household ICT (views, not yields)
+- **Emploi** view (💼): unemployment (total, women, men), employment rate, participation (total, women), from the
+  RGPH 2024 labour module. INS publishes rates for its 279 delegations; they are turned into counts with census
+  residents aged 15+ by sex of each delegation's secteurs, summed per COD-AB delegation / governorate and divided
+  again. The re-aggregation reproduces the national figures of INS's "Flash Emploi" (9,239,219 aged 15+ vs
+  9,239.2 k; labour force 4,448,082 vs 4,448.1 k; unemployed 765,485 vs 765.8 k; 17.21 %). INS delegation 4364
+  spans two COD-AB delegations: both parts get its rates. Lower unemployment is darker on the map.
+- **Éducation** view (📖): illiteracy (10+, total and women; secteur values re-aggregated with residents / women
+  aged 10+, national 17.27 % reproduced), higher-education share and bac pass rate (already in Science).
+- **Internet** view: + households with internet access and with a computer, **governorate values** (the census ICT
+  table exists only by governorate; delegations and hexes show their governorate's value, flagged in the UI).
+- Not added to any yield score (the yields keep their documented weights). Uses: Economy advisor
+  (unemployment), Education advisor (illiteracy), "Où vivre" criterion 💼 "Peu de chômage" (default weight 1).
+- Not available: employment by sector of activity per region (the census publishes it nationally only), regional
+  GDP, median income, rents.

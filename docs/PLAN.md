@@ -131,7 +131,9 @@ Blocked: OpenAQ, GDELT, ONAGRI dam levels (agridata access) — carried over.
         explorer on its two first indicators, back link); Almanach (about, lenses with weights and sources,
         governorates table, terrain, markers and their sources, sources & methods, shortcuts) replacing the
         Sources and help dialogs; governorate names in spaced serif capitals (shown by zoom according to area)
-  - [ ] lot 2: RGPH 2024 employment (unemployment, employment, participation by sex), illiteracy, ICT by governorate
+  - [x] lot 2: RGPH 2024 employment (unemployment, employment, participation by sex), illiteracy, ICT by governorate
+        — views 💼 Emploi and 📖 Éducation, two ICT columns in Internet (governorate values); INS national figures
+        reproduced (asserted in `ins_rgph_thematic`); advisors and "Où vivre" use unemployment; tests added
   - [ ] lot 3: national yields in the top bar + national report with governorate / delegation leaderboards
   - [ ] lot 4: richer city view (rank medals, comparison with Tunisia, standout, age pictograms)
   - [ ] not chosen yet: zoom-dependent roads and railways (OSM)
