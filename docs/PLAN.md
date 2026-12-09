@@ -153,7 +153,8 @@ Blocked: OpenAQ, GDELT, ONAGRI dam levels (agridata access) — carried over.
   - [x] deploy (2026-12-09): repository made public (history rewritten to the GitHub no-reply author address,
         MIT licence for the code), GitHub Pages via `.github/workflows/deploy.yml` (variable PAGES_ENABLED=true):
         https://soneifos.github.io/tunisiaciv/ — redeployed on every push touching web/ and after each refresh.
-        Daily fires refresh (`refresh.yml`) still disabled: to enable once the FIRMS_MAP_KEY secret is confirmed.
+        Daily fires refresh (`refresh.yml`, 05:17 UTC) enabled and tested: FIRMS key valid, 99 detections in Tunisia
+        (15 probable fires), fires.json committed by tunisiaciv-bot, site redeployed automatically.
 
 ## Stretch ideas
 - [ ] 2014 → 2024 "turns": replay a decade of change with a turn slider
