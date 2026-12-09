@@ -116,7 +116,12 @@ Blocked: OpenAQ, GDELT, ONAGRI dam levels (agridata access) — carried over.
         explorer, map fitted between bar and legend, tap = card (no hover tooltips on touch screens)
   - [x] performance (2026-12-09): lens files store arrays aligned on hexes.json (`delegations`, `cells`):
         all lens files 985 → 427 kB gzip, terrain (first view) 199 → ~100 kB; QA checks the alignment
-  - [ ] deploy
+  - [ ] deploy — ready, waiting for a hosting choice (2026-12-09). The repo is private; GitHub Pages on a
+        free plan needs a public repo. `.github/workflows/deploy.yml` builds web/ and publishes web/dist; its
+        jobs are skipped until the repo variable PAGES_ENABLED is "true". Options: (a) make the repo public
+        (no secret in the history; commit author e-mails become visible) + Settings > Pages > GitHub Actions;
+        (b) Cloudflare Pages with a CLOUDFLARE_API_TOKEN secret (repo stays private, workflow to adapt);
+        (c) GitHub Pro. Production build checked under a sub-path (/tunisiaciv/), desktop + phone, FR/AR/EN.
 
 ## Stretch ideas
 - [ ] 2014 → 2024 "turns": replay a decade of change with a turn slider

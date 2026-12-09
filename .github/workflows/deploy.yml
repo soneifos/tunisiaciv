@@ -1,0 +1,54 @@
+name: Deploy site
+# Builds web/ (Vite) and publishes web/dist to GitHub Pages: on every push to main that touches the site,
+# after each run of "Refresh live layers" (new fires.json), or by hand.
+# Off until hosting is chosen: jobs are skipped unless the repository variable PAGES_ENABLED is "true"
+# (Settings > Pages > Source: GitHub Actions, then `gh variable set PAGES_ENABLED --body true`).
+on:
+  push:
+    branches: [main]
+    paths: ["web/**", ".github/workflows/deploy.yml"]
+  workflow_run:
+    workflows: ["Refresh live layers"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: vars.PAGES_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main  # after a refresh, build the commit it pushed
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      - run: npm run build
+        working-directory: web
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: web/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
