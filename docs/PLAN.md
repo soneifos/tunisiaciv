@@ -39,6 +39,9 @@ Tick boxes as you go. Each phase must end with a working map.
 - [x] Sparse hexes (< 100 residents) hatched as "peu habité" instead of "no data"; QA treats them as expected
 
 ## Phase 3 — Official Tunisian data
+Closed 2026-12-08 (`make all` OK, QA 0 problems). Open items carried over: dam levels (agridata.tn access
+not granted yet; the 3 public CRDA files cover 3/24 governorates with yearly values only), Marsad Baladia (blocked),
+transport (data.transport.tn not answering).
 - [x] INS RGPH 2024: water/electricity/sewage access, higher education, household equipment index —
       thematic tables by secteur (Sept 2025) re-aggregated to COD-AB delegations; hexes show their delegation's
       value. Internet access is governorate-level only (not used yet). 2014 not needed (2024 has delegations).
@@ -51,8 +54,8 @@ Tick boxes as you go. Each phase must end with a working map.
       2,869); private schools not published with coordinates
 - [x] Bac 2024 pass rate by governorate (moe_bac) → Science (weight 0.2; national 55.60 % reproduced)
 - [x] INP protected monuments (inp_monuments) → Culture (919 of 929 placed; weight 0.3)
-- [ ] ONAGRI: dam-by-dam reserves → "Fresh Water" resource (WAITING: agridata.tn dataset is private, access
-      requested 2026-12-08)
+- [ ] ONAGRI: dam-by-dam reserves → "Fresh Water" resource (WAITING: agridata.tn dataset is private; token
+      valid but account not authorised, re-checked 2026-12-08 — carried over to the Phase 4 daily refresh)
 - [x] Crop production by governorate (DGEDA via catalog.agridata.tn): "Agriculture" view with oil olives
       (22/24 governorates, mean 2013/14–2017/18), citrus (24/24, mean 2022–2025) and irrigated crop area
       (24/24, 2017/18, public schemes + private farms). No national cereal table by
