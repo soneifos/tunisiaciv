@@ -74,7 +74,38 @@ official_tunisia:
     notes: >-
       The CKAN API moved to catalog.data.gov.tn (data.gov.tn/api answers 404). Its TLS chain validates with the OS
       trust store, agridata.tn's with certifi (TunTrust Root CA): pipeline.common.paths tries both, always verifying.
-    status: "in use (per-ministry sources: industrie_open_data, onagri)"
+      Sweep of the full catalogue (2,945 datasets, 2026-12-08): picks and rejections in docs/DATA_GOV_TN.md.
+      Transport resources (data.transport.tn) and culture resources (openculture.gov.tn) did not answer.
+    status: "in use (per-ministry sources: industrie_open_data, moe_schools, moe_bac, inp_monuments)"
+  moe_schools:
+    name: Ministère de l'Éducation — établissements scolaires publics et privés (catalog.data.gov.tn)
+    url: https://catalog.data.gov.tn/fr/dataset/etablissement-scolaire-public
+    access: api
+    level: point
+    license: ODbL (Open Database License)
+    accessed: 2026-12-08
+    notes: >-
+      6,149 public schools (primary + secondary) with GPS and delegation, updated 2026-03; private schools in a
+      sibling package. 3 rows lack coordinates, 19 fall outside Tunisia. Will replace OSM schools in Science.
+    status: todo
+  moe_bac:
+    name: Ministère de l'Éducation — examen du baccalauréat 2024 (catalog.data.gov.tn)
+    url: https://catalog.data.gov.tn/fr/dataset/examen-baccalaureat
+    access: api
+    level: admin1 (regional education offices, CRE)
+    license: Licence Nationale de Données Publiques Ouvertes (Tunisia)
+    accessed: 2026-12-08
+    notes: Registered / sitting / passing candidates per CRE, session 2024 -> pass rate by governorate.
+    status: todo
+  inp_monuments:
+    name: Institut National du Patrimoine — monuments classés (catalog.data.gov.tn)
+    url: https://catalog.data.gov.tn/fr/dataset/la-liste-des-monuments-tunisiens-classes-en-2020
+    access: api
+    level: point
+    license: "other-open (catalogue licence id)"
+    accessed: 2026-12-08
+    notes: 929 protected monuments with DMS coordinates and classification date (list of 2020).
+    status: todo
   onagri:
     name: ONAGRI — situation des barrages (crop production is under agridata_crops)
     url: https://catalog.agridata.tn/fr/dataset/barrages

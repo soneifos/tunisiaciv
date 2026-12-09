@@ -43,8 +43,13 @@ Tick boxes as you go. Each phase must end with a working map.
       thematic tables by secteur (Sept 2025) re-aggregated to COD-AB delegations; hexes show their delegation's
       value. Internet access is governorate-level only (not used yet). 2014 not needed (2024 has delegations).
       Science lens back (higher education 57 %, schools 43 %).
-- [ ] data.gov.tn CKAN API: list datasets, pick the best per theme (agriculture, health, education,
-      tourism, transport), document choices in `config/sources.yaml`
+- [x] data.gov.tn CKAN API: list datasets, pick the best per theme (agriculture, health, education,
+      tourism, transport), document choices in `config/sources.yaml` → `docs/DATA_GOV_TN.md` (2,945 datasets;
+      picks: official schools with GPS, bac 2024 by region, INP protected monuments; transport host down,
+      no tourism data, health lists incomplete / without coordinates)
+- [ ] Official schools (moe_schools) → Science, replacing OSM schools
+- [ ] Bac 2024 pass rate by governorate (moe_bac) → Science
+- [ ] INP protected monuments (inp_monuments) → Culture
 - [ ] ONAGRI: dam-by-dam reserves → "Fresh Water" resource (WAITING: agridata.tn dataset is private, access
       requested 2026-12-08)
 - [x] Crop production by governorate (DGEDA via catalog.agridata.tn): "Agriculture" view with oil olives
