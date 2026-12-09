@@ -119,6 +119,18 @@ const FR = {
   log_axis: 'échelle logarithmique', too_few: 'Pas assez de délégations avec les deux valeurs pour tracer le nuage.',
   explorer_hint: 'Survolez un point ou une ligne pour le repérer sur la carte ; cliquez pour ouvrir la fiche. Cliquez un en-tête pour trier.',
   others_dimmed: 'les autres gouvernorats sont estompés',
+  // "Où vivre"
+  liv_off: 'ignoré', liv_any: 'indifférent', liv_busy: 'animé', liv_calm: 'calme',
+  liv_water: 'Eau potable au robinet', liv_sewage: 'Raccordement à l’assainissement', liv_hospital: 'Hôpital proche',
+  liv_pharmacy: 'Pharmacie proche', liv_net_fixed: 'Internet fixe rapide', liv_net_mobile: 'Internet mobile rapide',
+  liv_summer: 'Été moins chaud', liv_winter: 'Hiver doux', liv_green: 'Verdure (couvert arboré)', liv_sea: 'Bord de mer',
+  liv_culture: 'Culture & patrimoine', liv_city: 'Ville animée ou coin calme',
+  liv_h: 'Vos priorités', liv_reset: 'Valeurs par défaut',
+  liv_note: 'Score relatif 0–10 : moyenne pondérée des critères choisis, chacun converti en note 0–10 parmi les 264 délégations (même méthode que les autres lentilles). Un critère « ignoré » ne compte pas. Les réglages restent dans ce navigateur.',
+  liv_null: 'Une délégation sans donnée pour un critère retenu n’a pas de score : l’internet n’est mesuré que là où il y a assez de tests.',
+  liv_missing: 'Pas encore dans TunisiaCiv : loyers et prix du logement, emploi, transports, sécurité. Ces critères manquent au score.',
+  liv_top: 'Les 10 mieux placées pour vos priorités', liv_coastal_m: 'Délégation côtière', yes: 'oui', no: 'non',
+  liv_none: 'Choisissez au moins un critère.', liv_coast_src: 'OCHA COD-AB (trait de côte)',
 };
 type Key = keyof typeof FR;
 
@@ -211,6 +223,17 @@ const EN: Record<Key, string> = {
   log_axis: 'log scale', too_few: 'Not enough delegations with both values to draw the scatter plot.',
   explorer_hint: 'Hover a point or a row to find it on the map; click to open its card. Click a header to sort.',
   others_dimmed: 'other governorates are dimmed',
+  liv_off: 'ignored', liv_any: 'no preference', liv_busy: 'lively', liv_calm: 'quiet',
+  liv_water: 'Tap drinking water', liv_sewage: 'Sewer connection', liv_hospital: 'Hospital nearby',
+  liv_pharmacy: 'Pharmacy nearby', liv_net_fixed: 'Fast fixed internet', liv_net_mobile: 'Fast mobile internet',
+  liv_summer: 'Milder summer', liv_winter: 'Mild winter', liv_green: 'Greenery (tree cover)', liv_sea: 'By the sea',
+  liv_culture: 'Culture & heritage', liv_city: 'Lively town or quiet place',
+  liv_h: 'Your priorities', liv_reset: 'Default values',
+  liv_note: 'Relative 0–10 score: weighted mean of the chosen criteria, each turned into a 0–10 mark among the 264 delegations (same method as the other lenses). An “ignored” criterion does not count. Settings stay in this browser.',
+  liv_null: 'A delegation with no value for a chosen criterion gets no score: internet is only measured where there are enough tests.',
+  liv_missing: 'Not yet in TunisiaCiv: rents and housing prices, jobs, transport, safety. The score lacks these criteria.',
+  liv_top: 'Top 10 for your priorities', liv_coastal_m: 'Coastal delegation', yes: 'yes', no: 'no',
+  liv_none: 'Choose at least one criterion.', liv_coast_src: 'OCHA COD-AB (coastline)',
 };
 
 const AR: Record<Key, string> = {
@@ -302,6 +325,17 @@ const AR: Record<Key, string> = {
   log_axis: 'سلّم لوغاريتمي', too_few: 'لا توجد معتمديات كافية لها القيمتان لرسم السحابة.',
   explorer_hint: 'مرّر المؤشر فوق نقطة أو سطر لتحديد موقعه على الخريطة، وانقر لفتح البطاقة. انقر على عنوان عمود للترتيب.',
   others_dimmed: 'الولايات الأخرى باهتة',
+  liv_off: 'مُهمَل', liv_any: 'لا يهم', liv_busy: 'حيوية', liv_calm: 'هدوء',
+  liv_water: 'ماء الشرب في الحنفية', liv_sewage: 'الربط بشبكة التطهير', liv_hospital: 'مستشفى قريب',
+  liv_pharmacy: 'صيدلية قريبة', liv_net_fixed: 'إنترنت قار سريع', liv_net_mobile: 'إنترنت جوال سريع',
+  liv_summer: 'صيف أقل حرارة', liv_winter: 'شتاء معتدل', liv_green: 'خضرة (غطاء شجري)', liv_sea: 'على شاطئ البحر',
+  liv_culture: 'ثقافة وتراث', liv_city: 'مدينة حيوية أم مكان هادئ',
+  liv_h: 'أولوياتك', liv_reset: 'القيم الافتراضية',
+  liv_note: 'نتيجة نسبية من 0 إلى 10: معدل مرجّح للمعايير المختارة، يُحوَّل كل منها إلى علامة من 0 إلى 10 بين المعتمديات الـ264 (نفس طريقة العدسات الأخرى). المعيار «المُهمَل» لا يُحتسب. تُحفظ الإعدادات في هذا المتصفح.',
+  liv_null: 'المعتمدية التي تنقصها قيمة لأحد المعايير المختارة ليس لها نتيجة: لا يُقاس الإنترنت إلا حيث توجد اختبارات كافية.',
+  liv_missing: 'غير متوفر بعد في TunisiaCiv: الكراء وأسعار السكن، الشغل، النقل، الأمن. هذه المعايير غائبة عن النتيجة.',
+  liv_top: 'أفضل 10 معتمديات حسب أولوياتك', liv_coastal_m: 'معتمدية ساحلية', yes: 'نعم', no: 'لا',
+  liv_none: 'اختر معيارًا واحدًا على الأقل.', liv_coast_src: 'OCHA COD-AB (خط الساحل)',
 };
 
 const DICT: Record<Lang, Record<Key, string>> = { fr: FR, en: EN, ar: AR };

@@ -43,6 +43,15 @@ lenses:
     icon: "🏖️"
     live: true  # computed in the browser from Open-Meteo forecasts (web/src/beach.ts); absolute comfort scale
     metrics: {sea_temperature: 0.4, wave_height: 0.3, air_temperature_max: 0.3}
+  livability:
+    label: {fr: Où vivre, ar: أين أسكن, en: Where to live}
+    icon: "🏡"
+    # weights chosen by the visitor (sliders); criteria, directions and default weights in web/src/livability.ts.
+    # Listed here for provenance and coverage; the weights below are not used.
+    client: true
+    metrics: {water_access: 1, sewage_access: 1, dist_hospital: 1, dist_pharmacy: 1, internet_fixed_mbps: 1,
+              internet_mobile_mbps: 1, temp_max_warmest_month: 1, temp_min_coldest_month: 1, tree_share: 1,
+              population_density: 1, heritage_sites: 1, protected_monuments: 1, museums_theatres: 1, hotels: 1}
 
 # Non-yield views: show one raw metric at a time (no score). The first metric is the default.
 views:

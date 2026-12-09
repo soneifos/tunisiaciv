@@ -45,7 +45,7 @@ function colLabel(key: string): string {
 }
 function colFmt(key: string, v: number | null, withUnit = true): string {
   if (v == null) return t('no_data');
-  return key.startsWith(SCORE) ? `${nf(1).format(v)}${withUnit ? ' / 10' : ''}` : ctx.fmt(key, v, withUnit);
+  return key.startsWith(SCORE) ? (withUnit ? `\u2066${nf(1).format(v)} / 10\u2069` : nf(1).format(v)) : ctx.fmt(key, v, withUnit);
 }
 const colMetrics = (key: string) =>
   key.startsWith(SCORE) ? ctx.index.lenses.find((l) => l.id === key.slice(SCORE.length))?.available ?? [] : [key];

@@ -102,7 +102,10 @@ Blocked: OpenAQ, GDELT, ONAGRI dam levels (agridata access) — carried over.
       X/Y any indicator or lens score, governorate filter, Spearman ρ + n, automatic log axis for skewed
       indicators (labelled), governorate-level columns flagged; hover ↔ map highlight both ways, click = zoom +
       card. `make qa` checks explorer.json against the lens files.
-- [ ] "Where to live" score with user-adjustable weights
+- [x] "Where to live" score with user-adjustable weights — done 2026-12-09: 🏡 "Où vivre" lens, 12 sliders
+      (water, sewer, hospital, pharmacy, internet ×2, summer, winter, greenery, sea, culture, city↔quiet), live
+      map, clickable top 10, weights in localStorage; same component rules as the pipeline (verified); missing
+      criteria (rents, jobs, transport, safety) stated in the legend. See CIV_MAPPING.md.
 - [ ] Drought advisor: dams + rainfall + vegetation (NDVI) by region
 - [x] i18n FR / AR (RTL) / EN — done 2026-12-09: `web/src/i18n.ts` (FR source dictionary; EN/AR typed so no key
       can be missing), switcher FR | ع | EN in the top bar (`?lang=` + localStorage), Arabic mirrors the layout

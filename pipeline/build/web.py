@@ -256,6 +256,13 @@ def main() -> None:
                                     "available": list(lens["metrics"]), "missing": [], "hold_until_phase": None,
                                     "live": True})
             continue
+        if lens.get("client"):  # weights set by the visitor, scored in the browser from explorer.json
+            gone = [m for m in lens["metrics"] if m not in wide["admin2"].columns]
+            assert not gone, f"lens {lid}: client lens uses metrics not built at admin2: {gone}"
+            index["lenses"].append({"id": lid, "label": lens["label"], "icon": lens["icon"], "weights": lens["metrics"],
+                                    "available": list(lens["metrics"]), "missing": [], "hold_until_phase": None,
+                                    "client": True})
+            continue
         out = {"id": lid, "kind": "lens", "levels": {}}
         hold = lens.get("hold_until_phase")
         for level in LEVELS:

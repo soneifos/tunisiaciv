@@ -19,6 +19,7 @@ export const RAMPS: Record<string, string[]> = {
   // neutral grey-green: no colour associated with a party or camp
   civic: ['#e8e8dc', '#b6bcaa', '#868f7f', '#586256', '#30382f'],
   beach: ['#f4ead2', '#d6e6cf', '#94cfc4', '#3fa3b0', '#1d6684'], // sand -> turquoise sea
+  livability: ['#fbefe0', '#f2c69a', '#df8f5a', '#b2552f', '#6e2a17'], // henna
 };
 // metric -> ramp for raw-metric views
 export const METRIC_RAMP: Record<string, string> = {

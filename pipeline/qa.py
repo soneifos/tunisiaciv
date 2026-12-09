@@ -20,7 +20,8 @@ def main(only: list[str]) -> int:
     # source gaps documented in metrics.yaml: still listed below, not counted as problems
     known_gaps = {k: v["known_gaps"] for k, v in load_yaml("metrics.yaml")["metrics"].items() if "known_gaps" in v}
     sparse = {c[0] for c in load("geo/hexes.json")["cells"] if c[3]}  # per-resident measures null by design
-    ids = [x["id"] for x in idx["lenses"] + idx["views"] if (not only or x["id"] in only) and not x.get("live")]
+    ids = [x["id"] for x in idx["lenses"] + idx["views"] if (not only or x["id"] in only)
+           and not x.get("live") and not x.get("client")]
     live = [x["id"] for x in idx["lenses"] if x.get("live")]  # fetched by the browser: nothing to check here
 
     print("== 1. coverage (nulls)")
@@ -96,7 +97,7 @@ def main(only: list[str]) -> int:
         print("  units differ from the delegation list")
     lens_vals = {}  # admin2 values as published in the lens/view files
     for x in idx["lenses"] + idx["views"]:
-        if x.get("live"):
+        if x.get("live") or x.get("client"):
             continue
         lv = load(f"lenses/{x['id']}.json")["levels"]["admin2"]
         lens_vals.update(lv["metrics"])

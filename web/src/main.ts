@@ -13,6 +13,7 @@ import { beachLens, COMFORT, DAYS, fetchBeach, type Beach } from './beach';
 import { aqiBand, describe, fetchAir, fetchWeather, type Air, type Weather } from './weather';
 import { closeExplorer, explorerOpen, highlight as exHighlight, openExplorer } from './explorer';
 import { L, LANGS, lang, locale, setLang, t, unit } from './i18n';
+import { COASTAL, CRITERIA, CULTURE, defaultWeights, livabilityLens, loadLivability, loadWeights, saveWeights, weightText } from './livability';
 import './style.css';
 
 setWorkerUrl(workerUrl);
@@ -60,20 +61,28 @@ let current: { data: LensData; values: Values | null; classMode: boolean } | nul
 // ------------------------------------------------------------------ formatting
 function fmt(metric: string, v: number | null | undefined, withUnit = true): string {
   if (v === null || v === undefined || Number.isNaN(v)) return t('no_data');
+  if (metric === COASTAL) return v ? t('yes') : t('no');
+  if (metric === CULTURE) return withUnit ? outOf10(v) : nf(1).format(v);
   const m = index.metrics[metric];
   if (!m) return nf(2).format(v);
   if (m.pct) return `${nf(v < 0.1 ? 1 : 0).format(v * 100)}${withUnit ? ' %' : ''}`;
   const digits = Math.abs(v) >= 100 ? 0 : 1;
   return withUnit ? `${nf(digits).format(v)} ${unit(m.unit)}` : nf(digits).format(v);
 }
+// "7,5 / 10" isolated left-to-right (U+2066 … U+2069), else Arabic text shows "10 / 7,5"
+const outOf10 = (v: number) => `\u2066${nf(1).format(v)} / 10\u2069`;
 const label = (metric: string) =>
-  metric === 'score' ? t('score') : metric === 'terrain' ? t('terrain_type')
+  metric === 'score' ? t('score') : metric === 'terrain' ? t('terrain_type') : metric === COASTAL ? t('liv_coastal_m')
+    : metric === CULTURE ? t('score_of', { l: L(defOf('culture').label) })
     : index.metrics[metric] ? L(index.metrics[metric].label) : index.planned[metric] ? L(index.planned[metric].label) : metric;
 const planned = (metric: string) => `${label(metric)} (phase ${index.planned[metric]?.phase ?? '?'})`;
 const sourceName = (sid: string) => prov.sources[sid]?.name ?? sid;
 const defOf = (id: string) => index.lenses.find((l) => l.id === id) ?? index.views.find((v) => v.id === id)!;
 const isLens = (id: string) => index.lenses.some((l) => l.id === id);
 const isLive = (id: string) => index.lenses.some((l) => l.id === id && l.live);
+const isClient = (id: string) => index.lenses.some((l) => l.id === id && l.client);
+// "Où vivre": weights chosen by the visitor (livability.ts), kept in localStorage
+const livW = loadWeights();
 // live "Plage" lens: fetched once per page, on first use; on failure every value stays null (nothing invented)
 let beach: Promise<Beach | null> | null = null;
 let beachError = '';
@@ -430,8 +439,9 @@ function quantiles(vals: number[]): number[] {
   return [0, 0.25, 0.5, 0.75, 1].map((q) => s[Math.round(q * (s.length - 1))]);
 }
 
-async function render() {
-  const data = isLive(state.active) ? await liveLens(state.active) : await getLens(state.active);
+async function render(legend = true) {
+  const data = isLive(state.active) ? await liveLens(state.active)
+    : isClient(state.active) ? livabilityLens(await loadLivability(index), livW, hexDeleg) : await getLens(state.active);
   const lvl = data.levels[state.level];
   const classMode = state.metric === 'terrain';
   const values: Values | null = classMode ? null : state.metric === 'score' ? lvl.score ?? {} : lvl.metrics[state.metric] ?? {};
@@ -463,14 +473,15 @@ async function render() {
       const v = values![id];
       const isNull = v === null || v === undefined;
       map.setFeatureState({ source: src, id }, { v: isNull ? null : norm(v),
-        sp: state.level === 'h3' && isNull && hexSparse[id] && !isLive(state.active) });
+        sp: state.level === 'h3' && isNull && hexSparse[id] && !isLive(state.active) && !isClient(state.active) });
     }
     const interp: unknown[] = ['interpolate', ['linear'], ['feature-state', 'v']];
     ramp.forEach((c, i) => interp.push(i / (ramp.length - 1), c));
     map.setPaintProperty(FILL[state.level], 'fill-color',
       ['case', ['==', ['typeof', ['feature-state', 'v']], 'number'], interp, NO_DATA] as unknown as ExpressionSpecification);
   }
-  await renderLegend(ramp, breaks);
+  if (legend) await renderLegend(ramp, breaks);
+  else livTop();
 }
 
 // ------------------------------------------------------------------ UI: lens bar, level, legend
@@ -500,6 +511,7 @@ function markActive() {
   document.querySelectorAll<HTMLButtonElement>('#lenses .lens').forEach((b) => b.classList.toggle('on', b.dataset.id === state.active));
 }
 function metricOptions(id: string): string[] {
+  if (isClient(id)) return ['score'];
   if (isLens(id)) return ['score', ...index.lenses.find((l) => l.id === id)!.available];
   const ms = index.views.find((v) => v.id === id)!.metrics;
   return id === 'terrain' && state.level === 'h3' ? ['terrain', ...ms] : ms;
@@ -543,13 +555,14 @@ async function renderLegend(ramp: string[], breaks: number[]) {
     body = `<div class="bar" style="background:${grad}"></div>
       <div class="ticks">${ticks.map((t) => `<span>${t}</span>`).join('')}</div>
       ${state.metric !== 'score' ? `<div class="unit">${index.metrics[state.metric].pct ? '%' : unit(index.metrics[state.metric].unit)}</div>` : ''}
-      <p class="note">${state.metric === 'score' && isLive(state.active) ? ''
+      <p class="note">${state.metric === 'score' && (isLive(state.active) || isClient(state.active)) ? ''
         : state.metric === 'score'
         ? t('score_note')
         : `${t('quantile_note')}${
           REVERSED.has(state.metric) ? ` ${({ poverty_rate: t('rev_poverty'), wave_height: t('rev_wave') } as Record<string, string>)[state.metric] ?? t('rev_default')}` : ''}`}</p>`;
   }
-  const shown = state.metric === 'score' ? (index.lenses.find((x) => x.id === state.active)?.available ?? []) : [state.metric];
+  const shown = isClient(state.active) ? CRITERIA.filter((c) => livW[c.id] !== 0).map((c) => c.key)
+    : state.metric === 'score' ? (index.lenses.find((x) => x.id === state.active)?.available ?? []) : [state.metric];
   let lensInfo = '';
   if (isLens(state.active)) {
     const l = index.lenses.find((x) => x.id === state.active)!;
@@ -560,6 +573,7 @@ async function renderLegend(ramp: string[], breaks: number[]) {
   }
   const live = isLive(state.active);
   if (live) lensInfo = await beachInfo();
+  if (isClient(state.active)) lensInfo = livPanel();
   const caveats = caveatsFor(shown);
   const sparse = !live && state.level === 'h3' && !current!.classMode && ids.h3.some((h) => hexSparse[h] && current!.values![h] == null);
   el.innerHTML = `<h2>${def.icon} ${L(def.label)}${lang === 'ar' ? '' : ` <span class="ar" dir="rtl">${def.label.ar}</span>`}</h2>
@@ -574,6 +588,7 @@ async function renderLegend(ramp: string[], breaks: number[]) {
     state.metric = (e.target as HTMLSelectElement).value;
     render();
   });
+  if (isClient(state.active)) bindLivPanel();
   $('#day')?.addEventListener('change', (e) => {
     state.day = Number((e.target as HTMLSelectElement).value);
     render();
@@ -617,11 +632,16 @@ const per = (p: string | I18n) => (typeof p === 'string' ? p : L(p));
 
 function sourcesLine(metrics: string[]): string {
   const parts = new Set<string>();
-  for (const m of metrics) {
+  // "Où vivre" works on delegation values at both levels (hexes show their delegation's score)
+  const lv: Level = isClient(state.active) ? 'admin2' : state.level;
+  const culture = index.lenses.find((l) => l.id === 'culture')?.available ?? [];
+  for (const m of metrics.flatMap((x) => (x === CULTURE ? culture : [x]))) {
     if (m === 'terrain') { parts.add('Copernicus DEM, ESA WorldCover, CHIRPS'); continue; }
-    const meta = index.metrics[m]?.levels[state.level];
-    if (meta) parts.add(`<bdi>${sourceName(meta.source_id)}</bdi> (<bdi>${per(index.metrics[m].period)}</bdi>)${meta.estimated ? ` — ${t('estimated')}` : ''}${
-      meta.from_level ? ` — ${meta.from_level === 'admin1' ? t('value_gov') : t('value_deleg')}` : ''}`);
+    if (m === COASTAL) { parts.add(t('liv_coast_src')); continue; }
+    const meta = index.metrics[m]?.levels[lv];
+    // each part isolated as a whole, so Latin names and Arabic labels do not reorder across parts
+    if (meta) parts.add(`<bdi>${sourceName(meta.source_id)} (<bdi>${per(index.metrics[m].period)}</bdi>)${meta.estimated ? ` — ${t('estimated')}` : ''}${
+      meta.from_level ? ` — ${meta.from_level === 'admin1' ? t('value_gov') : t('value_deleg')}` : ''}</bdi>`);
   }
   return parts.size ? t('source', { s: [...parts].join(' · ') }) : '';
 }
@@ -649,7 +669,7 @@ function unitHTML(id: string): string {
   const nullText = isLive(state.active) && inland(id, lvl) ? t('no_coast') : sparse ? t('sparse') : t('no_data');
   if (isLens(state.active)) {
     const s = data.score?.[id];
-    h += `<div class="score">${defOf(state.active).icon} ${L(defOf(state.active).label)} : <b>${s == null ? nullText : `${nf(1).format(s)} / 10`}</b></div>`;
+    h += `<div class="score">${defOf(state.active).icon} ${L(defOf(state.active).label)} : <b>${s == null ? nullText : outOf10(s)}</b></div>`;
   }
   const rows = Object.entries(data.metrics).map(([m, vals]) => {
     const meta = index.metrics[m]?.levels[lvl];
@@ -867,24 +887,79 @@ function fitDelegation(did: string) {
   map.fitBounds([[w, s], [e, n]], { maxZoom: 9.5, duration: 600,
     padding: { top: 110, bottom: 40, [rtl ? 'right' : 'left']: side, [rtl ? 'left' : 'right']: other } });
 }
+function hoverDeleg(did: string | null) {
+  if (hovered) map.removeFeatureState({ source: SRC[state.level], id: hovered }, 'hover');
+  hovered = null;
+  if (did && state.level === 'admin2') map.setFeatureState({ source: 'deleg', id: (hovered = did) }, { hover: true });
+}
+function selectDeleg(did: string) {
+  setLevel('admin2');
+  fitDelegation(did);
+  openCard(unitHTML(did));
+  exHighlight(did, false, true);
+}
 function toggleExplorer() {
   if (explorerOpen()) return closeExplorer();
   setLevel('admin2'); // the explorer compares delegations
   openExplorer({
     index, deleg, fmt, label, sourcesLine,
     unitOf: (m) => (index.metrics[m]?.pct ? '%' : unit(index.metrics[m]?.unit ?? '')),
-    onHover: (did) => {
-      if (hovered) map.removeFeatureState({ source: SRC[state.level], id: hovered }, 'hover');
-      hovered = null;
-      if (did && state.level === 'admin2') map.setFeatureState({ source: 'deleg', id: (hovered = did) }, { hover: true });
-    },
-    onSelect: (did) => {
-      setLevel('admin2');
-      fitDelegation(did);
-      openCard(unitHTML(did));
-      exHighlight(did, false, true);
-    },
-  }, state.metric === 'score' ? `score:${state.active}` : state.metric);
+    onHover: hoverDeleg,
+    onSelect: selectDeleg,
+  }, state.metric === 'score' && !isClient(state.active) ? `score:${state.active}` : state.metric);
+}
+
+// ------------------------------------------------------------------ "Où vivre" panel (livability.ts)
+function livPanel(): string {
+  const rows = CRITERIA.map((c) => {
+    const v = livW[c.id];
+    return `<div class="liv-row${v === 0 ? ' off' : ''}"><label for="liv-${c.id}">${c.icon} ${t(`liv_${c.id}` as Parameters<typeof t>[0])}</label>
+      <input type="range" id="liv-${c.id}" data-c="${c.id}" min="${c.signed ? -3 : 0}" max="3" step="1" value="${v}">
+      <span class="liv-w">${weightText(c, v)}</span></div>`;
+  }).join('');
+  return `<fieldset class="liv"><legend>${t('liv_h')}</legend>${rows}
+      <button type="button" id="liv-reset">${t('liv_reset')}</button></fieldset>
+    <div id="liv-top"></div>
+    <p class="note">${t('liv_note')}</p><p class="note">${t('liv_null')}</p>
+    <p class="caveat">${t('liv_missing')}</p>`;
+}
+function bindLivPanel() {
+  const update = (c: (typeof CRITERIA)[number], v: number) => {
+    livW[c.id] = v;
+    saveWeights(livW);
+    const row = $(`#liv-${c.id}`).closest('.liv-row')!;
+    row.classList.toggle('off', v === 0);
+    row.querySelector('.liv-w')!.textContent = weightText(c, v);
+  };
+  for (const c of CRITERIA) {
+    const input = $<HTMLInputElement>(`#liv-${c.id}`);
+    input.addEventListener('input', () => {
+      update(c, Number(input.value));
+      render(false);
+      // the sources line follows the criteria in use (the legend is not rebuilt, so the slider keeps focus)
+      $('#legend p.src').innerHTML = sourcesLine(CRITERIA.filter((x) => livW[x.id] !== 0).map((x) => x.key));
+    });
+  }
+  $('#liv-reset').addEventListener('click', () => {
+    Object.assign(livW, defaultWeights());
+    saveWeights(livW);
+    render();
+  });
+  livTop();
+}
+function livTop() {
+  const box = document.querySelector('#liv-top');
+  if (!box || !current) return;
+  const sc = current.data.levels.admin2.score ?? {};
+  if (!CRITERIA.some((c) => livW[c.id] !== 0)) { box.innerHTML = `<p class="caveat">${t('liv_none')}</p>`; return; }
+  const top = Object.entries(sc).filter((e): e is [string, number] => e[1] != null).sort((a, b) => b[1] - a[1]).slice(0, 10);
+  box.innerHTML = `<h3>${t('liv_top')}</h3><ol>${top.map(([d, v]) => `<li data-id="${d}"><span>${esc(nm(deleg[d].name_fr, deleg[d].name_ar))}
+    <small>${esc(nm(deleg[d].gov_fr, deleg[d].gov_ar))}</small></span><b>${nf(1).format(v)}</b></li>`).join('')}</ol>`;
+  box.querySelectorAll<HTMLElement>('li').forEach((li) => {
+    li.addEventListener('mouseenter', () => hoverDeleg(li.dataset.id!));
+    li.addEventListener('mouseleave', () => hoverDeleg(null));
+    li.addEventListener('click', () => selectDeleg(li.dataset.id!));
+  });
 }
 
 // ------------------------------------------------------------------ sources panel

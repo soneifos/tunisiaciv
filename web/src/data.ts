@@ -29,6 +29,7 @@ export interface LensDef {
   missing: string[];
   hold_until_phase?: number | null;
   live?: boolean; // computed in the browser (see beach.ts)
+  client?: boolean; // weights set by the visitor (see livability.ts)
 }
 export interface ViewDef {
   id: string;

@@ -239,3 +239,19 @@ terrain also has a glyph on the map (zoom ≥ 7) and its name in the legend and 
   worst hourly AQI forecast in the next 24 h. Pill "● 38" next to the weather pill, coloured with the EEA bands
   (0–20 bon, 20–40 correct, 40–60 moyen, 60–80 médiocre, 80–100 très médiocre, above: extrêmement médiocre).
 - These are model estimates, not measurements: said in the tooltip. Not in any score (changes by the hour).
+
+### Phase 5 — "Où vivre" lens (weights chosen by the visitor)
+- Computed in the browser (`web/src/livability.ts`) from `explorer.json` and `beach.json`; nothing new is stored.
+- 12 criteria, each weighted 0 (ignored) to 3 (essential) with a slider; "ville ↔ calme" goes from -3 to 3
+  (sign = direction). Criteria and default weights:
+  tap water (`water_access`, 2), sewer (`sewage_access`, 1), hospital distance (`dist_hospital`, lower is
+  better, 2), pharmacy distance (`dist_pharmacy`, lower, 1), fixed and mobile internet (0 by default: a few
+  delegations have no measurement), milder summer (`temp_max_warmest_month`, lower, 1), mild winter
+  (`temp_min_coldest_month`, 0), greenery (`tree_share`, 1), by the sea (coastal delegation = 10, else 0, from the
+  COD-AB coastline, 1), culture (Culture lens score, 1), city/quiet (`population_density`, 0).
+- Each criterion becomes a 0–10 component with the same rule as the pipeline (`component()` in
+  `pipeline/build/web.py`, per the metric's `scale`); the score is the weighted mean. Relative score (ranks the
+  264 delegations), never partial: a delegation missing a criterion in use has no score. Checked on 2026-12-09:
+  the browser's values equal the pipeline's `component()` for each criterion alone (264/264, nulls included).
+- Hexes show their delegation's score. Weights are kept in the browser (localStorage), not shared.
+- Not covered (no data in TunisiaCiv yet): rents and housing prices, jobs, transport, safety. Said in the legend.
