@@ -65,7 +65,7 @@ html:lang(ar) body, html:lang(ar) .lens, html:lang(ar) #level button, html:lang(
 #lang button:hover:not(.on) { background: rgba(227, 179, 65, .2); }
 #sources-btn:hover, #explorer-btn:hover, #level button:hover:not(.on) { background: rgba(227, 179, 65, .2); }
 
-#legend { position: absolute; inset-inline-end: 12px; top: var(--below-bar, 84px); width: 310px; padding: 14px 16px; z-index: 4; max-height: calc(100% - var(--below-bar, 84px) - 16px); overflow: auto; }
+#legend { position: absolute; inset-inline-end: 12px; top: var(--below-bar, 84px); width: 310px; padding: 14px 16px; z-index: 4; max-height: calc(100% - var(--below-bar, 84px) - 46px); overflow: auto; } /* room for the map attribution */
 #legend h2 { margin: 0 0 8px; font-size: 18px; font-variant: small-caps; }
 #legend h2 .ar { float: inline-end; font-variant: normal; }
 #legend select { width: 100%; font: 14px var(--serif); padding: 4px; background: #fbf4e0; border: 1px solid var(--ink-soft); border-radius: 4px; color: var(--ink); }
@@ -212,4 +212,6 @@ html:lang(ar) #liv-reset { font-family: var(--arabic); }
   dialog#sources { padding: 12px 14px; }
   table.metrics { display: block; overflow-x: auto; }
   .liv-row { grid-template-columns: 1fr 90px 64px; min-height: 30px; }
+  /* attribution under the top bar: the legend sheet covers the bottom */
+  .maplibregl-ctrl-bottom-right, .maplibregl-ctrl-bottom-left { top: var(--below-bar, 84px); bottom: auto; }
 }

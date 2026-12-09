@@ -1041,7 +1041,14 @@ function fitTunisia() {
     : { top, bottom: 30, [rtl ? 'right' : 'left']: 30, [rtl ? 'left' : 'right']: $('#legend').getBoundingClientRect().width + 40 };
   if (innerHeight - pad.top - pad.bottom > 120) map.fitBounds(TUNISIA, { padding: pad, duration: 0 });
 }
-init().then(() => { placeBelowBar(); fitTunisia(); }).catch((err) => {
+// phones: start with the attribution folded to its (i) button (MapLibre opens it until the first interaction)
+function foldAttribution() {
+  if (!narrow()) return;
+  const el = document.querySelector('.maplibregl-ctrl-attrib');
+  el?.classList.remove('maplibregl-compact-show');
+  el?.removeAttribute('open');
+}
+init().then(() => { placeBelowBar(); fitTunisia(); foldAttribution(); }).catch((err) => {
   console.error(err);
   $('#legend').innerHTML = `<p class="error">${t('load_error', { e: err.message })}</p>`;
 });

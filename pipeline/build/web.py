@@ -325,6 +325,7 @@ def main() -> None:
     used_sources |= {"wikidata", "osm", "industrie_open_data"}  # markers.json
     used_sources |= {"open_meteo", "open_meteo_air"}  # live weather and air quality fetched by the browser
     used_sources |= {"nasa_firms"}  # live fires (daily GitHub Action)
+    used_sources |= {"cod_ab"}  # delegation boundaries and coastline (geo/delegations.topo.json, beach.json)
     for sid in sorted(used_sources):
         s = sources[sid]
         prov["sources"][sid] = {k: (str(s[k]) if s.get(k) is not None else None)
