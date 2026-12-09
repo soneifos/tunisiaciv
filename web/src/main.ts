@@ -19,6 +19,7 @@ import { readUrl, writeUrl } from './urlstate';
 import { setupSearch, type Entry } from './search';
 import { drawHistogram } from './histogram';
 import { download, grab, mapPNG } from './share';
+import { TEXTURED, terrainTexture, textureURL } from './textures';
 import './style.css';
 
 setWorkerUrl(workerUrl);
@@ -440,6 +441,10 @@ async function init() {
   const fade: ExpressionSpecification = ['case', ['boolean', ['feature-state', 'out'], false], 0.16, 0.95];
   map.addLayer({ id: 'deleg-fill', type: 'fill', source: 'deleg', paint: { 'fill-color': NO_DATA, 'fill-opacity': fade } });
   map.addLayer({ id: 'hex-fill', type: 'fill', source: 'hex', paint: { 'fill-color': NO_DATA, 'fill-opacity': fade } });
+  // Terrain view: hand-drawn marks per class over the class colours (textures.ts)
+  for (const k of TEXTURED) map.addImage(`tex-${k}`, terrainTexture(k), { pixelRatio: 2 });
+  map.addLayer({ id: 'hex-tex', type: 'fill', source: 'hex', filter: ['!=', ['get', 't'], 'none'],
+    paint: { 'fill-pattern': ['concat', 'tex-', ['get', 't']], 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 5, 0.55, 8, 1] } });
   // hatching over sparse hexes whose current value is null by design (feature-state 'sp')
   map.addImage('hatch', hatchImage(), { pixelRatio: 2 });
   map.addLayer({ id: 'hex-sparse', type: 'fill', source: 'hex',
@@ -450,8 +455,9 @@ async function init() {
     paint: { 'line-color': INK, 'line-opacity': 0.45, 'line-width': 0.7, 'line-dasharray': [3, 2] } });
   map.addLayer({ id: 'gov-line', type: 'line', source: 'gov-lines', paint: { 'line-color': INK, 'line-width': 1.6, 'line-opacity': 0.8 } });
   map.addLayer({ id: 'outline-line', type: 'line', source: 'outline', paint: { 'line-color': INK, 'line-width': 2.2 } });
-  map.addLayer({ id: 'glyphs', type: 'symbol', source: 'hexpts', minzoom: 7,
-    layout: { 'icon-image': ['concat', 't-', ['get', 't']], 'icon-size': ['interpolate', ['linear'], ['zoom'], 7, 0.45, 10, 1],
+  // one class glyph per hexagon, close up only: the textures already tell the classes apart
+  map.addLayer({ id: 'glyphs', type: 'symbol', source: 'hexpts', minzoom: 9.5,
+    layout: { 'icon-image': ['concat', 't-', ['get', 't']], 'icon-size': ['interpolate', ['linear'], ['zoom'], 9.5, 0.6, 11, 0.9],
       'icon-allow-overlap': true } });
   for (const lv of ['h3', 'admin2'] as Level[]) {
     map.addLayer({ id: `${SRC[lv]}-hover`, type: 'line', source: SRC[lv],
@@ -515,6 +521,7 @@ async function render(legend = true) {
   map.setLayoutProperty('hex-line', 'visibility', state.level === 'h3' ? 'visible' : 'none');
   map.setLayoutProperty('hex-sparse', 'visibility', state.level === 'h3' ? 'visible' : 'none');
   map.setLayoutProperty('glyphs', 'visibility', state.level === 'h3' && classMode ? 'visible' : 'none');
+  map.setLayoutProperty('hex-tex', 'visibility', state.level === 'h3' && classMode ? 'visible' : 'none');
 
   let breaks: number[] = [];
   if (classMode) {
@@ -649,7 +656,7 @@ async function renderLegend() {
   let body = '';
   if (current!.classMode) {
     body = `<ul class="classes">${Object.entries(TERRAIN_STYLE).map(([k, s]) =>
-      `<li><i style="background:${s.color}"></i>${s.glyph} ${L(index.terrain[k])}${lang === 'ar' ? '' : ` <span class="ar" dir="rtl">${index.terrain[k].ar}</span>`}</li>`).join('')}</ul>
+      `<li><i class="tex" style="background:${s.color} url(${textureURL(k, s.color)}) center / 24px"></i>${s.glyph} ${L(index.terrain[k])}${lang === 'ar' ? '' : ` <span class="ar" dir="rtl">${index.terrain[k].ar}</span>`}</li>`).join('')}</ul>
       <p class="note">${t('terrain_note')}</p>`;
   } else {
     body = `<div id="hist" dir="ltr"></div>

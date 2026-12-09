@@ -81,6 +81,7 @@ html:lang(ar) #share-btn, html:lang(ar) #share-menu button, html:lang(ar) #searc
 .classes { list-style: none; margin: 8px 0 0; padding: 0; columns: 1; font-size: 13px; }
 .classes li { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
 .classes li .ar { margin-inline-start: auto; color: var(--ink-soft); }
+.classes i.tex { width: 24px; height: 16px; }
 .classes i, .nodata i { display: inline-block; width: 16px; height: 12px; border-radius: 2px; box-shadow: inset 0 0 0 1px rgba(59,42,23,.4); }
 .nodata { font-size: 12px; margin-top: 8px; display: flex; gap: 6px; align-items: center; }
 .note { font-size: 12px; color: var(--ink-soft); margin: 8px 0 0; line-height: 1.35; }
