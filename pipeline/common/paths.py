@@ -33,19 +33,19 @@ def _verify_contexts():
     return [truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT), ssl.create_default_context(cafile=certifi.where())]
 
 
-def http_get(url: str, timeout: float = 120, **kw) -> httpx.Response:
+def http_get(url: str, timeout: float = 120, headers: dict | None = None, **kw) -> httpx.Response:
     """GET with certificate verification against the OS store, then certifi."""
     err = None
     for ctx in _verify_contexts():
         try:
             return httpx.get(url, verify=ctx, timeout=timeout, follow_redirects=True,
-                             headers={"User-Agent": "tunisiaciv-pipeline"}, **kw)
+                             headers={"User-Agent": "tunisiaciv-pipeline", **(headers or {})}, **kw)
         except httpx.ConnectError as e:  # includes certificate verification failures
             err = e
     raise err
 
 
-def download(url: str, dest: Path, force: bool = False, timeout: float = 600) -> Path:
+def download(url: str, dest: Path, force: bool = False, timeout: float = 600, headers: dict | None = None) -> Path:
     """Download url to dest unless it already exists (idempotent cache)."""
     if dest.exists() and dest.stat().st_size > 0 and not force:
         print(f"  cached: {dest.relative_to(ROOT)}")
@@ -57,7 +57,7 @@ def download(url: str, dest: Path, force: bool = False, timeout: float = 600) ->
     for ctx in _verify_contexts():
         try:
             with httpx.stream("GET", url, follow_redirects=True, timeout=timeout, verify=ctx,
-                              headers={"User-Agent": "tunisiaciv-pipeline"}) as r:
+                              headers={"User-Agent": "tunisiaciv-pipeline", **(headers or {})}) as r:
                 r.raise_for_status()
                 with open(tmp, "wb") as f:
                     f.writelines(r.iter_bytes(1 << 20))

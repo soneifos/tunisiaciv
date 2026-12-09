@@ -71,10 +71,13 @@ official_tunisia:
     accessed: 2026-12-08
     status: blocked
     notes: >-
-      The national daily dam dataset ("Situation journalière des barrages", catalog.agridata.tn, also listed on
-      catalog.data.gov.tn as `barrages`) answers 403 "not authorised to download resource" without a logged-in
-      account, including the CKAN datastore API. onagri.nat.tn's dam page has an empty table and only 2014 PDFs.
-      Needs an agridata.tn account (or a public export) -> dam_fill_rate_nearest stays planned.
+      The national daily dam dataset ("Situation journalière des barrages", catalog.agridata.tn dataset
+      4bb3d668-6c9b-4072-ad56-1eb9119091af: daily_barrage.csv + dam metadata) is private: 403 anonymously AND with a
+      valid personal API token (AGRIDATA_TOKEN, checked 2026-12-08: the token authenticates, but the account is not
+      authorised to read the dataset). Access must be granted by the producer (agridata.tn "Demander l'ouverture
+      d'une donnée"). onagri.nat.tn's dam page has an empty table and only 2014 PDFs. Per-governorate CRDA files
+      (about 10 governorates, mixed formats and dates) cannot give national coverage. -> dam_fill_rate_nearest
+      stays planned.
   industrie_open_data:
     name: Ministry of Industry, Mines & Energy — open data (via catalog.data.gov.tn)
     url: https://catalog.data.gov.tn/fr/organization/ministere-de-l-industrie-de-l-energie-et-des-mines
