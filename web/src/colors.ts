@@ -44,9 +44,10 @@ export const METRIC_RAMP: Record<string, string> = {
   sewage_access: 'amenities',
   higher_education_share: 'science',
   household_wealth_index: 'gold',
+  poverty_rate: 'gold',
 };
 // metrics where a lower value is better: their ramp is reversed so dark = better everywhere
-export const REVERSED = new Set(['dist_hospital', 'dist_pharmacy']);
+export const REVERSED = new Set(['dist_hospital', 'dist_pharmacy', 'poverty_rate']);
 export function rampFor(lensOrView: string, metric: string | null): string[] {
   if (metric && METRIC_RAMP[metric]) {
     const r = RAMPS[METRIC_RAMP[metric]];

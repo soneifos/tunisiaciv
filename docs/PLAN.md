@@ -52,7 +52,8 @@ Tick boxes as you go. Each phase must end with a working map.
       quarries/mines, power plants, oil & gas wells and refineries (lower bound)
 - [~] Marsad Baladia: municipal budgets — BLOCKED: the site publishes no budget figures (empty arrays for every
       municipality) and the official per-municipality files cover 32/350 communes and are offline (see sources.yaml)
-- [ ] INS poverty map / household survey indicators where published
+- [x] INS poverty map (Sept 2020; ENBCNV 2015 + RGPH 2014): poverty rate for the 264 delegations, parsed from the
+      PDF annex, in Gold (20 %, lower is better). No newer delegation-level estimate is published.
 - [ ] ISIE: turnout by constituency (neutral, factual)
 
 ## Phase 4 — Live layers

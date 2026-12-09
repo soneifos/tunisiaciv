@@ -396,7 +396,7 @@ function renderLegend(ramp: string[], breaks: number[]) {
       <p class="note">${state.metric === 'score'
         ? 'Score 0–10 = moyenne pondérée des composantes (10 = le plus élevé). Chaque composante est soit un rang centile parmi les unités tunisiennes, soit la valeur rapportée au 99<sup>e</sup> centile (échelle linéaire, ou logarithmique pour les comptages) : 0 = rien.'
         : `Couleurs par quantiles (min, Q1, médiane, Q3, max) : les valeurs extrêmes n’écrasent pas la carte.${
-          REVERSED.has(state.metric) ? ' Plus foncé = plus proche.' : ''}`}</p>`;
+          REVERSED.has(state.metric) ? (state.metric === 'poverty_rate' ? ' Plus foncé = moins de pauvreté.' : ' Plus foncé = plus proche.') : ''}`}</p>`;
   }
   const shown = state.metric === 'score' ? (index.lenses.find((x) => x.id === state.active)?.available ?? []) : [state.metric];
   let lensInfo = '';

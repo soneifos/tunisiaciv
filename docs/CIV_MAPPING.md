@@ -130,3 +130,11 @@ Sebkha Sidi El Hani, Kasserine high plateau) — see `tests/test_terrain.py`.
 Sequential ramps (one hue, light→dark) validated with the dataviz palette validator against the map's fog
 colour. Terrain uses physical-map colours; 10 classes cannot pass all-pairs colour-blind separation, so each
 terrain also has a glyph on the map (zoom ≥ 7) and its name in the legend and tooltip.
+
+### Phase 3 — poverty (Gold)
+- `poverty_rate` = INS/World Bank small-area estimate of the share of residents below the national poverty line
+  (Carte de la pauvreté, Sept 2020: household survey 2015 + census 2014), table A3 of the report, one value per
+  2014 delegation (= COD-AB delegation, joined on the INS code). Governorates use the report's own estimates (A2).
+- Gold = night lights 50 % + household equipment 30 % + poverty 20 % (linear, inverted: 0 % poverty = 10).
+  The small weight reflects its age (2015); it is the latest delegation-level poverty figure INS has published.
+- Map colours: darker = less poverty, like the other lower-is-better metrics.

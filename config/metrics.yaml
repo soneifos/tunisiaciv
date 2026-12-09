@@ -258,6 +258,21 @@ metrics:
       h3: {source_id: ins_rgph_thematic, from_level: admin2,
            method: "Value of the hexagon's delegation (census, no sub-delegation detail)"}
 
+  poverty_rate:
+    label: {fr: Taux de pauvreté, ar: نسبة الفقر, en: Poverty rate}
+    unit: "%"
+    pct: true
+    period: "2015 — enquête ENBCNV 2015 + RGPH 2014"
+    higher_is_better: false
+    scale: linear
+    by_level:
+      admin2: {source_id: ins_poverty_map,
+               method: "Share of residents below the national poverty line, INS/World Bank small-area estimate (household survey 2015 combined with the 2014 census); 2014 delegations = COD-AB delegations"}
+      admin1: {source_id: ins_poverty_map,
+               method: "INS census-based governorate estimate (same model, report table A2)"}
+      h3: {source_id: ins_poverty_map, from_level: admin2,
+           method: "Value of the hexagon's delegation (no sub-delegation estimate)"}
+
   mines_energy_sites:
     label: {fr: "Mines, carrières et énergie", ar: "المناجم والمقاطع والطاقة", en: "Mines, quarries & energy"}
     unit: sites

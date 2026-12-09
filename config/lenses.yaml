@@ -13,7 +13,8 @@ lenses:
     label: {fr: Or, ar: الذهب, en: Gold}
     icon: "💰"
     # mean radiance (NASA Black Marble) instead of nightlights_per_capita; see CIV_MAPPING.
-    metrics: {nightlights_radiance: 0.6, household_wealth_index: 0.4}
+    # poverty_rate is lower-is-better and dates from 2015 (latest delegation estimate), hence the small weight
+    metrics: {nightlights_radiance: 0.5, household_wealth_index: 0.3, poverty_rate: 0.2}
   science:
     label: {fr: Science, ar: العلوم, en: Science}
     icon: "🔬"
