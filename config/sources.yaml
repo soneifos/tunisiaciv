@@ -374,14 +374,24 @@ live:
       costs about 170 calls. If a call fails the layer shows no values.
     status: live (client-side)
   nasa_firms:
-    name: NASA FIRMS active fires
+    name: NASA FIRMS — VIIRS active fire detections (NOAA-20, NOAA-21)
     url: https://firms.modaps.eosdis.nasa.gov
     access: api
+    license: >-
+      NASA open data, no restriction on use. Acknowledgement: "We acknowledge the use of data and/or imagery from
+      NASA's Fire Information for Resource Management System (FIRMS) (https://earthdata.nasa.gov/firms), part of
+      NASA's Earth Science Data and Information System (ESDIS)." (NASA's usual wording; the FIRMS FAQ page refused
+      automated access on 2026-12-09, so the text was not re-checked there)
+    accessed: 2026-12-09
     notes: >-
-      free MAP_KEY -> local .env + GitHub secret FIRMS_MAP_KEY. Key validated 2026-12-08
-      (mapkey_status: 5000 transactions / 10 min).
+      Free MAP_KEY -> local .env + GitHub secret FIRMS_MAP_KEY (5000 transactions / 10 min). Area API, 5 days per
+      request. (1) Archive (nasa_firms.py): VIIRS_NOAA20_SP 2025-09-01 .. 2026-08-31, 73 requests, 14,078 detections
+      in the bounding box; NASA's `type` 2 ("other static land source": gas flares, plants) gives 150 fixed
+      heat-source cells (heat_sources.json). (2) Daily (live_firms.py, GitHub Action): VIIRS_NOAA20_NRT and
+      VIIRS_NOAA21_NRT, last 10 days, kept inside Tunisia, flagged as fixed source within 1 km of a cell. Suomi NPP
+      NRT returned nothing on 2026-12-09; MODIS (1 km) is not used.
     refresh: daily (GitHub Action)
-    status: todo (key ok)
+    status: live (daily Action)
   copernicus_marine:
     name: Copernicus Marine (sea temperature, waves)
     url: https://marine.copernicus.eu

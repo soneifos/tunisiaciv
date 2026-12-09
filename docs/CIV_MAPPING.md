@@ -218,3 +218,16 @@ terrain also has a glyph on the map (zoom ≥ 7) and its name in the legend and 
   27–33 °C → 1, 40 °C → 0 (linear in between). Score = 10 × weighted geometric mean (sea 40 %, waves 30 %,
   air 30 %): one criterion at 0 makes the day 0. Thresholds are TunisiaCiv's choice and stated in the legend.
 - Values describe the open sea near the delegation, not a given beach (no rip currents, water quality or flags).
+
+### Phase 4 — fires (markers, not a yield)
+- NASA FIRMS VIIRS 375 m detections (NOAA-20, NOAA-21), last 10 days, refreshed daily by the GitHub Action
+  (`pipeline/fetch/live_firms.py` → `web/public/data/live/fires.json`). Kept if inside a delegation (or within
+  500 m: the web polygons are simplified). Suomi NPP returned nothing in December 2026; MODIS (1 km) adds nothing.
+- Not every detection is a fire. NASA's archive types each detection; type 2 = "other static land source" (gas
+  flares, plants). A year of archive (VIIRS NOAA-20, 2025-09 .. 2026-08, 14,078 detections) gives 150 cells of
+  ~500 m with at least 2 such detections (`heat_sources.json`). A live detection within 1 km of one is shown as
+  ♨️ "source de chaleur fixe probable" (grey, from zoom 7.5), the others as 🔥 "feu probable".
+- First run (2026-11-30 .. 12-09): 98 detections in Tunisia, 84 fixed sources (Faouar in Kebili every day, Gabès
+  Ouest, Jebel Jelloud, Bir Mchergua, Nawara gas plant in Remada), 14 probable fires.
+- Limits stated in the tooltip: clouds and the gaps between satellite passes hide fires; a detection can be an
+  agricultural or waste fire. No per-delegation score: 10 days of detections say little about a place.

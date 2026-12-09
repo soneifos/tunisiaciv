@@ -62,6 +62,12 @@ export interface Hexes {
   sparse_rule: { min_pop: number; min_land_km2: number };
   cells: [string, number, string | null, number][];
 }
+// live/fires.json (pipeline/fetch/live_firms.py, daily GitHub Action)
+export interface Fires {
+  generated: string;
+  window: [string, string];
+  fires: [number, number, string, string, 'l' | 'n' | 'h', number | null, string, 0 | 1][]; // lon, lat, utc, sat, conf, frp, deleg, fixed
+}
 // markers.json (see pipeline/build/web.py build_markers)
 export interface Markers {
   wonders: [string, string, string | null, number, number, string][];

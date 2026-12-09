@@ -138,6 +138,14 @@ def build_beach() -> None:
                               "hexes": dict(zip(hx.unit_id, hx.deleg_id))})
 
 
+def build_heat_sources() -> None:
+    """heat_sources.json: fixed heat sources from a year of FIRMS archive, read by the daily live_firms.py."""
+    s = pd.read_parquet(PROCESSED / "nasa_firms_static.parquet")
+    write_json("heat_sources.json", {"fields": ["lon", "lat", "detections", "months"], "source_id": "nasa_firms",
+                                     "period": "VIIRS NOAA-20, 2025-09 .. 2026-08, NASA type 2 (static land source)",
+                                     "sources": s[["lon", "lat", "n", "months"]].values.tolist()})
+
+
 def build_markers() -> None:
     """markers.json: Wonders (UNESCO), heritage & religious sites, Great People by birthplace, city/town labels.
     Compact arrays; coordinates rounded to ~10 m. Sources: wikidata (CC0), osm (ODbL)."""
@@ -230,6 +238,7 @@ def main() -> None:
 
     build_markers()
     build_beach()
+    build_heat_sources()
 
     # lenses and views
     index = {"generated": datetime.now(UTC).isoformat(timespec="seconds"), "levels": list(LEVELS),
@@ -297,6 +306,7 @@ def main() -> None:
         used_sources |= {v["source_id"] for v in levels.values()}
     used_sources |= {"wikidata", "osm", "industrie_open_data"}  # markers.json
     used_sources |= {"open_meteo"}  # live weather fetched by the browser
+    used_sources |= {"nasa_firms"}  # live fires (daily GitHub Action)
     for sid in sorted(used_sources):
         s = sources[sid]
         prov["sources"][sid] = {k: (str(s[k]) if s.get(k) is not None else None)

@@ -72,7 +72,10 @@ transport (data.transport.tn not answering).
       constituency/delegation is not published in a usable form.
 
 ## Phase 4 — Live layers
-- [ ] GitHub Action (daily) refreshing: ONAGRI dam levels, NASA FIRMS fires, GDELT news counts
+- [x] NASA FIRMS fires: daily GitHub Action (`live_firms`, VIIRS NOAA-20/21, last 10 days, inside Tunisia) →
+      `live/fires.json`; fixed heat sources (flares, plants) flagged with NASA's own "static source" type from a
+      year of archive (150 cells). Action needs the FIRMS_MAP_KEY repository secret, then re-enabling
+- [ ] GitHub Action (daily) also refreshing: ONAGRI dam levels (blocked: agridata access), GDELT news counts
 - [x] Client-side: Open-Meteo weather/forecast per governorate capital (24 seats from OSM; one browser request
       at page load: current conditions + 3 days; legend shows "indisponible" if the call fails; CC BY 4.0)
 - [x] "Plage" lens (live, in the browser): Open-Meteo marine (sea temperature, max waves) + forecast (max air

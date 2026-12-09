@@ -7,7 +7,7 @@ import type { Topology, GeometryCollection } from 'topojson-specification';
 import type { Feature, FeatureCollection, Polygon, Point } from 'geojson';
 import { FOG, INK, NO_DATA, REVERSED, TERRAIN_STYLE, rampFor } from './colors';
 import {
-  getJSON, getLens, type Hexes, type Index, type LensData, type Level, type Markers, type Provenance, type Values,
+  getJSON, getLens, type Hexes, type Index, type Fires, type LensData, type Level, type Markers, type Provenance, type Values,
 } from './data';
 import { beachLens, COMFORT, DAYS, fetchBeach, type Beach } from './beach';
 import { describe, fetchWeather, type Weather } from './weather';
@@ -40,7 +40,9 @@ const MARKER_GROUPS = {
   resources: { label: '⛏️ Mines, énergie & phosphate', layers: ['resources'], on: true },
   places: { label: '🏙️ Villes', layers: ['places-city', 'places-town'], on: true },
   weather: { label: '🌤️ Météo en direct (chefs-lieux)', layers: ['weather'], on: true },
+  fires: { label: '🔥 Feux détectés par satellite (10 jours)', layers: ['fires'], on: true },
 };
+let fires: Fires = { generated: '', window: ['', ''], fires: [] };
 let weather: Weather[] = [];
 const MARKER_LAYERS = Object.values(MARKER_GROUPS).flatMap((g) => g.layers);
 let current: { data: LensData; values: Values | null; classMode: boolean } | null = null;
@@ -205,6 +207,8 @@ function addMarkerLayers() {
   map.addImage('m-mine', badgeImage('⛏️', '#4b4f58'), { pixelRatio: 2 });
   map.addImage('m-energy', badgeImage('⚡', '#4b4f58'), { pixelRatio: 2 });
   map.addImage('m-phosphate', badgeImage('🏭', '#4b4f58'), { pixelRatio: 2 });
+  map.addImage('m-fire', badgeImage('🔥', '#b8321f'), { pixelRatio: 2 });
+  map.addImage('m-fixed', badgeImage('♨️', '#8a8a8a'), { pixelRatio: 2 });
   markers.places.forEach(([fr, ar, kind], i) => map.addImage(`pl-${i}`, labelImage(fr, ar, kind === 'city'), { pixelRatio: 2 }));
 
   map.addSource('wonders', { type: 'geojson', data: pointFC(markers.wonders, ([qid, , , lon, lat], i) => [lon, lat, { i, qid }]) });
@@ -212,6 +216,7 @@ function addMarkerLayers() {
   map.addSource('births', { type: 'geojson', data: pointFC(markers.births, ([, lon, lat, , ppl], i) => [lon, lat, { i, n: ppl.length }]) });
   map.addSource('resources', { type: 'geojson', data: pointFC(markers.resources, ([k, , lon, lat], i) => [lon, lat, { i, k }]) });
   map.addSource('places', { type: 'geojson', data: pointFC(markers.places, ([, , kind, lon, lat], i) => [lon, lat, { i, kind }]) });
+  map.addSource('fires', { type: 'geojson', data: pointFC(fires.fires, ([lon, lat, , , , , , f], i) => [lon, lat, { i, f }]) });
   map.addSource('weather', { type: 'geojson', data: pointFC([], () => [0, 0, {}]) }); // filled by loadWeather()
 
   map.addLayer({ id: 'sites', type: 'symbol', source: 'sites', minzoom: 7.5,
@@ -222,6 +227,11 @@ function addMarkerLayers() {
     filter: ['any', ['==', ['get', 'k'], 'phosphate'], ['>=', ['zoom'], 7.5]],
     layout: { 'icon-image': ['concat', 'm-', ['get', 'k']], 'symbol-sort-key': ['match', ['get', 'k'], 'phosphate', 0, 1],
       'icon-size': ['interpolate', ['linear'], ['zoom'], 5, 0.55, 11, 0.8] } });
+  // probable fires from zoom 5; fixed heat sources (flares, plants) only from zoom 7.5
+  map.addLayer({ id: 'fires', type: 'symbol', source: 'fires', minzoom: 5,
+    filter: ['any', ['==', ['get', 'f'], 0], ['>=', ['zoom'], 7.5]],
+    layout: { 'icon-image': ['match', ['get', 'f'], 1, 'm-fixed', 'm-fire'], 'symbol-sort-key': ['get', 'f'],
+      'icon-size': ['interpolate', ['linear'], ['zoom'], 5, 0.5, 11, 0.8] } });
   map.addLayer({ id: 'births', type: 'symbol', source: 'births', minzoom: 6,
     layout: { 'icon-image': 'm-people', 'icon-allow-overlap': true, 'icon-ignore-placement': true,
       'icon-size': ['interpolate', ['linear'], ['get', 'n'], 1, 0.45, 30, 0.75, 300, 1] } });
@@ -267,6 +277,10 @@ async function init() {
     getJSON<Topology<{ delegations: GeometryCollection<DelegProps> }>>('geo/delegations.topo.json'),
     getJSON<Provenance>('provenance.json'),
     getJSON<Markers>('markers.json'),
+    // refreshed daily by the GitHub Action; if missing the layer is empty and says so
+    getJSON<Fires>('live/fires.json').then((f) => (fires = f)).catch(() => {
+      MARKER_GROUPS.fires.label = '🔥 Feux détectés : données indisponibles';
+    }),
   ]);
   index = idx;
   prov = pv;
@@ -672,9 +686,26 @@ function markerHTML(layer: string, i: number, full: boolean): string {
       <div class="src">Source : ${src === 'osm' ? 'OpenStreetMap (ODbL) — sites cartographiés seulement' : 'Ministère de l’Industrie, des Mines et de l’Énergie (data.gov.tn)'}</div>`;
   }
   if (layer === 'weather') return weatherHTML(i);
+  if (layer === 'fires') return fireHTML(i);
   const [fr, ar, kind, , , did] = markers.places[i];
   return `<div class="kind">${kind === 'city' ? '🏙️ Ville' : '🏘️ Localité'}</div>${names(fr, ar)}<div class="gov">${where(did)}</div>
     <p class="note">Cliquer pour la vue de la ville.</p><div class="src">Source : OpenStreetMap (ODbL)</div>`;
+}
+const tunisTime = (iso: string, opts: Intl.DateTimeFormatOptions) =>
+  new Date(iso).toLocaleString('fr-FR', { timeZone: 'Africa/Tunis', ...opts });
+function fireHTML(i: number): string {
+  const [, , utc, sat, conf, frp, did, fixed] = fires.fires[i];
+  const confFr = { l: 'faible', n: 'nominale', h: 'élevée' }[conf];
+  return `<div class="kind">${fixed ? '♨️ Source de chaleur fixe probable (torchère, usine)' : '🔥 Feu probable — détection satellite'}</div>
+    <div class="names"><b>${tunisTime(utc, { dateStyle: 'full', timeStyle: 'short' })}</b></div><div class="gov">${where(did)}</div>
+    <table><tr><td>Satellite</td><td>VIIRS ${sat === 'N20' ? 'NOAA-20' : sat === 'N21' ? 'NOAA-21' : esc(sat)}</td></tr>
+    <tr><td>Confiance</td><td>${confFr ?? esc(conf)}</td></tr>
+    <tr><td>Puissance radiative</td><td>${frp == null ? '–' : `${nf(1).format(frp)} MW`}</td></tr></table>
+    <p class="note">${fixed
+      ? 'À moins de 1 km d’un point que la NASA classe comme source de chaleur fixe (archive VIIRS d’un an) : probablement pas un incendie.'
+      : 'Point chaud de 375 m détecté par satellite : feu de végétation, agricole ou de déchets. Toutes les détections ne sont pas des incendies, et un feu masqué par les nuages ou passé entre deux survols n’apparaît pas.'}</p>
+    <div class="src">Source : NASA FIRMS (VIIRS, ${esc(fires.window[0])} → ${esc(fires.window[1])}), mis à jour le
+    ${tunisTime(fires.generated.replace('Z', ':00Z'), { dateStyle: 'short', timeStyle: 'short' })}</div>`;
 }
 const nf0 = (v: number | null, unit: string) => (v == null ? '–' : `${nf(0).format(v)}${unit}`);
 function weatherHTML(i: number): string {
