@@ -45,11 +45,13 @@ Tick boxes as you go. Each phase must end with a working map.
       Science lens back (higher education 57 %, schools 43 %).
 - [ ] data.gov.tn CKAN API: list datasets, pick the best per theme (agriculture, health, education,
       tourism, transport), document choices in `config/sources.yaml`
-- [ ] ONAGRI: dam-by-dam reserves → "Fresh Water" resource; crop production by governorate
+- [ ] ONAGRI: dam-by-dam reserves → "Fresh Water" resource (WAITING: agridata.tn dataset is private, access
+      requested 2026-12-08); crop production by governorate
 - [x] Ministry of Industry/Energy/Mines (via catalog.data.gov.tn): 6 phosphate plants as markers; the ministry's
       concession coordinates are unreliable, so the Production metric "mines, quarries & energy" counts OSM
       quarries/mines, power plants, oil & gas wells and refineries (lower bound)
-- [ ] Marsad Baladia: municipal budgets & investment per municipality
+- [~] Marsad Baladia: municipal budgets — BLOCKED: the site publishes no budget figures (empty arrays for every
+      municipality) and the official per-municipality files cover 32/350 communes and are offline (see sources.yaml)
 - [ ] INS poverty map / household survey indicators where published
 - [ ] ISIE: turnout by constituency (neutral, factual)
 

@@ -94,7 +94,16 @@ official_tunisia:
     url: https://baladia.marsad.tn/
     access: scrape
     level: municipality
-    status: todo
+    accessed: 2026-12-08
+    status: blocked
+    notes: >-
+      No budget figures are published: every municipality's budget page has empty revenue/spending arrays for
+      2022-2026 and identical template placeholders (checked Ariana, Sfax, Gafsa, Sousse, Kairouan, Tataouine,
+      Bizerte, Jendouba; Tunis answers 404). Only Al Bawsala's own transparency ratings are filled in, which are an
+      NGO evaluation, not data, and are not used. Official alternative checked: catalog.data.gov.tn has
+      "budget annuel - municipalité" packages for only 32 of ~350 municipalities (2017-2021), whose files were
+      hosted on app.openbaladiati.tn, which no longer resolves (the openbaladiati.tn domain now hosts unrelated
+      content); the Internet Archive holds 14 of them. No national-coverage source -> no municipal budget layer.
   isie:
     name: ISIE election results (turnout)
     url: https://www.isie.tn
