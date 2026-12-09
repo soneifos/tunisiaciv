@@ -1,12 +1,15 @@
-// Palettes validated with the dataviz validator (ordinal check) against the fog surface FOG.
+// Palettes validated with the dataviz validator (ordinal check) against the fog surface FOG. Against the
+// night-blue land LAND (2026-12-09 theme) the dark ends fall below 2:1, so the country is outlined in gold
+// (main.ts 'outline-line'): units never touch the dark land directly.
 // Sequential = one hue, light -> dark. Terrain = semantic physical-map colours; with 10 classes no
 // palette can pass all-pairs CVD separation, so every terrain also carries a glyph + text label.
 export const FOG = '#7a6e55';
+export const LAND = '#1f2c39'; // land around and under the units (neighbours, filtered-out units)
 export const NO_DATA = '#d9d2c3';
 export const INK = '#3b2a17';
 // sea by depth (Natural Earth bands): shelf, then deeper than 200, 1000, 2000, 3000, 4000 m
-export const SEA = ['#6a96a0', '#55828f', '#467181', '#3a6273', '#305466', '#28485a'];
-export const SEA_GLOW = '#e4f1ea';
+export const SEA = ['#235d8c', '#1d527e', '#184870', '#143e62', '#113555', '#0d2a47'];
+export const SEA_GLOW = '#9fd0f2';
 
 export const RAMPS: Record<string, string[]> = {
   food: ['#f2f0c8', '#cfe08a', '#93bd52', '#5a8f2e', '#2c5a16'],

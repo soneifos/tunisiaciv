@@ -5,7 +5,7 @@ import { cellToBoundary, cellToLatLng } from 'h3-js';
 import { feature, mesh } from 'topojson-client';
 import type { Topology, GeometryCollection } from 'topojson-specification';
 import type { Feature, FeatureCollection, Polygon, Point } from 'geojson';
-import { FOG, INK, NO_DATA, RAMPS, REVERSED, SEA, SEA_GLOW, TERRAIN_STYLE, rampFor } from './colors';
+import { INK, LAND, NO_DATA, RAMPS, REVERSED, SEA, SEA_GLOW, TERRAIN_STYLE, rampFor } from './colors';
 import {
   getJSON, getLens, setUnitOrder, type Hexes, type I18n, type Index, type Fires, type LensData, type Level, type Markers, type Provenance, type Values,
 } from './data';
@@ -203,16 +203,16 @@ function weatherImage(icon: string, temp: number | null): ImageData {
   ctx.scale(r, r);
   ctx.beginPath();
   ctx.roundRect(1, 1, w - 2, h - 2, 10);
-  ctx.fillStyle = 'rgba(246, 236, 208, 0.95)';
+  ctx.fillStyle = 'rgba(16, 25, 35, 0.92)';
   ctx.fill();
   ctx.lineWidth = 1.5;
-  ctx.strokeStyle = '#3d7ea6';
+  ctx.strokeStyle = '#6fa8d6';
   ctx.stroke();
   ctx.textBaseline = 'middle';
   ctx.font = fe;
   ctx.fillText(icon, 6, h / 2 + 1);
   ctx.font = ft;
-  ctx.fillStyle = INK;
+  ctx.fillStyle = '#efe4c6';
   ctx.fillText(t, 8 + we, h / 2 + 1);
   return ctx.getImageData(0, 0, c.width, c.height);
 }
@@ -230,10 +230,10 @@ function airImage(aqi: number | null): ImageData {
   ctx.scale(r, r);
   ctx.beginPath();
   ctx.roundRect(1, 1, w - 2, h - 2, 9);
-  ctx.fillStyle = 'rgba(246, 236, 208, 0.95)';
+  ctx.fillStyle = 'rgba(16, 25, 35, 0.92)';
   ctx.fill();
   ctx.lineWidth = 1.5;
-  ctx.strokeStyle = '#7d6142';
+  ctx.strokeStyle = '#c9a45c';
   ctx.stroke();
   ctx.beginPath();
   ctx.arc(11, h / 2, 5.5, 0, Math.PI * 2);
@@ -243,7 +243,7 @@ function airImage(aqi: number | null): ImageData {
   ctx.strokeStyle = 'rgba(59, 42, 23, 0.6)';
   ctx.stroke();
   ctx.font = ft;
-  ctx.fillStyle = INK;
+  ctx.fillStyle = '#efe4c6';
   ctx.textBaseline = 'middle';
   ctx.fillText(t, 20, h / 2 + 1);
   return ctx.getImageData(0, 0, c.width, c.height);
@@ -254,7 +254,7 @@ function wavesImage(): ImageData {
   const c = document.createElement('canvas');
   c.width = c.height = n;
   const ctx = c.getContext('2d')!;
-  ctx.strokeStyle = 'rgba(228, 241, 234, 0.22)';
+  ctx.strokeStyle = 'rgba(159, 208, 242, 0.16)';
   ctx.lineWidth = 1.6;
   ctx.lineCap = 'round';
   for (const [x, y] of [[8, 14], [40, 30], [16, 50], [50, 58]]) {
@@ -367,7 +367,7 @@ async function addBanners() {
     const g = govS[gov], d = deleg[did];
     const sp = g.special ? defOf(g.special) : null;
     const spec = { name: nm(d.gov_fr, d.gov_ar), arabic: lang === 'ar', pop: g.pop == null ? '–' : compact.format(g.pop),
-      color: g.special ? RAMPS[g.special][3] : '#6b5434', icon: sp?.icon ?? null };
+      color: g.special ? RAMPS[g.special][3] : '#4d5d70', icon: sp?.icon ?? null };
     map.addImage(`bn-${i}`, bannerImage({ ...spec, yields: null }), { pixelRatio: 2 });
     map.addImage(`bx-${i}`, bannerImage({ ...spec, yields: lenses.map((l) =>
       [l.icon, g.scores[l.id] == null ? '–' : one.format(g.scores[l.id]!)] as [string, string]) }), { pixelRatio: 2 });
@@ -495,9 +495,9 @@ async function init() {
     paint: { 'line-color': SEA_GLOW, 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 12, 10, 26], 'line-blur': ['interpolate', ['linear'], ['zoom'], 5, 10, 10, 20], 'line-opacity': 0.5 } });
   map.addLayer({ id: 'coast-surf', type: 'line', source: 'context', filter: ['==', ['get', 'k'], 'land'],
     paint: { 'line-color': SEA_GLOW, 'line-width': 2.4, 'line-opacity': 0.55 } });
-  map.addLayer({ id: 'land', type: 'fill', source: 'context', filter: ['==', ['get', 'k'], 'land'], paint: { 'fill-color': FOG } });
+  map.addLayer({ id: 'land', type: 'fill', source: 'context', filter: ['==', ['get', 'k'], 'land'], paint: { 'fill-color': LAND } });
   map.addLayer({ id: 'outline-glow', type: 'line', source: 'outline',
-    paint: { 'line-color': '#f3e3b8', 'line-width': 10, 'line-blur': 8, 'line-opacity': 0.55 } });
+    paint: { 'line-color': '#ecd08e', 'line-width': 10, 'line-blur': 8, 'line-opacity': 0.4 } });
   // units outside the range picked on the legend histogram fade (feature-state 'out')
   const fade: ExpressionSpecification = ['case', ['boolean', ['feature-state', 'out'], false], 0.16, 0.95];
   map.addLayer({ id: 'deleg-fill', type: 'fill', source: 'deleg', paint: { 'fill-color': NO_DATA, 'fill-opacity': fade } });
@@ -515,14 +515,15 @@ async function init() {
   map.addLayer({ id: 'deleg-line', type: 'line', source: 'deleg-lines',
     paint: { 'line-color': INK, 'line-opacity': 0.45, 'line-width': 0.7, 'line-dasharray': [3, 2] } });
   map.addLayer({ id: 'gov-line', type: 'line', source: 'gov-lines', paint: { 'line-color': INK, 'line-width': 1.6, 'line-opacity': 0.8 } });
-  map.addLayer({ id: 'outline-line', type: 'line', source: 'outline', paint: { 'line-color': INK, 'line-width': 2.2 } });
+  // gold edge: keeps the darkest ramp steps apart from the dark land around Tunisia (see colors.ts)
+  map.addLayer({ id: 'outline-line', type: 'line', source: 'outline', paint: { 'line-color': '#c9a45c', 'line-width': 2 } });
   // one class glyph per hexagon, close up only: the textures already tell the classes apart
   map.addLayer({ id: 'glyphs', type: 'symbol', source: 'hexpts', minzoom: 9.5,
     layout: { 'icon-image': ['concat', 't-', ['get', 't']], 'icon-size': ['interpolate', ['linear'], ['zoom'], 9.5, 0.6, 11, 0.9],
       'icon-allow-overlap': true } });
   for (const lv of ['h3', 'admin2'] as Level[]) {
     map.addLayer({ id: `${SRC[lv]}-hover`, type: 'line', source: SRC[lv],
-      paint: { 'line-color': '#fff6d8', 'line-width': 3,
+      paint: { 'line-color': '#ecd08e', 'line-width': 3,
         'line-opacity': ['case', ['boolean', ['feature-state', 'hover'], false], 1, 0] } });
   }
   addMarkerLayers();

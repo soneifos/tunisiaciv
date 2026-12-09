@@ -21,7 +21,7 @@ export interface ExplorerCtx {
 }
 
 const W = 560, H = 250, M = { l: 58, r: 14, t: 10, b: 44 };
-const DOT = '#2e5f7a', RING = '#a37c12';
+const DOT = '#7fb6dd', RING = '#ecd08e';
 const SCORE = 'score:';
 const nf = (d: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: d });
 const nm = (fr: string, ar: string) => (lang === 'ar' && ar ? ar : fr);

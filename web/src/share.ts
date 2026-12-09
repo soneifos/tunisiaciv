@@ -52,19 +52,19 @@ export async function mapPNG(map: MLMap, cap: Caption): Promise<Blob> {
   c.height = shot.height + footH;
   const ctx = c.getContext('2d')!;
   ctx.drawImage(shot, 0, 0);
-  ctx.fillStyle = '#2b2114';
+  ctx.fillStyle = '#131e2a';
   ctx.fillRect(0, shot.height, W, footH);
-  ctx.fillStyle = '#a37c12';
+  ctx.fillStyle = '#c9a45c';
   ctx.fillRect(0, shot.height, W, 2 * r);
   ctx.direction = cap.rtl ? 'rtl' : 'ltr';
   ctx.textAlign = 'start';
   const x0 = cap.rtl ? W - pad : pad;
   let y = shot.height + pad + 18 * r;
-  ctx.fillStyle = '#f1e6c8';
+  ctx.fillStyle = '#efe4c6';
   ctx.font = `bold ${18 * r}px ${SERIF}`;
   ctx.fillText(cap.title, x0, y);
   y += 18 * r;
-  ctx.fillStyle = '#e3b341';
+  ctx.fillStyle = '#ecd08e';
   ctx.font = `${13 * r}px ${SERIF}`;
   ctx.fillText(cap.subtitle, x0, y);
   if (cap.ramp) {
@@ -77,7 +77,7 @@ export async function mapPNG(map: MLMap, cap: Caption): Promise<Blob> {
     ctx.fillStyle = g;
     ctx.fillRect(bx, y, bw, 8 * r);
     ctx.font = `${10 * r}px ${SERIF}`;
-    ctx.fillStyle = '#f1e6c8';
+    ctx.fillStyle = '#efe4c6';
     ctx.direction = 'ltr';
     cap.ticks.forEach((tk, i) => {
       ctx.textAlign = i === 0 ? 'left' : i === cap.ticks.length - 1 ? 'right' : 'center';
@@ -88,7 +88,7 @@ export async function mapPNG(map: MLMap, cap: Caption): Promise<Blob> {
     y += 20 * r;
   }
   ctx.font = `${11 * r}px ${SERIF}`;
-  ctx.fillStyle = '#d9c9a0';
+  ctx.fillStyle = '#b9ab88';
   for (const l of lines) { y += 15 * r; ctx.fillText(l, x0, y); }
   return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('PNG'))), 'image/png'));
 }

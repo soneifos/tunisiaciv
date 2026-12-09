@@ -97,38 +97,39 @@ export function bannerImage(b: BannerSpec): ImageData {
   // shadow + body
   ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
   ctx.beginPath(); ctx.roundRect(1, 2, w, H, 5); ctx.fill();
-  ctx.fillStyle = '#2b2114';
+  ctx.fillStyle = 'rgba(16, 25, 35, 0.96)';
   ctx.beginPath(); ctx.roundRect(0, 0, w, H, 5); ctx.fill();
   // population pill (on the left, also in Arabic: numbers read the same way)
   ctx.fillStyle = b.color;
   ctx.beginPath(); ctx.roundRect(0, 0, wPop, h, [5, 0, 0, b.yields ? 0 : 5]); ctx.fill();
-  ctx.strokeStyle = '#a37c12';
+  ctx.strokeStyle = '#c9a45c';
   ctx.lineWidth = 1.2;
   ctx.beginPath(); ctx.roundRect(0, 0, w, H, 5); ctx.stroke();
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#fff8e6';
   ctx.font = fPop;
   ctx.fillText(b.pop, pad, h / 2 + 1);
-  ctx.fillStyle = '#f1e6c8';
+  ctx.fillStyle = '#efe4c6';
   ctx.font = fName;
   if (!b.arabic) ctx.fontVariantCaps = 'small-caps';
   ctx.fillText(b.name, wPop + pad, h / 2 + 1);
   ctx.fontVariantCaps = 'normal';
   if (b.icon) {
-    ctx.fillStyle = '#f1e6c8';
+    ctx.fillStyle = '#2b3d52';
     ctx.beginPath(); ctx.arc(w - 11, h / 2, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#c9a45c'; ctx.lineWidth = 1; ctx.stroke();
     ctx.font = fIcon;
     ctx.textAlign = 'center';
     ctx.fillText(b.icon, w - 11, h / 2 + 1);
     ctx.textAlign = 'start';
   }
   if (b.yields) {
-    ctx.strokeStyle = 'rgba(163, 124, 18, 0.6)';
+    ctx.strokeStyle = 'rgba(201, 164, 92, 0.45)';
     ctx.beginPath(); ctx.moveTo(4, h); ctx.lineTo(w - 4, h); ctx.stroke();
     let x = pad;
     for (const [e, v] of b.yields) {
       ctx.font = fIcon; ctx.fillText(e, x, h + 9); x += ctx.measureText(e).width + 2;
-      ctx.font = fY; ctx.fillStyle = '#e8d9b0'; ctx.fillText(v, x, h + 9.5); x += ctx.measureText(v).width + 8;
+      ctx.font = fY; ctx.fillStyle = '#d9cba5'; ctx.fillText(v, x, h + 9.5); x += ctx.measureText(v).width + 8;
     }
   }
   return ctx.getImageData(0, 0, c.width, c.height);
