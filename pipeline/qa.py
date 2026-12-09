@@ -87,6 +87,37 @@ def main(only: list[str]) -> int:
             problems += 1
             print(f"  source {sid}: no license")
     print(f"  {len(idx['metrics'])} metrics, {len(prov['sources'])} sources checked")
+
+    print("== 4. explorer.json (same values as the lens files, aligned on the delegation list)")
+    ex = load("explorer.json")
+    n = len(ex["units"])
+    if sorted(ex["units"]) != sorted(deleg.index):
+        problems += 1
+        print("  units differ from the delegation list")
+    lens_vals = {}  # admin2 values as published in the lens/view files
+    for x in idx["lenses"] + idx["views"]:
+        if x.get("live"):
+            continue
+        lv = load(f"lenses/{x['id']}.json")["levels"]["admin2"]
+        lens_vals.update(lv["metrics"])
+        if lv.get("score"):
+            lens_vals[f"score:{x['id']}"] = lv["score"]
+    cols = {**ex["metrics"], **{f"score:{k}": v for k, v in ex["scores"].items()}}
+    only_here = []  # registered indicators shown in no lens (e.g. terrain inputs): nothing to compare with
+    for k, col in cols.items():
+        ref = lens_vals.get(k)
+        if ref is None and len(col) == n and k in idx["metrics"]:
+            only_here.append(k)
+            continue
+        bad = len(col) != n or ref is None or any(
+            (v is None) != (ref.get(u) is None) or (v is not None and abs(v - ref[u]) > 1e-3 * max(1, abs(v)))
+            for u, v in zip(ex["units"], col))
+        if bad:
+            problems += 1
+            print(f"  {k}: {'not in any lens file' if ref is None else 'values differ from the lens file'}")
+    if only_here:
+        print(f"  in the explorer only (no lens shows them): {', '.join(only_here)}")
+    print(f"  {len(ex['metrics'])} indicators + {len(ex['scores'])} lens scores x {n} delegations checked")
     print(f"== {problems} problem(s)")
     return problems
 

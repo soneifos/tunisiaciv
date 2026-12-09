@@ -11,6 +11,7 @@ import {
 } from './data';
 import { beachLens, COMFORT, DAYS, fetchBeach, type Beach } from './beach';
 import { aqiBand, describe, fetchAir, fetchWeather, type Air, type Weather } from './weather';
+import { closeExplorer, explorerOpen, highlight as exHighlight, openExplorer } from './explorer';
 import { L, LANGS, lang, locale, setLang, t, unit } from './i18n';
 import './style.css';
 
@@ -32,6 +33,7 @@ const nm = (fr: string, ar: string | null | undefined) => (lang === 'ar' && ar ?
 let index: Index;
 let prov: Provenance;
 let deleg: Record<string, DelegProps> = {};
+let delegGeom: Record<string, Feature<Polygon>> = {};
 let hexDeleg: Record<string, string> = {};
 let hexTerrain: Record<string, string | null> = {};
 let hexSparse: Record<string, boolean> = {};
@@ -349,7 +351,7 @@ async function init() {
   sparseRule = hexes.sparse_rule;
   const obj = topo.objects.delegations;
   const delegFC = feature(topo, obj) as unknown as FeatureCollection<Polygon, DelegProps>;
-  delegFC.features.forEach((f) => (deleg[f.properties.id] = f.properties));
+  delegFC.features.forEach((f) => { deleg[f.properties.id] = f.properties; delegGeom[f.properties.id] = f; });
   ids.admin2 = delegFC.features.map((f) => f.properties.id);
 
   const hexFC: FeatureCollection<Polygon> = { type: 'FeatureCollection', features: [] };
@@ -407,6 +409,7 @@ async function init() {
   bindLevel();
   bindHover();
   buildSources();
+  $('#explorer-btn').addEventListener('click', toggleExplorer);
   await render();
 }
 
@@ -629,6 +632,7 @@ function clearHover() {
   if (hovered) for (const lv of ['h3', 'admin2'] as Level[]) map.removeFeatureState({ source: SRC[lv], id: hovered }, 'hover');
   hovered = null;
   $('#tooltip').classList.add('hidden');
+  exHighlight(null);
 }
 function unitHTML(id: string): string {
   const lvl = state.level;
@@ -687,6 +691,7 @@ function bindHover() {
         hovered = String(unit.id);
         map.setFeatureState({ source: SRC[state.level], id: hovered }, { hover: true });
       }
+      exHighlight(unit && state.level === 'admin2' ? String(unit.id) : null);
       tip.innerHTML = marker ? markerHTML(marker.layer.id, Number(marker.properties.i), false) : unitHTML(String(unit!.id));
     }
     tip.classList.remove('hidden');
@@ -702,6 +707,7 @@ function bindHover() {
     if (marker?.layer.id.startsWith('places-')) return openCard(await cityView(Number(marker.properties.i)));
     if (marker) return openCard(markerHTML(marker.layer.id, Number(marker.properties.i), true));
     if (unit) openCard(unitHTML(String(unit.id)));
+    if (unit && state.level === 'admin2') exHighlight(String(unit.id), false, true);
   });
 }
 function openCard(html: string) {
@@ -842,6 +848,45 @@ function closeCard() {
   $('#card').classList.add('hidden');
 }
 
+// ------------------------------------------------------------------ explorer panel (explorer.ts)
+function setLevel(lv: Level) {
+  if (state.level !== lv) $<HTMLButtonElement>(`#level button[data-level="${lv}"]`).click();
+}
+function fitDelegation(did: string) {
+  let [w, s, e, n] = [180, 90, -180, -90];
+  const walk = (c: unknown): void => {
+    if (typeof (c as number[])[0] === 'number') {
+      const [x, y] = c as number[];
+      [w, s, e, n] = [Math.min(w, x), Math.min(s, y), Math.max(e, x), Math.max(n, y)];
+    } else (c as unknown[]).forEach(walk);
+  };
+  walk(delegGeom[did].geometry.coordinates);
+  // keep the delegation clear of the explorer (inline-start) and the legend (inline-end)
+  const side = Math.min($('#explorer').getBoundingClientRect().width + 30, innerWidth / 2);
+  const other = Math.min($('#legend').getBoundingClientRect().width + 30, innerWidth / 4);
+  map.fitBounds([[w, s], [e, n]], { maxZoom: 9.5, duration: 600,
+    padding: { top: 110, bottom: 40, [rtl ? 'right' : 'left']: side, [rtl ? 'left' : 'right']: other } });
+}
+function toggleExplorer() {
+  if (explorerOpen()) return closeExplorer();
+  setLevel('admin2'); // the explorer compares delegations
+  openExplorer({
+    index, deleg, fmt, label, sourcesLine,
+    unitOf: (m) => (index.metrics[m]?.pct ? '%' : unit(index.metrics[m]?.unit ?? '')),
+    onHover: (did) => {
+      if (hovered) map.removeFeatureState({ source: SRC[state.level], id: hovered }, 'hover');
+      hovered = null;
+      if (did && state.level === 'admin2') map.setFeatureState({ source: 'deleg', id: (hovered = did) }, { hover: true });
+    },
+    onSelect: (did) => {
+      setLevel('admin2');
+      fitDelegation(did);
+      openCard(unitHTML(did));
+      exHighlight(did, false, true);
+    },
+  }, state.metric === 'score' ? `score:${state.active}` : state.metric);
+}
+
 // ------------------------------------------------------------------ sources panel
 function buildSources() {
   const dlg = $('#sources') as HTMLDialogElement;
@@ -873,6 +918,7 @@ function setupPage() {
   $('#level button[data-level="h3"]').textContent = t('hexagons');
   $('#level button[data-level="admin2"]').textContent = t('delegations');
   $('#sources-btn').textContent = t('sources_btn');
+  $('#explorer-btn').textContent = t('explorer_btn');
   const box = $('#lang');
   box.setAttribute('aria-label', t('lang_aria'));
   box.innerHTML = LANGS.map(([l, txt]) => `<button data-lang="${l}" class="${l === lang ? 'on' : ''}" lang="${l}">${txt}</button>`).join('');

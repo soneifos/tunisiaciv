@@ -97,7 +97,11 @@ Blocked: OpenAQ, GDELT, ONAGRI dam levels (agridata access) — carried over.
 
 ## Phase 5 — Game layer & polish
 - [ ] Advisors (Water, Economy, Culture, Science, Tourism…) generating short text from the data
-- [ ] Explorer: any metric → sortable table + scatter plot linked to the map
+- [x] Explorer: any metric → sortable table + scatter plot linked to the map — done 2026-12-09: 📊 panel
+      (`web/src/explorer.ts`, data `explorer.json` = 42 indicators + 8 lens scores × 264 delegations, 103 kB);
+      X/Y any indicator or lens score, governorate filter, Spearman ρ + n, automatic log axis for skewed
+      indicators (labelled), governorate-level columns flagged; hover ↔ map highlight both ways, click = zoom +
+      card. `make qa` checks explorer.json against the lens files.
 - [ ] "Where to live" score with user-adjustable weights
 - [ ] Drought advisor: dams + rainfall + vegetation (NDVI) by region
 - [x] i18n FR / AR (RTL) / EN — done 2026-12-09: `web/src/i18n.ts` (FR source dictionary; EN/AR typed so no key

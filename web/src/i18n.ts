@@ -109,6 +109,16 @@ const FR = {
   indicators_h: 'Indicateurs', th_indicator: 'Indicateur', th_level: 'Niveau', th_source: 'Source', th_period: 'Période',
   th_method: 'Méthode', hexagon: 'hexagone', delegation: 'délégation', upper_level: 'valeur de niveau supérieur',
   generated: 'Généré le {d}',
+  // explorer
+  explorer_btn: '📊 Explorateur', explorer_h: '📊 Explorateur des délégations', axis_x: 'Axe horizontal', axis_y: 'Axe vertical',
+  og_scores: 'Scores des lentilles (0–10)', og_metrics: 'Indicateurs', score_of: 'Score {l}',
+  all_govs: 'Tous les gouvernorats', th_deleg: 'Délégation', th_gov: 'Gouvernorat',
+  n_pairs: '{n} délégations sur {t} ont les deux valeurs', spearman: 'corrélation de rang (Spearman) ρ = {r}',
+  not_causal: 'Une corrélation décrit une association entre deux indicateurs, pas une cause.',
+  gov_level_note: '{m} : valeur de gouvernorat, partagée par toutes les délégations du gouvernorat (points alignés).',
+  log_axis: 'échelle logarithmique', too_few: 'Pas assez de délégations avec les deux valeurs pour tracer le nuage.',
+  explorer_hint: 'Survolez un point ou une ligne pour le repérer sur la carte ; cliquez pour ouvrir la fiche. Cliquez un en-tête pour trier.',
+  others_dimmed: 'les autres gouvernorats sont estompés',
 };
 type Key = keyof typeof FR;
 
@@ -192,6 +202,15 @@ const EN: Record<Key, string> = {
   indicators_h: 'Indicators', th_indicator: 'Indicator', th_level: 'Level', th_source: 'Source', th_period: 'Period',
   th_method: 'Method', hexagon: 'hexagon', delegation: 'delegation', upper_level: 'value of a larger unit',
   generated: 'Generated {d}',
+  explorer_btn: '📊 Explorer', explorer_h: '📊 Delegation explorer', axis_x: 'Horizontal axis', axis_y: 'Vertical axis',
+  og_scores: 'Lens scores (0–10)', og_metrics: 'Indicators', score_of: '{l} score',
+  all_govs: 'All governorates', th_deleg: 'Delegation', th_gov: 'Governorate',
+  n_pairs: '{n} of {t} delegations have both values', spearman: 'rank correlation (Spearman) ρ = {r}',
+  not_causal: 'A correlation describes an association between two indicators, not a cause.',
+  gov_level_note: '{m}: governorate value, shared by every delegation of the governorate (points line up).',
+  log_axis: 'log scale', too_few: 'Not enough delegations with both values to draw the scatter plot.',
+  explorer_hint: 'Hover a point or a row to find it on the map; click to open its card. Click a header to sort.',
+  others_dimmed: 'other governorates are dimmed',
 };
 
 const AR: Record<Key, string> = {
@@ -274,6 +293,15 @@ const AR: Record<Key, string> = {
   indicators_h: 'المؤشرات', th_indicator: 'المؤشر', th_level: 'المستوى', th_source: 'المصدر', th_period: 'الفترة',
   th_method: 'المنهجية', hexagon: 'سداسية', delegation: 'معتمدية', upper_level: 'قيمة وحدة أكبر',
   generated: 'تاريخ الإنشاء {d}',
+  explorer_btn: '📊 المستكشف', explorer_h: '📊 مستكشف المعتمديات', axis_x: 'المحور الأفقي', axis_y: 'المحور العمودي',
+  og_scores: 'نتائج العدسات (0–10)', og_metrics: 'المؤشرات', score_of: 'نتيجة {l}',
+  all_govs: 'كل الولايات', th_deleg: 'المعتمدية', th_gov: 'الولاية',
+  n_pairs: '{n} معتمدية من {t} لها القيمتان', spearman: 'معامل ارتباط الرتب (سبيرمان) ρ = {r}',
+  not_causal: 'الارتباط يصف علاقة بين مؤشرين، ولا يدل على السببية.',
+  gov_level_note: '{m}: قيمة على مستوى الولاية، مشتركة بين كل معتمديات الولاية (نقاط مصطفّة).',
+  log_axis: 'سلّم لوغاريتمي', too_few: 'لا توجد معتمديات كافية لها القيمتان لرسم السحابة.',
+  explorer_hint: 'مرّر المؤشر فوق نقطة أو سطر لتحديد موقعه على الخريطة، وانقر لفتح البطاقة. انقر على عنوان عمود للترتيب.',
+  others_dimmed: 'الولايات الأخرى باهتة',
 };
 
 const DICT: Record<Lang, Record<Key, string>> = { fr: FR, en: EN, ar: AR };

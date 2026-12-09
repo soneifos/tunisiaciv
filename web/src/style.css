@@ -17,7 +17,7 @@ html, body { margin: 0; height: 100%; font-family: var(--serif); color: var(--in
 }
 .ar { font-family: var(--arabic); }
 .lat { font-family: var(--serif); }
-html:lang(ar) body, html:lang(ar) .lens, html:lang(ar) #level button, html:lang(ar) #sources-btn { font-family: var(--arabic); }
+html:lang(ar) body, html:lang(ar) .lens, html:lang(ar) #level button, html:lang(ar) #sources-btn, html:lang(ar) #explorer-btn { font-family: var(--arabic); }
 
 .panel {
   background: linear-gradient(180deg, var(--parchment), var(--parchment-2));
@@ -53,17 +53,17 @@ html:lang(ar) body, html:lang(ar) .lens, html:lang(ar) #level button, html:lang(
 .lens:disabled { opacity: .45; cursor: not-allowed; }
 .lens .soon { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: #e3b341; }
 #level { display: flex; border: 1px solid rgba(227,179,65,.45); border-radius: 18px; overflow: hidden; }
-#level button, #sources-btn {
+#level button, #sources-btn, #explorer-btn {
   font: 14px var(--serif); color: var(--parchment); background: transparent; border: 0; padding: 6px 12px; cursor: pointer;
 }
 #level button.on { background: #e3b341; color: var(--ink); }
-#sources-btn { border: 1px solid rgba(227,179,65,.45); border-radius: 18px; }
+#sources-btn, #explorer-btn { border: 1px solid rgba(227,179,65,.45); border-radius: 18px; }
 #lang { display: flex; border: 1px solid rgba(227,179,65,.45); border-radius: 18px; overflow: hidden; }
 #lang button { font: 14px var(--serif); color: var(--parchment); background: transparent; border: 0; padding: 6px 10px; cursor: pointer; min-width: 34px; }
 #lang button:lang(ar) { font-family: var(--arabic); }
 #lang button.on { background: #e3b341; color: var(--ink); }
 #lang button:hover:not(.on) { background: rgba(227, 179, 65, .2); }
-#sources-btn:hover, #level button:hover:not(.on) { background: rgba(227, 179, 65, .2); }
+#sources-btn:hover, #explorer-btn:hover, #level button:hover:not(.on) { background: rgba(227, 179, 65, .2); }
 
 #legend { position: absolute; inset-inline-end: 12px; top: var(--below-bar, 84px); width: 310px; padding: 14px 16px; z-index: 4; max-height: calc(100% - var(--below-bar, 84px) - 16px); overflow: auto; }
 #legend h2 { margin: 0 0 8px; font-size: 18px; font-variant: small-caps; }
@@ -135,3 +135,35 @@ ul.people li { padding: 2px 0; border-bottom: 1px dotted rgba(107,84,52,.35); di
 .aqi { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1px solid rgba(59, 42, 23, 0.6); vertical-align: -1px; }
 /* Arabic: attribution moves bottom-left; MapLibre sets both left and right on its button, and in RTL `right` wins */
 .maplibregl-ctrl-bottom-left .maplibregl-ctrl-attrib-button { right: auto; }
+
+/* explorer panel (explorer.ts): inline-start side, the card moves next to it */
+#explorer { position: absolute; inset-inline-start: 12px; top: var(--below-bar, 84px); bottom: 12px; z-index: 7;
+  width: min(600px, calc(100% - 24px)); padding: 14px 16px; display: flex; flex-direction: column; font-size: 13px; }
+#explorer h2 { margin: 0 0 8px; font-size: 18px; font-variant: small-caps; padding-inline-end: 24px; }
+body.exploring #card { inset-inline-start: calc(min(600px, 100% - 24px) + 24px); }
+.ex-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+.ex-controls label { display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--ink-soft); }
+.ex-controls label.wide { grid-column: 1 / -1; }
+.ex-controls select { font: 13px var(--serif); color: var(--ink); background: #fbf5e3; border: 1px solid var(--ink-soft); border-radius: 4px; padding: 3px 4px; }
+html:lang(ar) .ex-controls select { font-family: var(--arabic); }
+.ex-chart { position: relative; margin-top: 8px; }
+.ex-chart svg { display: block; width: 100%; height: auto; background: rgba(255, 250, 235, .55); border-radius: 4px; }
+.ex-chart .grid line { stroke: var(--ink-soft); stroke-opacity: .18; stroke-width: 1; }
+.ex-chart .grid text { font: 10px var(--serif); fill: var(--ink-soft); }
+.ex-chart .title { font: 11px var(--serif); fill: var(--ink); }
+html:lang(ar) .ex-chart .title { font-family: var(--arabic); }
+.ex-chart .dots circle { fill-opacity: .75; stroke: #fbf5e3; stroke-width: 1; }
+.ex-chart .dots circle.dim { fill-opacity: .14; stroke-opacity: .3; }
+.ex-chart .hot { pointer-events: none; }
+.ex-tip { position: absolute; pointer-events: none; background: #fbf5e3; border: 1px solid var(--ink-soft); border-radius: 4px;
+  padding: 4px 7px; font-size: 12px; line-height: 1.35; box-shadow: 0 2px 6px rgba(0,0,0,.2); max-width: 300px; }
+.ex-notes .stats { margin: 6px 0 0; font-size: 12px; }
+.ex-notes p.src { margin: 4px 0 0; }
+.ex-table { flex: 1; min-height: 120px; overflow: auto; margin-top: 8px; border-top: 1px solid var(--ink-soft); }
+.ex-table table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.ex-table th { position: sticky; top: 0; background: var(--parchment-2); text-align: start; padding: 4px 6px; cursor: pointer;
+  border-bottom: 1px solid var(--ink-soft); font-weight: 600; user-select: none; }
+.ex-table td { padding: 2px 6px; border-bottom: 1px dotted rgba(107, 84, 52, .35); }
+.ex-table .num { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ex-table tbody tr { cursor: pointer; }
+.ex-table tbody tr:hover, .ex-table tbody tr.hot { background: rgba(227, 179, 65, .3); }

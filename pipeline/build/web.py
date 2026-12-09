@@ -5,6 +5,7 @@ Outputs
   geo/hexes.json              H3 cells: id, parent delegation index, terrain code
   lenses/<id>.json            per lens/view: score + component metric values per unit (admin2, h3)
   index.json                  lens/view definitions, metric metadata, terrain legend
+  explorer.json               every delegation x (metric, lens score), column arrays for the Explorer panel
   provenance.json             every metric -> source_id, period, level, method; every source -> url, license
 Also prints a coverage report (nulls per lens per governorate) and the population sanity check.
 """
@@ -245,6 +246,7 @@ def main() -> None:
              "lenses": [], "views": [], "metrics": {}, "terrain": TERRAIN_LABELS,
              "census_total_2024": CENSUS_2024_TOTAL, "planned": planned}
     coverage, hex_cov = {}, {}
+    scores_admin2 = {}  # lens id -> delegation score (Explorer)
     gov_of = deleg.set_index("unit_id")["gov_fr"]
 
     for lid, lens in cfg["lenses"].items():
@@ -264,6 +266,8 @@ def main() -> None:
                                     "metrics": {m: series_dict(wide[level][m]) for m in avail}}
             if level == "admin2":
                 coverage[lid] = score[score.isna()].index.tolist() if avail else []
+                if avail:
+                    scores_admin2[lid] = score
             elif avail:
                 nul = set(score[score.isna()].index)
                 hex_cov[lid] = (len(nul & sparse_ids), len(nul - sparse_ids))
@@ -314,6 +318,14 @@ def main() -> None:
         if not s.get("license") or str(s.get("license")).startswith("TODO"):
             print(f"  WARNING source {sid} has no license recorded")
     write_json("index.json", index)
+    # Explorer: one column per metric / lens score, aligned on the delegation order of geo/delegations.topo.json
+    units = deleg.unit_id.tolist()
+    col = lambda s, nd: [rnd(v, nd) for v in s.reindex(units)]  # noqa: E731
+    write_json("explorer.json", {
+        "units": units,
+        "metrics": {m: col(wide["admin2"][m], 6) for m in index["metrics"]
+                    if not reg[m].get("live") and m in wide["admin2"].columns},
+        "scores": {lid: col(sc, 3) for lid, sc in scores_admin2.items()}})
     write_json("provenance.json", prov)
 
     # coverage report (rule 4: never skip regions silently)
