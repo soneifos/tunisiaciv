@@ -273,6 +273,19 @@ metrics:
       h3: {source_id: ins_poverty_map, from_level: admin2,
            method: "Value of the hexagon's delegation (no sub-delegation estimate)"}
 
+  voter_turnout:
+    label: {fr: Participation électorale, ar: نسبة الإقبال على التصويت, en: Voter turnout}
+    unit: "%"
+    pct: true
+    period: "Présidentielle 2024 (6 octobre)"
+    by_level:
+      admin1: {source_id: isie,
+               method: "Voters / registered voters in Tunisia per regional election body (one per governorate), ISIE report on the 2024 presidential election, p. 219 (scanned table, transcribed and checked against OCR); participation only, no candidate results"}
+      admin2: {source_id: isie, from_level: admin1,
+               method: "Value of the delegation's governorate (ISIE publishes turnout by governorate)"}
+      h3: {source_id: isie, from_level: admin1,
+           method: "Value of the hexagon's governorate (ISIE publishes turnout by governorate)"}
+
   mines_energy_sites:
     label: {fr: "Mines, carrières et énergie", ar: "المناجم والمقاطع والطاقة", en: "Mines, quarries & energy"}
     unit: sites

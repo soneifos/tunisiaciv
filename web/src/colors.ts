@@ -16,6 +16,8 @@ export const RAMPS: Record<string, string[]> = {
   culture: ['#f9eef2', '#ecbfd2', '#d987ad', '#b0507f', '#6e2450'],
   faith: ['#eef6f4', '#b9dcd4', '#7cbcae', '#418d7f', '#1c574c'],
   amenities: ['#fdeeee', '#f4bdb7', '#e58377', '#c04f44', '#7e2620'],
+  // neutral grey-green: no colour associated with a party or camp
+  civic: ['#e8e8dc', '#b6bcaa', '#868f7f', '#586256', '#30382f'],
 };
 // metric -> ramp for raw-metric views
 export const METRIC_RAMP: Record<string, string> = {

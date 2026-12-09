@@ -138,3 +138,11 @@ terrain also has a glyph on the map (zoom ≥ 7) and its name in the legend and 
 - Gold = night lights 50 % + household equipment 30 % + poverty 20 % (linear, inverted: 0 % poverty = 10).
   The small weight reflects its age (2015); it is the latest delegation-level poverty figure INS has published.
 - Map colours: darker = less poverty, like the other lower-is-better metrics.
+
+### Phase 3 — participation (view, not a yield)
+- `voter_turnout`: share of registered voters in Tunisia who voted in the 6 October 2024 presidential election,
+  per regional election body (= governorate), from the ISIE report (p. 219). Shown as its own "Participation" view
+  with a neutral grey-green ramp; it does not feed any lens score. Candidate results are deliberately not shown.
+- Delegations and hexes display their governorate's value with a "gouvernorat" badge.
+- The report is scanned: values are kept in `data/manual/isie_presidentielle_2024_turnout.csv` (transcribed, then
+  matched digit for digit by an independent OCR pass); the processor checks each row's Arabic name against COD-AB.

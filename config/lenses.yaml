@@ -55,3 +55,7 @@ views:
     label: {fr: Climat, ar: المناخ, en: Climate}
     icon: "🌦️"
     metrics: [rainfall_annual, temp_mean_annual, temp_max_warmest_month, temp_min_coldest_month]
+  civic:
+    label: {fr: Participation, ar: المشاركة, en: Turnout}
+    icon: "🗳️"
+    metrics: [voter_turnout]

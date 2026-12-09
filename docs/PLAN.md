@@ -54,7 +54,9 @@ Tick boxes as you go. Each phase must end with a working map.
       municipality) and the official per-municipality files cover 32/350 communes and are offline (see sources.yaml)
 - [x] INS poverty map (Sept 2020; ENBCNV 2015 + RGPH 2014): poverty rate for the 264 delegations, parsed from the
       PDF annex, in Gold (20 %, lower is better). No newer delegation-level estimate is published.
-- [ ] ISIE: turnout by constituency (neutral, factual)
+- [x] ISIE: turnout of the 2024 presidential election by governorate (regional election bodies; no candidate
+      results), new "Participation" view. Scanned report table transcribed + checked against OCR. Turnout by
+      constituency/delegation is not published in a usable form.
 
 ## Phase 4 — Live layers
 - [ ] GitHub Action (daily) refreshing: ONAGRI dam levels, NASA FIRMS fires, GDELT news counts

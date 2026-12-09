@@ -119,11 +119,21 @@ official_tunisia:
       hosted on app.openbaladiati.tn, which no longer resolves (the openbaladiati.tn domain now hosts unrelated
       content); the Internet Archive holds 14 of them. No national-coverage source -> no municipal budget layer.
   isie:
-    name: ISIE election results (turnout)
-    url: https://www.isie.tn
+    name: ISIE — Instance Supérieure Indépendante pour les Élections
+    url: https://www.isie.tn/ar/الانتخابات/الانتخابات-الرئاسية-2024/
     access: pdf
-    level: constituency
-    status: todo
+    level: admin1 (regional election bodies = governorates)
+    license: Official public documents of the ISIE — reused with citation of the source
+    citation: ISIE, تقرير الانتخابات الرئاسية لسنة 2024 (March 2025), p. 219; décision 552/2024 (final results)
+    accessed: 2026-12-08
+    notes: >-
+      Turnout of the 6 Oct 2024 presidential election by regional election body (24, one per governorate), voters
+      in Tunisia only (domestic turnout 29.7 %; national incl. abroad 28.8 % = 2,808,548 / 9,753,217). The report is
+      scanned (no text layer, ~340 MB): the 24 values were transcribed to data/manual/isie_presidentielle_2024_turnout.csv
+      and matched digit for digit by an independent tesseract OCR of the page; Arabic names are checked against
+      COD-AB governorate names at processing. Candidate results are deliberately not used (neutral, participation
+      only). Turnout by the 27 legislative constituencies / delegations is not published in a usable form.
+    status: processed
 
 global_raster:
   worldpop:
