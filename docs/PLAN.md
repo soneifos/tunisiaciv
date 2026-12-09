@@ -72,6 +72,9 @@ transport (data.transport.tn not answering).
       constituency/delegation is not published in a usable form.
 
 ## Phase 4 — Live layers
+Closed 2026-12-09 (`make all` OK, QA 0 problems, 43 tests). Live in the browser: weather, air quality (CAMS
+model), "Plage" lens; daily Action: FIRMS fires (waiting for the FIRMS_MAP_KEY secret + re-enabling the workflow).
+Blocked: OpenAQ, GDELT, ONAGRI dam levels (agridata access) — carried over.
 - [x] NASA FIRMS fires: daily GitHub Action (`live_firms`, VIIRS NOAA-20/21, last 10 days, inside Tunisia) →
       `live/fires.json`; fixed heat sources (flares, plants) flagged with NASA's own "static source" type from a
       year of archive (150 cells). Action needs the FIRMS_MAP_KEY repository secret, then re-enabling
