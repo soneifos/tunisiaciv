@@ -178,3 +178,12 @@ terrain also has a glyph on the map (zoom ≥ 7) and its name in the legend and 
 - All candidate types are counted, as in the official figure; independent candidates (12.6 % pass) and private
   school candidates (23 %) pass far less often than public school pupils (61.7 %), and their share differs by
   region.
+
+### Phase 3 — protected monuments (Culture)
+- `protected_monuments`: count of monuments on the Institut National du Patrimoine register (list of 2020, 929
+  entries), placed by their coordinates; a monument whose point lies in another governorate than the one listed is
+  not counted (10). The register is complete by definition, so a delegation without a listed monument has 0.
+- Culture = Wikidata heritage sites 0.5 + protected monuments 0.3 + museums & theatres 0.3 + hotels 0.2
+  (normalised: 38 / 23 / 23 / 15 %). The two heritage measures overlap on purpose: Wikidata is broader (ksour,
+  archaeological sites) but uneven, the INP register is official but limited to classified buildings.
+- Top: Tunis Médina (75), Kairouan Nord (54), Téboursouk (50, Dougga).

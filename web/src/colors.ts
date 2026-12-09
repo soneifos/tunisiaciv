@@ -36,6 +36,7 @@ export const METRIC_RAMP: Record<string, string> = {
   schools_per_1000: 'science',
   bac_pass_rate: 'science',
   heritage_sites: 'culture',
+  protected_monuments: 'culture',
   museums_theatres: 'culture',
   hotels: 'culture',
   places_of_worship_density: 'faith',

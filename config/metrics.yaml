@@ -187,6 +187,13 @@ metrics:
     source_id: wikidata
     scale: log
     method: "Count of Wikidata items: archaeological sites, ancient cities, ksour, forts, Roman monuments, listed monuments (excl. religious buildings)"
+  protected_monuments:
+    label: {fr: Monuments classés, ar: المعالم المصنفة, en: Protected monuments}
+    unit: monuments
+    period: "Liste de l'INP, 2020"
+    source_id: inp_monuments
+    scale: log
+    method: "Count of monuments on the Institut National du Patrimoine list of protected monuments (classified 1891-2010s), placed by their coordinates; 10 of 929 not counted because their point lies in another governorate than the one listed"
   historic_religious_sites:
     label: {fr: Sites religieux historiques, ar: المواقع الدينية التاريخية, en: Historic religious sites}
     unit: sites

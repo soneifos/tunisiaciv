@@ -110,8 +110,13 @@ official_tunisia:
     level: point
     license: "other-open (catalogue licence id)"
     accessed: 2026-12-08
-    notes: 929 protected monuments with DMS coordinates and classification date (list of 2020).
-    status: todo
+    notes: >-
+      929 protected monuments with coordinates (degrees-minutes-seconds in several spellings, or decimal) and
+      classification date (list of 2020). File hosted on openculture.gov.tn (answers on http, not on https).
+      919 placed by point (3 Kerkennah points just off the coastline snapped within 2 km); 10 dropped because the
+      point falls in another governorate than the one listed (5 at Ksar Ezzit: listed Nabeul, point in Zaghouan).
+      Tataouine and Sidi Bouzid have no listed monument.
+    status: processed
   onagri:
     name: ONAGRI — situation des barrages (crop production is under agridata_crops)
     url: https://catalog.agridata.tn/fr/dataset/barrages

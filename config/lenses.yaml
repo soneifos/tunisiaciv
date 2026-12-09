@@ -23,7 +23,8 @@ lenses:
   culture:
     label: {fr: Culture, ar: الثقافة, en: Culture}
     icon: "🎭"
-    metrics: {heritage_sites: 0.5, museums_theatres: 0.3, hotels: 0.2}
+    # protected_monuments (official INP register) complements heritage_sites (Wikidata, broader but uneven)
+    metrics: {heritage_sites: 0.5, protected_monuments: 0.3, museums_theatres: 0.3, hotels: 0.2}
   faith:
     label: {fr: Foi, ar: الإيمان, en: Faith}
     icon: "🕌"

@@ -50,7 +50,7 @@ Tick boxes as you go. Each phase must end with a working map.
 - [x] Official schools (moe_schools) → Science, replacing OSM schools: 6,146 public schools placed (OSM had
       2,869); private schools not published with coordinates
 - [x] Bac 2024 pass rate by governorate (moe_bac) → Science (weight 0.2; national 55.60 % reproduced)
-- [ ] INP protected monuments (inp_monuments) → Culture
+- [x] INP protected monuments (inp_monuments) → Culture (919 of 929 placed; weight 0.3)
 - [ ] ONAGRI: dam-by-dam reserves → "Fresh Water" resource (WAITING: agridata.tn dataset is private, access
       requested 2026-12-08)
 - [x] Crop production by governorate (DGEDA via catalog.agridata.tn): "Agriculture" view with oil olives
