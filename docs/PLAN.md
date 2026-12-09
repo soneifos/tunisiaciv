@@ -81,7 +81,9 @@ transport (data.transport.tn not answering).
 - [x] "Plage" lens (live, in the browser): Open-Meteo marine (sea temperature, max waves) + forecast (max air
       temperature) for one coastline point per coastal delegation (72, COD-AB coastline); absolute 0–10 comfort
       score, 3 days; coastal hexes only. Replaces Copernicus Marine (no credentials needed)
-- [ ] OpenAQ air quality where sensors exist
+- [ ] ~~OpenAQ air quality where sensors exist~~ blocked: only 1 sensor in Tunisia (private, low-cost, silent
+      since 2025-12-23). Possible substitute: CAMS model (Open-Meteo air quality, ~10 km, client-side), labelled
+      as modelled
 - [x] Ookla open data (quarterly) → "Internet" view: fixed and mobile download speed per delegation
       (2025 Q4 – 2026 Q3, 1.42 M tests, read remotely with DuckDB); kept out of the Science score (few-test
       delegations would void it); CC BY-NC-SA 4.0

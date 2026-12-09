@@ -406,10 +406,11 @@ live:
     url: https://openaq.org
     access: api
     notes: >-
-      free API key -> local .env + GitHub secret OPENAQ_KEY. Key validated 2026-12-08, but the v3 API
-      lists only 1 location in Tunisia (iso=TN): an air-quality lens would cover almost nothing — show as
-      point markers only, never interpolated.
-    status: todo (key ok, very sparse)
+      free API key -> local .env (OPENAQ_KEY). Re-checked 2026-12-09: the v3 API lists 1 location in Tunisia
+      (iso=TN), a low-cost AirGradient sensor near Gafsa (CC BY 4.0) whose last reading is 2025-12-23. Not shown:
+      the data is a year old, and a single consumer sensor named after a person is most likely at a private
+      home. Re-check later if official monitoring stations (ANPE) start publishing to OpenAQ.
+    status: blocked (1 sensor in Tunisia, silent since 2025-12-23)
   gdelt:
     name: GDELT news events by location
     url: https://www.gdeltproject.org
