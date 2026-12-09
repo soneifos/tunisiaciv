@@ -17,6 +17,18 @@ boundaries:
       adm3 = 264 delegations, adm4 = 2084 secteurs. Project admin1 = COD-AB adm2, admin2 = COD-AB adm3.
       INS 2024 lists 279 delegations (15 created after 2022); census data is re-aggregated to the 264.
     status: processed
+  natural_earth:
+    name: Natural Earth 1:10m — bathymetry and admin-0 countries (v5)
+    url: https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-bathymetry/
+    access: download
+    level: background
+    license: Public domain (Natural Earth terms of use; no permission or credit required)
+    citation: Made with Natural Earth. Free vector and raster map data @ naturalearthdata.com
+    accessed: 2026-12-09
+    notes: >-
+      Map background only (web/public/data/geo/context.json): neighbouring countries' land and sea depth bands
+      (200, 1000, 2000, 3000, 4000 m), clipped to the map's pan limits. No metric uses it.
+    status: processed
   geoboundaries:
     name: geoBoundaries (backup / cross-check)
     url: https://www.geoboundaries.org

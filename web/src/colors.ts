@@ -4,6 +4,9 @@
 export const FOG = '#7a6e55';
 export const NO_DATA = '#d9d2c3';
 export const INK = '#3b2a17';
+// sea by depth (Natural Earth bands): shelf, then deeper than 200, 1000, 2000, 3000, 4000 m
+export const SEA = ['#6a96a0', '#55828f', '#467181', '#3a6273', '#305466', '#28485a'];
+export const SEA_GLOW = '#e4f1ea';
 
 export const RAMPS: Record<string, string[]> = {
   food: ['#f2f0c8', '#cfe08a', '#93bd52', '#5a8f2e', '#2c5a16'],

@@ -5,7 +5,7 @@ import { cellToBoundary, cellToLatLng } from 'h3-js';
 import { feature, mesh } from 'topojson-client';
 import type { Topology, GeometryCollection } from 'topojson-specification';
 import type { Feature, FeatureCollection, Polygon, Point } from 'geojson';
-import { FOG, INK, NO_DATA, REVERSED, TERRAIN_STYLE, rampFor } from './colors';
+import { FOG, INK, NO_DATA, REVERSED, SEA, SEA_GLOW, TERRAIN_STYLE, rampFor } from './colors';
 import {
   getJSON, getLens, setUnitOrder, type Hexes, type I18n, type Index, type Fires, type LensData, type Level, type Markers, type Provenance, type Values,
 } from './data';
@@ -114,8 +114,9 @@ async function liveLens(id: string): Promise<LensData> {
 const TUNISIA: [[number, number], [number, number]] = [[7.4, 30.1], [11.7, 37.6]];
 const map = new MLMap({
   container: 'map',
-  style: { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': FOG } }] },
+  style: { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': SEA[0] } }] },
   bounds: TUNISIA,
+  maxBounds: [[2.5, 26.5], [17, 41]], // extent of geo/context.json (pipeline/build/context.py)
   // the legend sits on the inline-end side (right, or left in Arabic); the card and attribution on the other one
   fitBoundsOptions: { padding: narrow() ? 20 : { top: 90, bottom: 30, [rtl ? 'right' : 'left']: 30, [rtl ? 'left' : 'right']: 340 } },
   attributionControl: false,
@@ -245,6 +246,24 @@ function airImage(aqi: number | null): ImageData {
   ctx.fillText(t, 20, h / 2 + 1);
   return ctx.getImageData(0, 0, c.width, c.height);
 }
+// faint wave marks for the sea (drawn between the depth bands and the land)
+function wavesImage(): ImageData {
+  const n = 64;
+  const c = document.createElement('canvas');
+  c.width = c.height = n;
+  const ctx = c.getContext('2d')!;
+  ctx.strokeStyle = 'rgba(228, 241, 234, 0.22)';
+  ctx.lineWidth = 1.6;
+  ctx.lineCap = 'round';
+  for (const [x, y] of [[8, 14], [40, 30], [16, 50], [50, 58]]) {
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + 4, y - 4, x + 8, y);
+    ctx.quadraticCurveTo(x + 12, y + 4, x + 16, y);
+    ctx.stroke();
+  }
+  return ctx.getImageData(0, 0, n, n);
+}
 function hatchImage(): ImageData {
   const c = document.createElement('canvas');
   c.width = c.height = 16;
@@ -356,12 +375,13 @@ function applyMarkerVisibility() {
 }
 
 async function init() {
-  const [idx, hexes, topo, pv, mk] = await Promise.all([
+  const [idx, hexes, topo, pv, mk, ctx] = await Promise.all([
     getJSON<Index>('index.json'),
     getJSON<Hexes>('geo/hexes.json'),
     getJSON<Topology<{ delegations: GeometryCollection<DelegProps> }>>('geo/delegations.topo.json'),
     getJSON<Provenance>('provenance.json'),
     getJSON<Markers>('markers.json'),
+    getJSON<FeatureCollection>('geo/context.json'),
     // refreshed daily by the GitHub Action; if missing the layer is empty and says so
     getJSON<Fires>('live/fires.json').then((f) => (fires = f)).catch(() => {
       MARKER_GROUPS.fires.label = t('fires_unavailable');
@@ -403,6 +423,17 @@ async function init() {
   map.addSource('gov-lines', { type: 'geojson', data: mesh(topo, obj, diffGov) });
   map.addSource('outline', { type: 'geojson', data: mesh(topo, obj, (a, b) => a === b) });
 
+  // background (Natural Earth): sea depth bands, surf glow along every coast, then land in the fog colour
+  map.addSource('context', { type: 'geojson', data: ctx });
+  ['d200', 'd1000', 'd2000', 'd3000', 'd4000'].forEach((k, i) => map.addLayer({ id: `sea-${k}`, type: 'fill', source: 'context',
+    filter: ['==', ['get', 'k'], k], paint: { 'fill-color': SEA[i + 1], 'fill-antialias': false } }));
+  map.addImage('waves', wavesImage(), { pixelRatio: 2 });
+  map.addLayer({ id: 'sea-waves', type: 'background', paint: { 'background-pattern': 'waves' } });
+  map.addLayer({ id: 'coast-glow', type: 'line', source: 'context', filter: ['==', ['get', 'k'], 'land'],
+    paint: { 'line-color': SEA_GLOW, 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 12, 10, 26], 'line-blur': ['interpolate', ['linear'], ['zoom'], 5, 10, 10, 20], 'line-opacity': 0.5 } });
+  map.addLayer({ id: 'coast-surf', type: 'line', source: 'context', filter: ['==', ['get', 'k'], 'land'],
+    paint: { 'line-color': SEA_GLOW, 'line-width': 2.4, 'line-opacity': 0.55 } });
+  map.addLayer({ id: 'land', type: 'fill', source: 'context', filter: ['==', ['get', 'k'], 'land'], paint: { 'fill-color': FOG } });
   map.addLayer({ id: 'outline-glow', type: 'line', source: 'outline',
     paint: { 'line-color': '#f3e3b8', 'line-width': 10, 'line-blur': 8, 'line-opacity': 0.55 } });
   // units outside the range picked on the legend histogram fade (feature-state 'out')
