@@ -5,6 +5,8 @@ data: the 2024 census, satellites, OpenStreetMap, ministries' open data. Pick a 
 Jobs, Water…) and the country is coloured by it; click a town to see how it compares with the rest of Tunisia.
 Inspired by Andrej Karpathy's [usaciv](https://karpathy.ai/usaciv).
 
+**▶ Open the map: [soneifos.github.io/tunisiaciv](https://soneifos.github.io/tunisiaciv/)**
+
 > 🇫🇷 La vraie Tunisie dessinée comme un jeu de stratégie, à partir de données publiques (recensement 2024,
 > satellites, OpenStreetMap, open data des ministères). Interface en français, arabe et anglais.
 >

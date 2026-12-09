@@ -145,17 +145,15 @@ Blocked: OpenAQ, GDELT, ONAGRI dam levels (agridata access) — carried over.
     < 30 tests); census total OK; outliers re-read in the raw files (age bands: Bab Bhar, Hassi El Ferid;
     electricity: Djebel Jelloud 92.56 %); all 18 lenses/views rendered in FR / AR / EN, no console errors;
     tooltips show both names and the source; every web file < 400 kB
-- [ ] Mobile layout, performance pass, deploy
+- [x] Mobile layout, performance pass, deploy
   - [x] mobile (2026-12-09): compact bar, scrolling lens strip, folding legend sheet, full-width card and
         explorer, map fitted between bar and legend, tap = card (no hover tooltips on touch screens)
   - [x] performance (2026-12-09): lens files store arrays aligned on hexes.json (`delegations`, `cells`):
         all lens files 985 → 427 kB gzip, terrain (first view) 199 → ~100 kB; QA checks the alignment
-  - [ ] deploy — ready, waiting for a hosting choice (2026-12-09). The repo is private; GitHub Pages on a
-        free plan needs a public repo. `.github/workflows/deploy.yml` builds web/ and publishes web/dist; its
-        jobs are skipped until the repo variable PAGES_ENABLED is "true". Options: (a) make the repo public
-        (no secret in the history; commit author e-mails become visible) + Settings > Pages > GitHub Actions;
-        (b) Cloudflare Pages with a CLOUDFLARE_API_TOKEN secret (repo stays private, workflow to adapt);
-        (c) GitHub Pro. Production build checked under a sub-path (/tunisiaciv/), desktop + phone, FR/AR/EN.
+  - [x] deploy (2026-12-09): repository made public (history rewritten to the GitHub no-reply author address,
+        MIT licence for the code), GitHub Pages via `.github/workflows/deploy.yml` (variable PAGES_ENABLED=true):
+        https://soneifos.github.io/tunisiaciv/ — redeployed on every push touching web/ and after each refresh.
+        Daily fires refresh (`refresh.yml`) still disabled: to enable once the FIRMS_MAP_KEY secret is confirmed.
 
 ## Stretch ideas
 - [ ] 2014 → 2024 "turns": replay a decade of change with a turn slider
