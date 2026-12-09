@@ -506,7 +506,7 @@ async function init() {
     getJSON<Markers>('markers.json'),
     getJSON<FeatureCollection>('geo/context.json'),
     // national figures for the top bar; if missing the bar stays empty (nothing invented)
-    getJSON<{ items: NatItem[] }>('national.json').then((n) => (national = n.items)).catch((e) => console.warn('national.json unavailable:', e)),
+    getJSON<{ items: NatItem[]; ages: Record<string, number> }>('national.json').then((n) => { national = n.items; natAges = n.ages; }).catch((e) => console.warn('national.json unavailable:', e)),
     // refreshed daily by the GitHub Action; if missing the layer is empty and says so
     getJSON<Fires>('live/fires.json').then((f) => (fires = f)).catch(() => {
       MARKER_GROUPS.fires.label = t('fires_unavailable');
@@ -1158,16 +1158,77 @@ const km = (a: [number, number], b: [number, number]) => {
   return 2 * R * Math.asin(Math.sqrt(h));
 };
 
+// rank among the delegations that have a value (1 = highest; equal values share a rank)
+function rankOf(col: (number | null)[], i: number): { r: number; n: number } | null {
+  const v = col[i];
+  if (v == null) return null;
+  const vals = col.filter((x): x is number => x != null);
+  return { r: 1 + vals.filter((x) => x > v).length, n: vals.length };
+}
+// medals only for yield scores (higher = better); indicators get a plain rank "from the highest"
+const MEDALS = ['🥇', '🥈', '🥉'];
+const rankHi = (rk: { r: number; n: number } | null) => (rk == null ? '' : t('rank_hi', { r: rk.r, n: rk.n }));
+const medal = (rk: { r: number; n: number } | null) =>
+  rk == null ? '' : `${rk.r <= 3 ? `${MEDALS[rk.r - 1]} ` : ''}${t('gov_rank', { r: rk.r, n: rk.n })}`;
+// one figure per age band (colour + size; the table beside it names each band)
+const fig = (k: number) => `<svg class="fig f${k}" viewBox="0 0 10 20" aria-hidden="true"><circle cx="5" cy="3.2" r="2.7"/><path d="M1.6 7h6.8l-.9 6.4H6.4L6 20H4l-.4-6.6H2.5z"/></svg>`;
+const AGES: [string, string][] = [['age_0_14_share', fig(0)], ['age_15_59_share', fig(1)], ['age_60_plus_share', fig(2)]];
+// 20 figures, one per 5 % of residents (largest remainder, so they always add up to 20)
+function pictogram(shares: number[]): string {
+  const raw = shares.map((x) => x * 20), n = raw.map(Math.floor);
+  const order = raw.map((x, k) => [x - n[k], k]).sort((a, b) => b[0] - a[0]);
+  for (let k = 0; n.reduce((a, b) => a + b, 0) < 20; k++) n[order[k][1]]++;
+  return n.map((c, k) => fig(k).repeat(c)).join('');
+}
+// the delegation against Tunisia: rates with a national value and a delegation leaderboard, then the age bands;
+// "standout" = the one furthest from the national value, in standard deviations across delegations
+async function compareHTML(did: string): Promise<{ tiles: string; ages: string; standout: string; metrics: string[] }> {
+  const ex = await explorerData();
+  const i = ex.units.indexOf(did);
+  const rows = [
+    ...national.filter((it) => !it.gov_only && natPct(it.metric)).map((it) => ({ m: it.metric, icon: it.icon, nat: it.value })),
+    ...AGES.map(([m, icon]) => ({ m, icon, nat: natAges[m] })),
+  ].filter((x) => x.nat != null && ex.metrics[x.m]).map((x) => {
+    const col = ex.metrics[x.m], v = col[i] ?? null;
+    const vals = col.filter((y): y is number => y != null);
+    const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+    const sd = Math.sqrt(vals.reduce((a, b) => a + (b - mean) ** 2, 0) / vals.length);
+    return { ...x, v, rk: rankOf(col, i), z: v == null || !sd ? 0 : (v - x.nat) / sd };
+  });
+  const diff = (v: number, nat: number) => {
+    const pts = nf(1).format(Math.abs(v - nat) * 100);
+    return v > nat ? `▲ ${t('cmp_above', { p: pts })}` : v < nat ? `▼ ${t('cmp_below', { p: pts })}` : t('cmp_same');
+  };
+  const rates = rows.filter((x) => !AGES.some(([m]) => m === x.m));
+  const tiles = rates.map((x) => `<div class="tile"><div class="tl">${x.icon} ${esc(label(x.m))}</div>
+    <div class="tv">${natVal(x.m, x.v)}</div><div class="tn">${t('cmp_tn', { v: pct1(x.nat) })}</div>
+    ${x.v == null ? '' : `<div class="td">${diff(x.v, x.nat)}</div>`}</div>`).join('');
+  const ages = rows.filter((x) => AGES.some(([m]) => m === x.m));
+  const agesHTML = ages.every((x) => x.v != null)
+    ? `<div class="pg" role="img" aria-label="${esc(ages.map((x) => `${label(x.m)} ${pct1(x.v!)}`).join(', '))}">${pictogram(ages.map((x) => x.v!))}</div>
+      <table class="ages">${ages.map((x) => `<tr><td>${x.icon} ${esc(label(x.m))}</td><td><b>${pct1(x.v!)}</b></td>
+        <td class="tn">${t('cmp_tn', { v: pct1(x.nat) })}</td></tr>`).join('')}</table><p class="note">${t('pg_note')}</p>`
+    : `<p class="note">${t('no_data')}</p>`;
+  const top = rows.filter((x) => x.v != null).sort((a, b) => Math.abs(b.z) - Math.abs(a.z))[0];
+  const standout = top && Math.abs(top.z) > 0 ? `<div class="standout"><small>${t('standout_h')}</small>
+    ${t('standout', { l: `${top.icon} ${esc(label(top.m))}`, v: natVal(top.m, top.v), n: pct1(top.nat), r: rankHi(top.rk) })}
+    <details class="method"><summary>${t('nat_method')}</summary><p>${t('standout_note')}</p></details></div>` : '';
+  return { tiles, ages: agesHTML, standout, metrics: rows.map((x) => x.m) };
+}
+
 // City View: the delegation's yields, nearby wonders & heritage, notable people born in the delegation
 async function cityView(i: number): Promise<string> {
   const [fr, ar, kind, lon, lat, did] = markers.places[i];
   const d = deleg[did];
   const lenses = index.lenses.filter((l) => l.available.length && !l.live && !l.client); // live and visitor-weighted lenses have no file
-  const [pop, ...datas] = await Promise.all([getLens('population'), ...lenses.map((l) => getLens(l.id))]);
+  const [pop, cmp, ex, ...datas] = await Promise.all([getLens('population'), compareHTML(did), explorerData(),
+    ...lenses.map((l) => getLens(l.id))]);
+  const ei = ex.units.indexOf(did);
   const yields = lenses.map((l, k) => {
     const s = datas[k].levels.admin2.score?.[did];
     const w = s == null ? 0 : Math.round(s * 10);
-    return `<tr><td>${l.icon} ${L(l.label)}</td><td><span class="meter"><i style="width:${w}%"></i></span> ${s == null ? t('no_data') : nf(1).format(s)}</td></tr>`;
+    return `<tr><td>${l.icon} ${L(l.label)}</td><td><span class="meter"><i style="width:${w}%"></i></span> ${s == null ? t('no_data') : nf(1).format(s)}</td>
+      <td class="rk">${ex.scores[l.id] ? medal(rankOf(ex.scores[l.id], ei)) : ''}</td></tr>`;
   }).join('');
   const here: [number, number] = [lon, lat];
   const near = [
@@ -1179,12 +1240,17 @@ async function cityView(i: number): Promise<string> {
   const p = pop.levels.admin2.metrics.population?.[did];
   return `<div class="kind">${kind === 'city' ? t('city_view') : t('town_view')}</div>${names(fr, ar)}
     <div class="gov">${t('deleg_line', { d: nm(d.name_fr, d.name_ar), g: nm(d.gov_fr, d.gov_ar) })}</div>
-    <div class="hexinfo">${t('pop_line')} <b>${p == null ? t('no_data') : nf(0).format(p)}</b></div>
-    <h4>${t('yields_h')}</h4><table class="yields">${yields}</table>
+    <div class="hexinfo">${t('pop_line')} <b>${p == null ? t('no_data') : nf(0).format(p)}</b>
+      ${ex.metrics.population ? `<span class="rk">${rankHi(rankOf(ex.metrics.population, ei))}</span>` : ''}</div>
+    ${cmp.standout}
+    <h4>${t('cmp_h')}</h4><div class="tiles">${cmp.tiles}</div>
+    <h4>${t('pg_h')}</h4>${cmp.ages}
+    <h4>${t('yields_h')}</h4><table class="yields gov-yields">${yields}</table>
     <h4>${t('heritage_h', { n: near.length })}</h4>
     ${near.length ? `<ul class="people">${near.slice(0, 6).map((x) => `<li>${x.icon} ${wd(x.qid, esc(x.f))} <span class="yrs">${nf(0).format(x.d)} km</span></li>`).join('')}</ul>` : `<p class="note">${t('no_heritage')}</p>`}
     ${people.length ? `<h4>${t('people_h', { n: people.length })}</h4><p class="note">${t('people_note2')}</p><ul class="people">${people.slice(0, 5).map(([qid, f, a, b, dd]) =>
       `<li>${wd(qid, esc(nm(f, a)))} <span class="yrs">${lifespan(b, dd)}</span></li>`).join('')}</ul>` : ''}
+    <div class="src">${sourcesLine(cmp.metrics, 'admin2')}</div>
     <div class="src">${t('city_src', { s: sourceName('ins_rgph') })}</div>`;
 }
 function closeCard() {
@@ -1302,6 +1368,7 @@ function openCouncil() {
 type NatItem = { id: string; icon: string; metric: string; source_id: string; lens: string; advisor: string | null; value: number;
   count: number | null; extra: Record<string, number>; gov_only: boolean; gov: Record<string, number | null> };
 let national: NatItem[] = [];
+let natAges: Record<string, number> = {}; // national shares of the three census age bands
 const rep = { id: '', tab: 'gov' as 'gov' | 'deleg', desc: true };
 const compact = (v: number, d = 1) => new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: d }).format(v);
 const pct1 = (v: number) => `${new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(v * 100)} %`;

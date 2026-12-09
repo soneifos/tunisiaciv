@@ -61,7 +61,12 @@ def main() -> None:
             "gov": {g: r(v) for g, v in a1.items()},
         })
         print(f"  {it['id']:<12} {value:,.4f}  (24 governorates{', governorate values only' if gov_only else ''})")
-    write_json("national.json", {"items": out, "note": "national values: same weights as the delegation values "
+    # national age structure (city view: compared with each delegation's)
+    ages = values("ins_rgph", "national").loc["TN"]
+    assert ages["population"] == CENSUS_TOTAL
+    age = {m: r(ages[m]) for m in ("age_0_14_share", "age_15_59_share", "age_60_plus_share")}
+    assert abs(sum(age.values()) - 1) < 1e-5, age
+    write_json("national.json", {"items": out, "ages": age, "note": "national values: same weights as the delegation values "
                "(see config/metrics.yaml); counts are sums of the delegations"})
 
 

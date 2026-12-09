@@ -63,7 +63,7 @@ views:
   population:
     label: {fr: Population, ar: السكان, en: Population}
     icon: "👥"
-    metrics: [population_density, population]
+    metrics: [population_density, population, age_0_14_share, age_15_59_share, age_60_plus_share]
   climate:
     label: {fr: Climat, ar: المناخ, en: Climate}
     icon: "🌦️"

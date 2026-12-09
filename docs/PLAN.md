@@ -136,7 +136,8 @@ Blocked: OpenAQ, GDELT, ONAGRI dam levels (agridata access) — carried over.
         reproduced (asserted in `ins_rgph_thematic`); advisors and "Où vivre" use unemployment; tests added
   - [x] lot 3: national yields in the top bar + national report with governorate / delegation leaderboards
     (`pipeline/build/national.py` -> `national.json`; population checked against the census total)
-  - [ ] lot 4: richer city view (rank medals, comparison with Tunisia, standout, age pictograms)
+  - [x] lot 4: richer city view (rank medals, comparison with Tunisia, standout, age pictograms)
+    (new census metrics: shares aged 0–14 / 15–59 / 60+, also in the Population view)
   - [ ] not chosen yet: zoom-dependent roads and railways (OSM)
 - [ ] Mobile layout, performance pass, deploy
   - [x] mobile (2026-12-09): compact bar, scrolling lens strip, folding legend sheet, full-width card and

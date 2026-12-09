@@ -322,3 +322,15 @@ Rates use the same census weights as the delegation values (computed in `pipelin
 level `national`, unit `TN`). Governorate values come from the admin1 files; delegation leaderboards from
 `explorer.json`. Units without a value are listed last, unranked.
 
+### City view: comparison with Tunisia, standout, ages
+- **Age bands** (`age_0_14_share`, `age_15_59_share`, `age_60_plus_share`, `pipeline/process/ins_rgph.py`): exact census
+  2024 counts by 5-year age group and secteur, summed per COD-AB delegation / governorate / country
+  (national 22.8 % / 60.3 % / 16.9 %). Hexes carry their delegation's shares. Shown in the Population view.
+- **Ranks**: among the delegations with a value, 1 = highest, equal values share a rank. Medals (🥇🥈🥉) only for
+  yield scores (higher = better); indicators get a plain "rank r/n from the highest".
+- **Compared with Tunisia**: the rates of `national.json` that have delegation values (unemployment, graduates,
+  illiteracy, drinking water), difference in percentage points.
+- **Standout**: among those rates and the three age bands, the one with the largest |delegation − national| /
+  standard deviation across the 264 delegations. Deterministic; the method is shown under the callout.
+- **Age pictogram**: 20 figures, one per 5 % of residents (largest-remainder rounding so they add up to 20).
+

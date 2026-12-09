@@ -436,3 +436,24 @@ html:lang(ar) .board button { font-family: var(--arabic); }
 .board .bar i { display: block; height: 100%; background: var(--gold); }
 .board .v { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rep-act { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+
+/* ---------------------------------------------------------------- city view: comparison with Tunisia, standout, ages */
+.hexinfo .rk, .gov-yields td.rk { font-size: 11px; color: var(--ink-soft); white-space: nowrap; }
+.hexinfo .rk { margin-inline-start: 6px; }
+.standout { margin: 8px 0; padding: 7px 10px; border-inline-start: 3px solid var(--gold-bright); background: var(--hi); border-radius: 0 4px 4px 0; }
+.standout small { display: block; font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+html:lang(ar) .standout small { letter-spacing: 0; }
+.standout details.method { margin-top: 4px; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.tile { padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; background: rgba(255, 255, 255, .03); }
+.tile .tl { font-size: 11.5px; color: var(--ink-soft); }
+.tile .tv { font-size: 19px; color: var(--gold-bright); font-variant-numeric: tabular-nums; }
+.tile .tn, table.ages .tn { font-size: 11px; color: var(--ink-soft); }
+.tile .td { font-size: 11px; }
+.pg { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 2px; margin: 6px 0 4px; }
+.fig { width: 11px; height: 22px; flex: 0 0 auto; }
+.fig.f0 { fill: #7fb6dd; width: 9px; height: 16px; }
+.fig.f1 { fill: var(--gold); }
+.fig.f2 { fill: #ddd3bf; }
+table.ages .fig, .standout .fig { width: 8px; height: 15px; vertical-align: -2px; }
+table.ages td.tn { text-align: end; }

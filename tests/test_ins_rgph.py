@@ -42,3 +42,18 @@ def test_unmatched_raises():
     except ValueError:
         return
     raise AssertionError("expected ValueError")
+
+
+def test_age_bands_split_every_resident_once():
+    from pipeline.process.ins_rgph import age_bands
+    age = pd.Series(["00-04", "10-14", "15-19", "55-59", "60-64", "80+"])
+    n = pd.Series([5, 4, 3, 2, 7, 1])
+    b = age_bands(age, n)
+    assert b.age_0_14.tolist() == [5, 4, 0, 0, 0, 0]
+    assert b.age_15_59.tolist() == [0, 0, 3, 2, 0, 0]
+    assert b.age_60_plus.tolist() == [0, 0, 0, 0, 7, 1]
+    try:
+        age_bands(pd.Series(["85-89"]), pd.Series([1]))
+    except AssertionError:
+        return
+    raise AssertionError("unknown age group accepted")
