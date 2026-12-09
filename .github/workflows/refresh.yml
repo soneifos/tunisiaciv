@@ -10,8 +10,8 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2  # no major tag since v8: pin the release
       - run: uv sync
       # pipeline/fetch/live_*.py modules write to web/public/data/live/ (they read only committed web data).
       # Weather and the beach lens need no Action: the browser calls Open-Meteo itself.
