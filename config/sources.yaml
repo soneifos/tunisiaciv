@@ -430,4 +430,10 @@ live:
     url: https://www.gdeltproject.org
     access: api
     refresh: daily (GitHub Action)
-    status: todo
+    notes: >-
+      Checked 2026-12-09. The GEO 2.0 API (geocoded mentions) answers 404. The DOC 2.0 API works but allows one
+      request per 5 s and often refuses even then, and its coverage is too thin to map: over 7 days, 21 articles
+      from Tunisian sources mention "Tunisia" (out of ~50,000 monitored worldwide), "Tunis Tunisia" 5 articles,
+      "Kairouan" 1. Per-governorate counts would be 0-5 articles, i.e. noise. Metadata is also unreliable
+      (aljazeera.net tagged as source country Israel). Planned use was article volume only (no tone), for neutrality.
+    status: blocked (GEO API gone, DOC API coverage too thin for Tunisia)
