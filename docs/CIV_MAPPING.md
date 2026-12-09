@@ -269,3 +269,21 @@ terrain also has a glyph on the map (zoom ≥ 7) and its name in the legend and 
   bottom quarter; otherwise "no indicator stands clearly apart". Directions: distances and poverty rate lower is
   better; temperatures, cropland share and schools per 1000 inhabitants have no better direction.
 - Checked on 2026-12-09: ranks and bands recomputed in Python for 7 delegations equal the displayed text (154/154).
+
+### Phase 5 — city banners (governorate seats)
+- `web/src/banners.ts`: one banner at each of the 24 governorate seats (OSM places, `markers.json` capitals),
+  replacing the seat's plain label. The pill shows the governorate population: sum of its delegations'
+  RGPH 2024 population (the 24 sums add up to the national 11,972,169).
+- Close up (zoom ≥ 7) the banner adds the governorate's five yields (Food, Production, Gold, Science, Culture).
+  Governorate yield = mean of its delegations' lens scores weighted by their 2024 population (delegations with no
+  score are left out of both sums; a governorate with none shows "–"). Rank = 1 + number of governorates with a
+  higher value.
+- Specialty: the yield with the best rank, shown (pill colour + icon) only when that rank is in the top quarter
+  (1–6 of 24); on a tie, the higher score. No specialty otherwise (neutral pill). Text in the card states the rule.
+- Checked on 2026-12-09: populations, weighted yields and ranks recomputed in Python from the published lens files
+  equal the banner and card values (Sousse, Sfax, Tunis).
+
+### Map look (decoration, no metric)
+- Sea: Natural Earth 1:10m bathymetry bands (200, 1000, 2000, 3000, 4000 m) + neighbouring countries' land in the
+  fog colour (`pipeline/build/context.py` → `geo/context.json`, public domain). Terrain view: hand-drawn texture per
+  terrain class (`web/src/textures.ts`), also in the legend swatches, so classes are not told apart by colour alone.

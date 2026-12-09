@@ -113,6 +113,17 @@ Blocked: OpenAQ, GDELT, ONAGRI dam levels (agridata access) — carried over.
       can be missing), switcher FR | ع | EN in the top bar (`?lang=` + localStorage), Arabic mirrors the layout
       (logical CSS properties, legend/card/attribution swap sides), Arabic names first, ar-TN number format,
       metric periods trilingual in `config/metrics.yaml`. Source descriptions/methods stay in English (flagged).
+- [x] Map polish inspired by usaciv (2026-12-09), chosen with the user: lot A + sea + terrain textures + banners
+  - [x] lot A: link to the current view in the address bar (`#l=…&m=…&lv=…&u=…&v=lon,lat,zoom`), 🔗 Partager
+        (copy link, PNG with caption: lens, scale, sources, attribution), search of governorates / delegations /
+        towns in FR or AR ("/", Ctrl/⌘+K), legend histogram (hover / drag a range fades the other units),
+        crossfade between lenses (off with prefers-reduced-motion), shortcuts (L, ⇧L, H, E, ?, Esc, arrows, +/−)
+  - [x] stylised sea: Natural Earth depth bands, coast glow, wave marks, neighbouring land in the fog colour
+  - [x] terrain textures per class (dunes, peaks, tree crowns, furrows, palms, salt crust, ripples)
+  - [x] city banners at the 24 governorate seats: population (RGPH 2024), close up the five governorate yields
+        (population-weighted mean of delegation scores) and a specialty icon only in the top quarter
+  - [ ] not chosen yet: national yields bar + report, governorate panel, lens dock, minimap, Almanac,
+        curved governorate names, zoom-dependent roads/POIs
 - [ ] Mobile layout, performance pass, deploy
   - [x] mobile (2026-12-09): compact bar, scrolling lens strip, folding legend sheet, full-width card and
         explorer, map fitted between bar and legend, tap = card (no hover tooltips on touch screens)

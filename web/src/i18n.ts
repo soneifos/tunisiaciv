@@ -163,6 +163,13 @@ const FR = {
   key_lens_back: 'lentille précédente', key_level: 'hexagones ↔ délégations', key_explorer: 'ouvrir ou fermer l’explorateur',
   key_pan: 'déplacer la carte', key_zoom: 'zoomer, dézoomer', key_esc_k: 'Échap', key_esc: 'fermer la fiche ou l’explorateur',
   key_help: 'cette aide',
+  // city banners (banners.ts)
+  gov_kind: 'Gouvernorat · chef-lieu {s}', gov_pop: 'Population du gouvernorat (RGPH 2024, somme des délégations) :',
+  gov_special: 'Spécialité : {l} — dans le premier quart ({k} premiers sur {n} gouvernorats).',
+  gov_nospecial: 'Pas de spécialité : le gouvernorat n’est dans le premier quart ({k} premiers sur {n}) pour aucun de ces rendements.',
+  gov_method: 'Rendement du gouvernorat = moyenne des scores de ses délégations, pondérée par leur population 2024.',
+  gov_click: 'Cliquer pour zoomer sur le gouvernorat.', gov_rank: 'rang {r}/{n}', gov_city_btn: '🏙️ Vue de la ville : {s}',
+  gov_src: 'Sources : {s} ; scores : sources de chaque lentille (📜 Sources).',
 };
 type Key = keyof typeof FR;
 
@@ -297,6 +304,13 @@ const EN: Record<Key, string> = {
   key_lens_back: 'previous lens', key_level: 'hexagons ↔ delegations', key_explorer: 'open or close the explorer',
   key_pan: 'move the map', key_zoom: 'zoom in, zoom out', key_esc_k: 'Esc', key_esc: 'close the card or the explorer',
   key_help: 'this help',
+  // city banners (banners.ts)
+  gov_kind: 'Governorate · seat {s}', gov_pop: 'Governorate population (2024 census, sum of delegations):',
+  gov_special: 'Specialty: {l} — in the top quarter (top {k} of {n} governorates).',
+  gov_nospecial: 'No specialty: the governorate is not in the top quarter (top {k} of {n}) for any of these yields.',
+  gov_method: 'Governorate yield = mean of its delegations’ scores, weighted by their 2024 population.',
+  gov_click: 'Click to zoom to the governorate.', gov_rank: 'rank {r}/{n}', gov_city_btn: '🏙️ City view: {s}',
+  gov_src: 'Sources: {s}; scores: sources of each lens (📜 Sources).',
 };
 
 const AR: Record<Key, string> = {
@@ -430,6 +444,13 @@ const AR: Record<Key, string> = {
   key_lens_back: 'العدسة السابقة', key_level: 'سداسيات ↔ معتمديات', key_explorer: 'فتح المستكشف أو غلقه',
   key_pan: 'تحريك الخريطة', key_zoom: 'تكبير، تصغير', key_esc_k: 'Esc', key_esc: 'غلق البطاقة أو المستكشف',
   key_help: 'هذه المساعدة',
+  // city banners (banners.ts)
+  gov_kind: 'ولاية · مركزها {s}', gov_pop: 'سكان الولاية (تعداد 2024، مجموع المعتمديات):',
+  gov_special: 'التخصّص: {l} — ضمن الربع الأول (أول {k} من {n} ولاية).',
+  gov_nospecial: 'لا تخصّص: الولاية ليست ضمن الربع الأول (أول {k} من {n}) في أيّ من هذه المردودات.',
+  gov_method: 'مردود الولاية = متوسط درجات معتمدياتها مرجّحًا بعدد سكانها في 2024.',
+  gov_click: 'انقر للتكبير على الولاية.', gov_rank: 'الرتبة {r}/{n}', gov_city_btn: '🏙️ عرض المدينة: {s}',
+  gov_src: 'المصادر: {s}؛ الدرجات: مصادر كل عدسة (📜 المصادر).',
 };
 
 const DICT: Record<Lang, Record<Key, string>> = { fr: FR, en: EN, ar: AR };

@@ -5,7 +5,7 @@ import { cellToBoundary, cellToLatLng } from 'h3-js';
 import { feature, mesh } from 'topojson-client';
 import type { Topology, GeometryCollection } from 'topojson-specification';
 import type { Feature, FeatureCollection, Polygon, Point } from 'geojson';
-import { FOG, INK, NO_DATA, REVERSED, SEA, SEA_GLOW, TERRAIN_STYLE, rampFor } from './colors';
+import { FOG, INK, NO_DATA, RAMPS, REVERSED, SEA, SEA_GLOW, TERRAIN_STYLE, rampFor } from './colors';
 import {
   getJSON, getLens, setUnitOrder, type Hexes, type I18n, type Index, type Fires, type LensData, type Level, type Markers, type Provenance, type Values,
 } from './data';
@@ -20,6 +20,7 @@ import { setupSearch, type Entry } from './search';
 import { drawHistogram } from './histogram';
 import { download, grab, mapPNG } from './share';
 import { TEXTURED, terrainTexture, textureURL } from './textures';
+import { BANNER_YIELDS, TOP_QUARTER, bannerImage, govStats, type GovStats } from './banners';
 import './style.css';
 
 setWorkerUrl(workerUrl);
@@ -57,7 +58,7 @@ const MARKER_GROUPS = {
   sites: { label: t('mg_sites'), layers: ['sites'], on: true },
   people: { label: t('mg_people'), layers: ['births'], on: false },
   resources: { label: t('mg_resources'), layers: ['resources'], on: true },
-  places: { label: t('mg_places'), layers: ['places-city', 'places-town'], on: true },
+  places: { label: t('mg_places'), layers: ['places-city', 'places-town', 'seats'], on: true },
   weather: { label: t('mg_weather'), layers: ['weather'], on: true },
   air: { label: t('mg_air'), layers: ['air'], on: true },
   fires: { label: t('mg_fires'), layers: ['fires'], on: true },
@@ -301,7 +302,11 @@ function addMarkerLayers() {
   map.addSource('sites', { type: 'geojson', data: pointFC(markers.sites, ([qid, k, , , lon, lat, sl], i) => [lon, lat, { i, qid, k, sl }]) });
   map.addSource('births', { type: 'geojson', data: pointFC(markers.births, ([, lon, lat, , ppl], i) => [lon, lat, { i, n: ppl.length }]) });
   map.addSource('resources', { type: 'geojson', data: pointFC(markers.resources, ([k, , lon, lat], i) => [lon, lat, { i, k }]) });
-  map.addSource('places', { type: 'geojson', data: pointFC(markers.places, ([, , kind, lon, lat], i) => [lon, lat, { i, kind }]) });
+  // governorate seats get a banner (layer 'seats') instead of a plain label
+  const seat = new Set(markers.capitals.map(([, , , lon, lat]) => `${lon},${lat}`));
+  map.addSource('places', { type: 'geojson', data: pointFC(markers.places, ([, , kind, lon, lat], i) =>
+    [lon, lat, { i, kind, seat: seat.has(`${lon},${lat}`) }]) });
+  map.addSource('seats', { type: 'geojson', data: pointFC([], () => [0, 0, {}]) }); // filled by addBanners()
   map.addSource('fires', { type: 'geojson', data: pointFC(fires.fires, ([lon, lat, , , , , , f], i) => [lon, lat, { i, f }]) });
   map.addSource('weather', { type: 'geojson', data: pointFC([], () => [0, 0, {}]) }); // filled by loadWeather()
   map.addSource('air', { type: 'geojson', data: pointFC([], () => [0, 0, {}]) }); // filled by loadAir()
@@ -326,9 +331,11 @@ function addMarkerLayers() {
     layout: { 'icon-image': 'm-wonder', 'icon-allow-overlap': true, 'icon-ignore-placement': true,
       'icon-size': ['interpolate', ['linear'], ['zoom'], 5, 0.6, 9, 1] } });
   // labels last: placed first, so site badges give way to city names
-  map.addLayer({ id: 'places-town', type: 'symbol', source: 'places', minzoom: 8, filter: ['==', ['get', 'kind'], 'town'],
+  map.addLayer({ id: 'places-town', type: 'symbol', source: 'places', minzoom: 8,
+    filter: ['all', ['==', ['get', 'kind'], 'town'], ['!', ['get', 'seat']]],
     layout: { 'icon-image': ['concat', 'pl-', ['to-string', ['get', 'i']]], 'icon-anchor': 'top', 'icon-offset': [0, 6] } });
-  map.addLayer({ id: 'places-city', type: 'symbol', source: 'places', minzoom: 5.5, filter: ['==', ['get', 'kind'], 'city'],
+  map.addLayer({ id: 'places-city', type: 'symbol', source: 'places', minzoom: 5.5,
+    filter: ['all', ['==', ['get', 'kind'], 'city'], ['!', ['get', 'seat']]],
     layout: { 'icon-image': ['concat', 'pl-', ['to-string', ['get', 'i']]], 'icon-anchor': 'top', 'icon-offset': [0, 6] } });
   // weather pill sits just above the seat, its city label just below. Inserted under the labels so it is placed
   // after them: pills give way to city names and to each other (Grand Tunis shows one pill until zoomed in).
@@ -339,7 +346,61 @@ function addMarkerLayers() {
   map.addLayer({ id: 'air', type: 'symbol', source: 'air', minzoom: 6.5,
     layout: { 'icon-image': ['concat', 'a-', ['to-string', ['get', 'i']]], 'icon-anchor': 'bottom-left', 'icon-offset': [34, -2] } },
   'places-town');
+  // banners on top, so they are placed first; the biggest governorate wins a collision
+  map.addLayer({ id: 'seats', type: 'symbol', source: 'seats', minzoom: 4.5,
+    layout: { 'icon-image': ['step', ['zoom'], ['concat', 'bn-', ['to-string', ['get', 'i']]],
+      7, ['concat', 'bx-', ['to-string', ['get', 'i']]]],
+      'icon-anchor': 'top', 'icon-offset': [0, 6], 'icon-padding': 1, 'symbol-sort-key': ['-', 0, ['get', 'pop']] } });
   applyMarkerVisibility();
+}
+// banners at the 24 governorate seats (banners.ts): population, and close up the five yields
+let govS: Record<string, GovStats> = {};
+const bannerLenses = () => BANNER_YIELDS.map((id) => index.lenses.find((l) => l.id === id)!).filter((l) => l && l.available.length);
+async function addBanners() {
+  const lenses = bannerLenses();
+  const [pop, ...datas] = await Promise.all([getLens('population'), ...lenses.map((l) => getLens(l.id))]);
+  const govOf = Object.fromEntries(Object.values(deleg).map((d) => [d.id, d.gov]));
+  for (const g of govStats(govOf, pop, datas, markers.capitals.map(([gov]) => gov))) govS[g.gov] = g;
+  const compact = new Intl.NumberFormat(locale, { notation: 'compact', maximumSignificantDigits: 3 });
+  const one = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  markers.capitals.forEach(([gov, , , , , did], i) => {
+    const g = govS[gov], d = deleg[did];
+    const sp = g.special ? defOf(g.special) : null;
+    const spec = { name: nm(d.gov_fr, d.gov_ar), arabic: lang === 'ar', pop: g.pop == null ? '–' : compact.format(g.pop),
+      color: g.special ? RAMPS[g.special][3] : '#6b5434', icon: sp?.icon ?? null };
+    map.addImage(`bn-${i}`, bannerImage({ ...spec, yields: null }), { pixelRatio: 2 });
+    map.addImage(`bx-${i}`, bannerImage({ ...spec, yields: lenses.map((l) =>
+      [l.icon, g.scores[l.id] == null ? '–' : one.format(g.scores[l.id]!)] as [string, string]) }), { pixelRatio: 2 });
+  });
+  (map.getSource('seats') as GeoJSONSource).setData(pointFC(markers.capitals, ([gov, , , lon, lat], i) =>
+    [lon, lat, { i, pop: govS[gov].pop ?? 0 }]));
+}
+function govHTML(i: number, full: boolean): string {
+  const [gov, sfr, sar, , , did] = markers.capitals[i];
+  const d = deleg[did], g = govS[gov];
+  const n = Object.keys(govS).length;
+  const rows = bannerLenses().map((l) => {
+    const v = g.scores[l.id], r = g.ranks[l.id];
+    return `<tr><td>${l.icon} ${L(l.label)}</td><td><span class="meter"><i style="width:${v == null ? 0 : Math.round(v * 10)}%"></i></span> ${
+      v == null ? t('no_data') : nf(1).format(v)}</td><td class="rk">${r == null ? '' : t('gov_rank', { r, n })}</td></tr>`;
+  }).join('');
+  const sp = g.special ? defOf(g.special) : null;
+  const placeI = markers.places.findIndex(([, , , lon, lat]) => lon === markers.capitals[i][3] && lat === markers.capitals[i][4]);
+  return `<div class="kind">${t('gov_kind', { s: esc(nm(sfr, sar)) })}</div>${names(d.gov_fr, d.gov_ar)}
+    <div class="hexinfo">${t('gov_pop')} <b>${g.pop == null ? t('no_data') : nf(0).format(g.pop)}</b></div>
+    <table class="yields gov-yields">${rows}</table>
+    <p class="note">${sp ? t('gov_special', { l: `${sp.icon} ${L(sp.label)}`, k: TOP_QUARTER, n }) : t('gov_nospecial', { k: TOP_QUARTER, n })}</p>
+    <p class="note">${t('gov_method')}</p>
+    ${full ? (placeI >= 0 ? `<button type="button" class="gov-city" data-p="${placeI}">${t('gov_city_btn', { s: esc(nm(sfr, sar)) })}</button>` : '')
+      : `<p class="note">${t('gov_click')}</p>`}
+    <div class="src">${t('gov_src', { s: sourceName('ins_rgph') })}</div>`;
+}
+function openGov(i: number) {
+  const gov = markers.capitals[i][0];
+  fitDelegations(Object.keys(deleg).filter((d) => deleg[d].gov === gov));
+  openCard(govHTML(i, true));
+  $('#card .gov-city')?.addEventListener('click', async (e) =>
+    openCard(await cityView(Number((e.currentTarget as HTMLElement).dataset.p))));
 }
 // live air quality (CAMS model via Open-Meteo): one request at page load; on failure the layer stays empty
 async function loadAir() {
@@ -467,6 +528,7 @@ async function init() {
   addMarkerLayers();
   loadWeather();
   loadAir();
+  addBanners().catch((err) => console.warn('banners unavailable:', err));
 
   buildLensBar();
   bindLevel();
@@ -835,6 +897,7 @@ function bindHover() {
   map.on('click', async (e) => {
     const { marker, unit } = hit(e.point);
     if (narrow() && (marker || unit)) setLegendOpen(false);
+    if (marker?.layer.id === 'seats') return openGov(Number(marker.properties.i));
     if (marker?.layer.id.startsWith('places-')) return openCard(await cityView(Number(marker.properties.i)));
     if (marker) return openCard(markerHTML(marker.layer.id, Number(marker.properties.i), true));
     if (unit) openUnitCard(String(unit.id));
@@ -901,6 +964,7 @@ function markerHTML(layer: string, i: number, full: boolean): string {
   if (layer === 'weather') return weatherHTML(i);
   if (layer === 'fires') return fireHTML(i);
   if (layer === 'air') return airHTML(i);
+  if (layer === 'seats') return govHTML(i, false);
   const [fr, ar, kind, , , did] = markers.places[i];
   return `<div class="kind">${kind === 'city' ? t('city') : t('town')}</div>${names(fr, ar)}<div class="gov">${where(did)}</div>
     <p class="note">${t('click_city')}</p><div class="src">${t('src_osm')}</div>`;
@@ -960,7 +1024,7 @@ const km = (a: [number, number], b: [number, number]) => {
 async function cityView(i: number): Promise<string> {
   const [fr, ar, kind, lon, lat, did] = markers.places[i];
   const d = deleg[did];
-  const lenses = index.lenses.filter((l) => l.available.length && !l.live);
+  const lenses = index.lenses.filter((l) => l.available.length && !l.live && !l.client); // live and visitor-weighted lenses have no file
   const [pop, ...datas] = await Promise.all([getLens('population'), ...lenses.map((l) => getLens(l.id))]);
   const yields = lenses.map((l, k) => {
     const s = datas[k].levels.admin2.score?.[did];

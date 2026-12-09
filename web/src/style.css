@@ -287,3 +287,8 @@ kbd { font: 12px var(--serif); border: 1px solid var(--ink-soft); border-bottom-
   #search.open .s-btn { display: none; }
   #search ul { width: 100%; }
 }
+/* governorate card (city banners) */
+.gov-yields td:first-child { white-space: nowrap; }
+.gov-yields td.rk { font-size: 11px; color: var(--ink-soft); white-space: nowrap; padding-inline-start: 6px; }
+.gov-city { margin-top: 8px; font: 13px var(--serif); background: #fbf4e0; border: 1px solid var(--ink-soft); border-radius: 12px; padding: 3px 10px; cursor: pointer; color: var(--ink); }
+html:lang(ar) .gov-city { font-family: var(--arabic); }
