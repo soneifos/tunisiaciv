@@ -8,3 +8,7 @@ __pycache__/
 web/node_modules/
 web/dist/
 .env
+
+# local AI-assistant instructions (kept on the developer's machine, not published)
+CLAUDE.md
+.claude/

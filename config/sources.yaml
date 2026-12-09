@@ -1,4 +1,4 @@
-# Source registry. Claude Code: verify each URL/endpoint before writing the fetcher,
+# Source registry. Verify each URL/endpoint before writing the fetcher,
 # fill in `license`, and update `status` (todo | fetched | processed | live | blocked).
 # access: api | download | scrape | pdf
 # level: admin0 | admin1 | admin2 | point | raster | h3
