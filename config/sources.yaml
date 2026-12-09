@@ -373,6 +373,20 @@ live:
       Free-API quota (10,000 calls/day, 600/minute) is counted per visitor IP: one page view with the beach lens
       costs about 170 calls. If a call fails the layer shows no values.
     status: live (client-side)
+  open_meteo_air:
+    name: Open-Meteo air-quality API — Copernicus CAMS European model (modelled, not measured)
+    url: https://open-meteo.com/en/docs/air-quality-api
+    access: api
+    license: >-
+      CC BY 4.0 (Open-Meteo API data; attribution "Open-Meteo.com"); underlying model: Copernicus Atmosphere
+      Monitoring Service (CAMS) European air quality forecasts, ~0.1° grid (30-72°N, covers all of Tunisia)
+    accessed: 2026-12-09
+    refresh: client-side
+    notes: >-
+      Fetched by the visitor's browser at page load, one request for the 24 governorate seats: current European
+      AQI (EEA bands), PM2.5, PM10, desert dust, and the worst hourly AQI forecast in the next 24 h. Replaces
+      OpenAQ (one stale private sensor in Tunisia). Model estimates, labelled as such in the tooltip.
+    status: live (client-side)
   nasa_firms:
     name: NASA FIRMS — VIIRS active fire detections (NOAA-20, NOAA-21)
     url: https://firms.modaps.eosdis.nasa.gov

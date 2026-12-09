@@ -231,3 +231,11 @@ terrain also has a glyph on the map (zoom ≥ 7) and its name in the legend and 
   Ouest, Jebel Jelloud, Bir Mchergua, Nawara gas plant in Remada), 14 probable fires.
 - Limits stated in the tooltip: clouds and the gaps between satellite passes hide fires; a detection can be an
   agricultural or waste fire. No per-delegation score: 10 days of detections say little about a place.
+
+### Phase 4 — air quality (markers, modelled, not a yield)
+- OpenAQ has a single, private, low-cost sensor in Tunisia, silent since 2025-12-23: not used.
+- Instead: Open-Meteo air-quality API, Copernicus CAMS European model (~0.1° grid, covers all of Tunisia), called
+  by the browser at page load for the 24 governorate seats: current European AQI, PM2.5, PM10, desert dust, and the
+  worst hourly AQI forecast in the next 24 h. Pill "● 38" next to the weather pill, coloured with the EEA bands
+  (0–20 bon, 20–40 correct, 40–60 moyen, 60–80 médiocre, 80–100 très médiocre, above: extrêmement médiocre).
+- These are model estimates, not measurements: said in the tooltip. Not in any score (changes by the hour).

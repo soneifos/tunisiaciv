@@ -305,7 +305,7 @@ def main() -> None:
         prov["metrics"][name] = {"label": m["label"]["en"], "period": m["period"], "levels": levels}
         used_sources |= {v["source_id"] for v in levels.values()}
     used_sources |= {"wikidata", "osm", "industrie_open_data"}  # markers.json
-    used_sources |= {"open_meteo"}  # live weather fetched by the browser
+    used_sources |= {"open_meteo", "open_meteo_air"}  # live weather and air quality fetched by the browser
     used_sources |= {"nasa_firms"}  # live fires (daily GitHub Action)
     for sid in sorted(used_sources):
         s = sources[sid]

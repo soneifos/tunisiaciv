@@ -124,3 +124,5 @@ ul.people li { padding: 2px 0; border-bottom: 1px dotted rgba(107,84,52,.35); di
 .meter { display: inline-block; width: 70px; height: 8px; margin-right: 6px; vertical-align: middle; background: rgba(107,84,52,.2); border-radius: 4px; overflow: hidden; }
 .meter i { display: block; height: 100%; background: #a37c12; }
 .est.lvl { background: #c9d6e3; }
+/* EEA air-quality band dot (tooltip) */
+.aqi { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1px solid rgba(59, 42, 23, 0.6); vertical-align: -1px; }

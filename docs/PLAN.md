@@ -82,8 +82,10 @@ transport (data.transport.tn not answering).
       temperature) for one coastline point per coastal delegation (72, COD-AB coastline); absolute 0–10 comfort
       score, 3 days; coastal hexes only. Replaces Copernicus Marine (no credentials needed)
 - [ ] ~~OpenAQ air quality where sensors exist~~ blocked: only 1 sensor in Tunisia (private, low-cost, silent
-      since 2025-12-23). Possible substitute: CAMS model (Open-Meteo air quality, ~10 km, client-side), labelled
-      as modelled
+      since 2025-12-23)
+- [x] Air quality, modelled: Open-Meteo air-quality API (Copernicus CAMS Europe, ~10 km) in the browser for the 24
+      governorate seats: European AQI (EEA bands), PM2.5, PM10, desert dust, worst hour in the next 24 h;
+      labelled "estimation d'un modèle, pas une mesure"
 - [x] Ookla open data (quarterly) → "Internet" view: fixed and mobile download speed per delegation
       (2025 Q4 – 2026 Q3, 1.42 M tests, read remotely with DuckDB); kept out of the Science score (few-test
       delegations would void it); CC BY-NC-SA 4.0

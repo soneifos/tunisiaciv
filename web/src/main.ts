@@ -10,7 +10,7 @@ import {
   getJSON, getLens, type Hexes, type Index, type Fires, type LensData, type Level, type Markers, type Provenance, type Values,
 } from './data';
 import { beachLens, COMFORT, DAYS, fetchBeach, type Beach } from './beach';
-import { describe, fetchWeather, type Weather } from './weather';
+import { aqiBand, describe, fetchAir, fetchWeather, type Air, type Weather } from './weather';
 import './style.css';
 
 setWorkerUrl(workerUrl);
@@ -40,10 +40,12 @@ const MARKER_GROUPS = {
   resources: { label: '⛏️ Mines, énergie & phosphate', layers: ['resources'], on: true },
   places: { label: '🏙️ Villes', layers: ['places-city', 'places-town'], on: true },
   weather: { label: '🌤️ Météo en direct (chefs-lieux)', layers: ['weather'], on: true },
+  air: { label: '🌫️ Qualité de l’air (modèle CAMS)', layers: ['air'], on: true },
   fires: { label: '🔥 Feux détectés par satellite (10 jours)', layers: ['fires'], on: true },
 };
 let fires: Fires = { generated: '', window: ['', ''], fires: [] };
 let weather: Weather[] = [];
+let air: Air[] = [];
 const MARKER_LAYERS = Object.values(MARKER_GROUPS).flatMap((g) => g.layers);
 let current: { data: LensData; values: Values | null; classMode: boolean } | null = null;
 
@@ -179,6 +181,38 @@ function weatherImage(icon: string, temp: number | null): ImageData {
   ctx.fillText(t, 8 + we, h / 2 + 1);
   return ctx.getImageData(0, 0, c.width, c.height);
 }
+// air-quality pill: EEA band colour dot + index
+function airImage(aqi: number | null): ImageData {
+  const r = 2, h = 20;
+  const t = aqi == null ? '–' : String(Math.round(aqi));
+  const c = document.createElement('canvas');
+  const ctx = c.getContext('2d')!;
+  const ft = 'bold 12px Palatino, "Book Antiqua", Georgia, serif';
+  ctx.font = ft;
+  const w = Math.ceil(ctx.measureText(t).width + 26);
+  c.width = w * r;
+  c.height = h * r;
+  ctx.scale(r, r);
+  ctx.beginPath();
+  ctx.roundRect(1, 1, w - 2, h - 2, 9);
+  ctx.fillStyle = 'rgba(246, 236, 208, 0.95)';
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = '#7d6142';
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(11, h / 2, 5.5, 0, Math.PI * 2);
+  ctx.fillStyle = aqiBand(aqi).color;
+  ctx.fill();
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = 'rgba(59, 42, 23, 0.6)';
+  ctx.stroke();
+  ctx.font = ft;
+  ctx.fillStyle = INK;
+  ctx.textBaseline = 'middle';
+  ctx.fillText(t, 20, h / 2 + 1);
+  return ctx.getImageData(0, 0, c.width, c.height);
+}
 function hatchImage(): ImageData {
   const c = document.createElement('canvas');
   c.width = c.height = 16;
@@ -218,6 +252,7 @@ function addMarkerLayers() {
   map.addSource('places', { type: 'geojson', data: pointFC(markers.places, ([, , kind, lon, lat], i) => [lon, lat, { i, kind }]) });
   map.addSource('fires', { type: 'geojson', data: pointFC(fires.fires, ([lon, lat, , , , , , f], i) => [lon, lat, { i, f }]) });
   map.addSource('weather', { type: 'geojson', data: pointFC([], () => [0, 0, {}]) }); // filled by loadWeather()
+  map.addSource('air', { type: 'geojson', data: pointFC([], () => [0, 0, {}]) }); // filled by loadAir()
 
   map.addLayer({ id: 'sites', type: 'symbol', source: 'sites', minzoom: 7.5,
     layout: { 'icon-image': ['match', ['get', 'k'], 'r', 'm-religious', 'm-heritage'],
@@ -248,7 +283,25 @@ function addMarkerLayers() {
   map.addLayer({ id: 'weather', type: 'symbol', source: 'weather', minzoom: 5.5,
     layout: { 'icon-image': ['concat', 'w-', ['to-string', ['get', 'i']]], 'icon-anchor': 'bottom', 'icon-offset': [0, -2] } },
   'places-town');
+  // air pill on the weather pill's line, just right of it (weather pills are at most ~64 px wide); name below
+  map.addLayer({ id: 'air', type: 'symbol', source: 'air', minzoom: 6.5,
+    layout: { 'icon-image': ['concat', 'a-', ['to-string', ['get', 'i']]], 'icon-anchor': 'bottom-left', 'icon-offset': [34, -2] } },
+  'places-town');
   applyMarkerVisibility();
+}
+// live air quality (CAMS model via Open-Meteo): one request at page load; on failure the layer stays empty
+async function loadAir() {
+  try {
+    air = await fetchAir(markers.capitals.map(([, , , lon, lat]) => [lon, lat]));
+  } catch (err) {
+    console.warn('air quality unavailable:', err);
+    MARKER_GROUPS.air.label = '🌫️ Qualité de l’air : indisponible';
+    const lbl = document.querySelector('.markers input[data-group="air"]')?.parentElement;
+    if (lbl) lbl.lastChild!.textContent = ` ${MARKER_GROUPS.air.label}`;
+    return;
+  }
+  air.forEach((a, i) => map.addImage(`a-${i}`, airImage(a.aqi), { pixelRatio: 2 }));
+  (map.getSource('air') as GeoJSONSource).setData(pointFC(markers.capitals, ([, , , lon, lat], i) => [lon, lat, { i }]));
 }
 // live weather: one Open-Meteo request at page load; if it fails the layer stays empty (no invented values)
 async function loadWeather() {
@@ -340,6 +393,7 @@ async function init() {
   }
   addMarkerLayers();
   loadWeather();
+  loadAir();
 
   buildLensBar();
   bindLevel();
@@ -687,9 +741,26 @@ function markerHTML(layer: string, i: number, full: boolean): string {
   }
   if (layer === 'weather') return weatherHTML(i);
   if (layer === 'fires') return fireHTML(i);
+  if (layer === 'air') return airHTML(i);
   const [fr, ar, kind, , , did] = markers.places[i];
   return `<div class="kind">${kind === 'city' ? '🏙️ Ville' : '🏘️ Localité'}</div>${names(fr, ar)}<div class="gov">${where(did)}</div>
     <p class="note">Cliquer pour la vue de la ville.</p><div class="src">Source : OpenStreetMap (ODbL)</div>`;
+}
+function airHTML(i: number): string {
+  const [, fr, ar, , , did] = markers.capitals[i];
+  const a = air[i];
+  const b = aqiBand(a.aqi), bMax = aqiBand(a.aqiMax24);
+  const ug = (v: number | null) => (v == null ? '–' : `${nf(v < 10 ? 1 : 0).format(v)} µg/m³`);
+  return `<div class="kind">🌫️ Qualité de l’air — chef-lieu du gouvernorat ${esc(deleg[did]?.gov_fr)}</div>${names(fr, ar)}
+    <p><b><i class="aqi" style="background:${b.color}"></i> ${b.text}</b> · indice européen ${a.aqi == null ? '–' : Math.round(a.aqi)}
+    ${a.aqiMax24 == null ? '' : `<br>Pire heure prévue dans les 24 h : <i class="aqi" style="background:${bMax.color}"></i> ${bMax.text} (${Math.round(a.aqiMax24)})`}</p>
+    <table><tr><td>Particules fines PM2.5</td><td>${ug(a.pm25)}</td></tr><tr><td>Particules PM10</td><td>${ug(a.pm10)}</td></tr>
+    <tr><td>Poussière (désert)</td><td>${ug(a.dust)}</td></tr></table>
+    <p class="note">Estimation d’un modèle (grille d’environ 10 km), <b>pas une mesure</b> : aucune station tunisienne ne publie
+    actuellement ses mesures sur OpenAQ. Indice de l’Agence européenne pour l’environnement : 0–20 bon, 20–40 correct, 40–60 moyen,
+    60–80 médiocre, 80–100 très médiocre.</p>
+    <div class="src">Source : <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0),
+    modèle Copernicus CAMS Europe — heure locale ${a.time.slice(11, 16)}</div>`;
 }
 const tunisTime = (iso: string, opts: Intl.DateTimeFormatOptions) =>
   new Date(iso).toLocaleString('fr-FR', { timeZone: 'Africa/Tunis', ...opts });

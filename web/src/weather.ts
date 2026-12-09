@@ -61,3 +61,46 @@ export function describe(code: number | null, isDay = true): { icon: string; tex
   const night = !isDay && code != null && code <= 1;
   return { icon: night ? '🌙' : w[1], text: w[2] };
 }
+
+// Air quality at the same seats: Open-Meteo air-quality API, CAMS European model (~10 km grid, covers Tunisia).
+// Modelled estimates, not station measurements. One request; on failure: no data shown.
+export interface Air {
+  time: string;
+  aqi: number | null; // European AQI (EEA), 0-100+
+  pm25: number | null;
+  pm10: number | null;
+  dust: number | null; // µg/m³
+  aqiMax24: number | null; // highest hourly AQI forecast in the next 24 h
+}
+export async function fetchAir(points: [number, number][]): Promise<Air[]> {
+  const q = new URLSearchParams({
+    latitude: points.map((p) => p[1]).join(','),
+    longitude: points.map((p) => p[0]).join(','),
+    current: 'european_aqi,pm2_5,pm10,dust',
+    hourly: 'european_aqi',
+    timezone: 'Africa/Tunis',
+    forecast_days: '2',
+  });
+  const r = await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?${q}`, { signal: AbortSignal.timeout(15000) });
+  if (!r.ok) throw new Error(`Open-Meteo air quality HTTP ${r.status}`);
+  const j = await r.json();
+  const list = Array.isArray(j) ? j : [j];
+  if (list.length !== points.length) throw new Error(`Open-Meteo: ${list.length} results for ${points.length} points`);
+  return list.map((o) => {
+    const t0 = o.hourly.time.indexOf(o.current.time.slice(0, 13) + ':00');
+    const next = (o.hourly.european_aqi as (number | null)[]).slice(t0 < 0 ? 0 : t0, (t0 < 0 ? 0 : t0) + 24)
+      .filter((v): v is number => v != null);
+    return { time: o.current.time, aqi: o.current.european_aqi, pm25: o.current.pm2_5, pm10: o.current.pm10,
+      dust: o.current.dust, aqiMax24: next.length ? Math.max(...next) : null };
+  });
+}
+// EEA European Air Quality Index bands (Open-Meteo scale: 20 points per band) and the EEA colours
+const AQI_BANDS: [number, string, string][] = [
+  [20, 'Bon', '#50f0e6'], [40, 'Correct', '#50ccaa'], [60, 'Moyen', '#f0e641'],
+  [80, 'Médiocre', '#ff5050'], [100, 'Très médiocre', '#960032'], [Infinity, 'Extrêmement médiocre', '#7d2181'],
+];
+export function aqiBand(aqi: number | null): { text: string; color: string } {
+  if (aqi == null) return { text: 'inconnu', color: '#b9b2a0' };
+  const b = AQI_BANDS.find(([max]) => aqi <= max)!;
+  return { text: b[1], color: b[2] };
+}
