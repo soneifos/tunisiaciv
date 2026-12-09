@@ -205,3 +205,16 @@ terrain also has a glyph on the map (zoom ≥ 7) and its name in the legend and 
   seats. Seats = the OSM place in each governorate whose Arabic name equals the governorate's (24/24 unique).
 - Shown as "☀️ 23°" pills above each seat; hover for the forecast. Not in any score: a forecast changes hourly
   and would make yields jump. If the request fails, no pill is drawn and the legend says the layer is unavailable.
+
+### Phase 4 — "Plage" (beach day) lens, live
+- Coastal units: the 72 delegations whose boundary follows the COD-AB "Coastline" lines (over 0.5 km of coast);
+  on hexes, the 240 hexes the coastline crosses (4 of them show a neighbouring coastal delegation because their
+  own delegation is inland). Every other unit shows "pas de littoral".
+- One point per coastal delegation: the middle of its longest coastline piece. In the browser, when the lens is
+  opened: Open-Meteo marine (daily mean sea surface temperature, daily max significant wave height; nearest model
+  sea cell, 2–26 km off, median 13 km) and Open-Meteo forecast (daily max 2 m air temperature). 3 days.
+- Score on an absolute scale, not a ranking (so a December day scores 0 everywhere):
+  comfort per criterion, 0–1: sea 18 °C → 0, 24 °C → 1; waves 0.5 m → 1, 2 m → 0; air max 20 °C → 0,
+  27–33 °C → 1, 40 °C → 0 (linear in between). Score = 10 × weighted geometric mean (sea 40 %, waves 30 %,
+  air 30 %): one criterion at 0 makes the day 0. Thresholds are TunisiaCiv's choice and stated in the legend.
+- Values describe the open sea near the delegation, not a given beach (no rip currents, water quality or flags).

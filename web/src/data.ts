@@ -18,6 +18,7 @@ export interface MetricMeta {
   scale: 'percentile' | 'linear' | 'log';
   higher_is_better: boolean;
   levels: Partial<Record<Level, MetricLevelMeta>>;
+  live?: boolean; // fetched by the browser (Open-Meteo), no data in the repository
 }
 export interface LensDef {
   id: string;
@@ -27,6 +28,7 @@ export interface LensDef {
   available: string[];
   missing: string[];
   hold_until_phase?: number | null;
+  live?: boolean; // computed in the browser (see beach.ts)
 }
 export interface ViewDef {
   id: string;

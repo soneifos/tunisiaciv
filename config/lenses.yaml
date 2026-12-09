@@ -41,8 +41,8 @@ lenses:
   beach:
     label: {fr: Plage, ar: الشاطئ, en: Beach day}
     icon: "🏖️"
-    live: true
-    metrics: {sea_temperature: 0.4, wave_height_inv: 0.3, air_temperature: 0.3}
+    live: true  # computed in the browser from Open-Meteo forecasts (web/src/beach.ts); absolute comfort scale
+    metrics: {sea_temperature: 0.4, wave_height: 0.3, air_temperature_max: 0.3}
 
 # Non-yield views: show one raw metric at a time (no score). The first metric is the default.
 views:

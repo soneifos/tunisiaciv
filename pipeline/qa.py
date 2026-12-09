@@ -20,9 +20,12 @@ def main(only: list[str]) -> int:
     # source gaps documented in metrics.yaml: still listed below, not counted as problems
     known_gaps = {k: v["known_gaps"] for k, v in load_yaml("metrics.yaml")["metrics"].items() if "known_gaps" in v}
     sparse = {c[0] for c in load("geo/hexes.json")["cells"] if c[3]}  # per-resident measures null by design
-    ids = [x["id"] for x in idx["lenses"] + idx["views"] if not only or x["id"] in only]
+    ids = [x["id"] for x in idx["lenses"] + idx["views"] if (not only or x["id"] in only) and not x.get("live")]
+    live = [x["id"] for x in idx["lenses"] if x.get("live")]  # fetched by the browser: nothing to check here
 
     print("== 1. coverage (nulls)")
+    if live:
+        print(f"  live lenses (browser, Open-Meteo; coverage = coastal delegations only): {', '.join(live)}")
     for lid in ids:
         d = load(f"lenses/{lid}.json")
         for level, units in (("admin2", deleg), ("h3", hexes)):
@@ -73,7 +76,8 @@ def main(only: list[str]) -> int:
     print("== 3. provenance")
     for m, meta in idx["metrics"].items():
         for level, x in meta["levels"].items():
-            missing = [k for k in ("source_id", "year") if x.get(k) in (None, "")]
+            required = ("source_id",) if meta.get("live") else ("source_id", "year")  # live: date = forecast day
+            missing = [k for k in required if x.get(k) in (None, "")]
             pm = prov["metrics"].get(m, {}).get("levels", {}).get(level)
             if missing or not pm or x["source_id"] not in prov["sources"]:
                 problems += 1

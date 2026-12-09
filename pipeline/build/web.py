@@ -127,6 +127,17 @@ def build_geo(deleg) -> None:
     print(f"  geo/delegations.topo.json: {p.stat().st_size / 1e3:.0f} kB")
 
 
+def build_beach() -> None:
+    """beach.json: one coastline point per coastal delegation (the browser asks Open-Meteo for it) and the
+    coastal hexes with the delegation whose value they show (pipeline/process/coast.py)."""
+    pts = pd.read_parquet(PROCESSED / "coast.parquet")
+    hx = pd.read_parquet(PROCESSED / "coast_hexes.parquet")
+    write_json("beach.json", {"fields": {"points": ["deleg", "lon", "lat", "coast_km"], "hexes": "h3 -> deleg"},
+                              "source": "cod_ab (coastline); values: open_meteo (live)",
+                              "points": [[r.deleg_id, r.lon, r.lat, r.coast_km] for r in pts.itertuples()],
+                              "hexes": dict(zip(hx.unit_id, hx.deleg_id))})
+
+
 def build_markers() -> None:
     """markers.json: Wonders (UNESCO), heritage & religious sites, Great People by birthplace, city/town labels.
     Compact arrays; coordinates rounded to ~10 m. Sources: wikidata (CC0), osm (ODbL)."""
@@ -218,6 +229,7 @@ def main() -> None:
     sparse_ids = set(hexes.unit_id[sparse])
 
     build_markers()
+    build_beach()
 
     # lenses and views
     index = {"generated": datetime.now(UTC).isoformat(timespec="seconds"), "levels": list(LEVELS),
@@ -227,8 +239,12 @@ def main() -> None:
     gov_of = deleg.set_index("unit_id")["gov_fr"]
 
     for lid, lens in cfg["lenses"].items():
-        if lens.get("live"):
-            continue  # live lenses arrive in Phase 4
+        if lens.get("live"):  # computed in the browser (web/src/beach.ts); only the definition is published
+            assert all(reg[m].get("live") for m in lens["metrics"]), f"lens {lid}: live lens with non-live metrics"
+            index["lenses"].append({"id": lid, "label": lens["label"], "icon": lens["icon"], "weights": lens["metrics"],
+                                    "available": list(lens["metrics"]), "missing": [], "hold_until_phase": None,
+                                    "live": True})
+            continue
         out = {"id": lid, "kind": "lens", "levels": {}}
         hold = lens.get("hold_until_phase")
         for level in LEVELS:
@@ -268,12 +284,15 @@ def main() -> None:
     for name, m in reg.items():
         levels = {lv: metric_meta(name, lv, reg) | {"year": years[lv].get(name)}
                   for lv in LEVELS if name in wide[lv].columns}
+        if m.get("live"):  # fetched by the browser per coastal delegation; coastal hexes show their delegation's
+            levels = {"admin2": metric_meta(name, "admin2", reg) | {"year": None},
+                      "h3": metric_meta(name, "h3", reg) | {"from_level": "admin2", "year": None}}
         if not levels:
             continue
         index["metrics"][name] = {"label": m["label"], "unit": m["unit"], "pct": bool(m.get("pct")),
                                   "scale": m.get("scale", "percentile"),
                                   "higher_is_better": m.get("higher_is_better", True),
-                                  "period": m["period"], "levels": levels}
+                                  "period": m["period"], "levels": levels, "live": bool(m.get("live"))}
         prov["metrics"][name] = {"label": m["label"]["en"], "period": m["period"], "levels": levels}
         used_sources |= {v["source_id"] for v in levels.values()}
     used_sources |= {"wikidata", "osm", "industrie_open_data"}  # markers.json

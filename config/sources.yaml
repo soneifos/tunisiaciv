@@ -358,16 +358,20 @@ global_vector:
 
 live:
   open_meteo:
-    name: Open-Meteo weather & forecast (no key, CORS ok)
+    name: Open-Meteo — weather, marine & forecast API
     url: https://open-meteo.com
     access: api
-    license: CC BY 4.0 (attribution "Weather data by Open-Meteo.com"); the free API is for non-commercial use, < 10,000 calls/day
+    license: CC BY 4.0 (attribution "Weather data by Open-Meteo.com"); free API for non-commercial use
     accessed: 2026-12-08
     refresh: client-side
     notes: >-
-      Fetched by the visitor's browser at page load: one /v1/forecast call for the 24 governorate seats (current
-      temperature, weather code, wind, and a 3-day daily forecast). Nothing is stored in the repository. Seat
-      coordinates come from OpenStreetMap places (markers.json "capitals"). If the call fails the layer stays empty.
+      Fetched by the visitor's browser, nothing is stored in the repository. (1) Weather markers, at page load: one
+      /v1/forecast call for the 24 governorate seats (current conditions + 3-day forecast; seats from OSM places,
+      markers.json "capitals"). (2) "Plage" lens, when opened: /v1/marine (daily mean sea surface temperature, max
+      wave height) and /v1/forecast (daily max air temperature) for one coastline point per coastal delegation
+      (72, beach.json). The marine answer is the nearest model sea cell: 2-26 km off the point (median 13 km).
+      Free-API quota (10,000 calls/day, 600/minute) is counted per visitor IP: one page view with the beach lens
+      costs about 170 calls. If a call fails the layer shows no values.
     status: live (client-side)
   nasa_firms:
     name: NASA FIRMS active fires
@@ -382,9 +386,11 @@ live:
     name: Copernicus Marine (sea temperature, waves)
     url: https://marine.copernicus.eu
     access: api
-    notes: free account -> secrets CMEMS_USER / CMEMS_PASS. Account created 2026-12-08; credentials pending in .env.
+    notes: >-
+      free account -> secrets CMEMS_USER / CMEMS_PASS. Account created 2026-12-08. Not used: the "Plage" lens takes
+      sea temperature and waves from the Open-Meteo marine API in the browser (no credentials, no Action needed).
     refresh: daily (GitHub Action)
-    status: todo (account ok)
+    status: not used (replaced by open_meteo marine)
   openaq:
     name: OpenAQ air quality
     url: https://openaq.org

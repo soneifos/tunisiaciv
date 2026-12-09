@@ -75,7 +75,9 @@ transport (data.transport.tn not answering).
 - [ ] GitHub Action (daily) refreshing: ONAGRI dam levels, NASA FIRMS fires, GDELT news counts
 - [x] Client-side: Open-Meteo weather/forecast per governorate capital (24 seats from OSM; one browser request
       at page load: current conditions + 3 days; legend shows "indisponible" if the call fails; CC BY 4.0)
-- [ ] Copernicus Marine: sea temperature + waves along the coast → "Beach day" lens
+- [x] "Plage" lens (live, in the browser): Open-Meteo marine (sea temperature, max waves) + forecast (max air
+      temperature) for one coastline point per coastal delegation (72, COD-AB coastline); absolute 0–10 comfort
+      score, 3 days; coastal hexes only. Replaces Copernicus Marine (no credentials needed)
 - [ ] OpenAQ air quality where sensors exist
 - [x] Ookla open data (quarterly) → "Internet" view: fixed and mobile download speed per delegation
       (2025 Q4 – 2026 Q3, 1.42 M tests, read remotely with DuckDB); kept out of the Science score (few-test

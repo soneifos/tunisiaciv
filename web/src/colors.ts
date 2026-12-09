@@ -18,9 +18,13 @@ export const RAMPS: Record<string, string[]> = {
   amenities: ['#fdeeee', '#f4bdb7', '#e58377', '#c04f44', '#7e2620'],
   // neutral grey-green: no colour associated with a party or camp
   civic: ['#e8e8dc', '#b6bcaa', '#868f7f', '#586256', '#30382f'],
+  beach: ['#f4ead2', '#d6e6cf', '#94cfc4', '#3fa3b0', '#1d6684'], // sand -> turquoise sea
 };
 // metric -> ramp for raw-metric views
 export const METRIC_RAMP: Record<string, string> = {
+  sea_temperature: 'beach',
+  wave_height: 'water',
+  air_temperature_max: 'production',
   rainfall_annual: 'water',
   temp_mean_annual: 'production',
   temp_max_warmest_month: 'production',
@@ -56,7 +60,7 @@ export const METRIC_RAMP: Record<string, string> = {
   irrigated_area: 'water',
 };
 // metrics where a lower value is better: their ramp is reversed so dark = better everywhere
-export const REVERSED = new Set(['dist_hospital', 'dist_pharmacy', 'poverty_rate']);
+export const REVERSED = new Set(['dist_hospital', 'dist_pharmacy', 'poverty_rate', 'wave_height']);
 export function rampFor(lensOrView: string, metric: string | null): string[] {
   if (metric && METRIC_RAMP[metric]) {
     const r = RAMPS[METRIC_RAMP[metric]];

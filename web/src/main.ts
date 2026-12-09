@@ -9,6 +9,7 @@ import { FOG, INK, NO_DATA, REVERSED, TERRAIN_STYLE, rampFor } from './colors';
 import {
   getJSON, getLens, type Hexes, type Index, type LensData, type Level, type Markers, type Provenance, type Values,
 } from './data';
+import { beachLens, COMFORT, DAYS, fetchBeach, type Beach } from './beach';
 import { describe, fetchWeather, type Weather } from './weather';
 import './style.css';
 
@@ -16,7 +17,7 @@ setWorkerUrl(workerUrl);
 
 type DelegProps = { id: string; gov: string; name_fr: string; name_ar: string; gov_fr: string; gov_ar: string };
 
-const state = { level: 'h3' as Level, active: 'terrain', metric: 'terrain' };
+const state = { level: 'h3' as Level, active: 'terrain', metric: 'terrain', day: 0 };
 const SRC: Record<Level, string> = { h3: 'hex', admin2: 'deleg' };
 const FILL: Record<Level, string> = { h3: 'hex-fill', admin2: 'deleg-fill' };
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
@@ -60,6 +61,21 @@ const planned = (metric: string) => `${label(metric)} (phase ${index.planned[met
 const sourceName = (sid: string) => prov.sources[sid]?.name ?? sid;
 const defOf = (id: string) => index.lenses.find((l) => l.id === id) ?? index.views.find((v) => v.id === id)!;
 const isLens = (id: string) => index.lenses.some((l) => l.id === id);
+const isLive = (id: string) => index.lenses.some((l) => l.id === id && l.live);
+// live "Plage" lens: fetched once per page, on first use; on failure every value stays null (nothing invented)
+let beach: Promise<Beach | null> | null = null;
+let beachError = '';
+let beachData: Beach | null = null;
+const inland = (id: string, lvl: Level) => !!beachData && !(id in (lvl === 'h3' ? beachData.hexes : beachData.byDeleg));
+async function liveLens(id: string): Promise<LensData> {
+  if (!beach) {
+    $('#legend').innerHTML = '<p class="note">Chargement des prévisions Open-Meteo…</p>';
+    beach = fetchBeach().catch((err) => { console.warn('beach forecast unavailable:', err); beachError = String(err); return null; });
+  }
+  const b = (beachData = await beach);
+  if (!b) return { id, kind: 'lens', levels: { admin2: { score: {}, metrics: {} }, h3: { score: {}, metrics: {} } } };
+  return beachLens(b, state.day, index.lenses.find((l) => l.id === id)!.weights);
+}
 
 // ------------------------------------------------------------------ map setup
 const map = new MLMap({
@@ -336,7 +352,7 @@ function quantiles(vals: number[]): number[] {
 }
 
 async function render() {
-  const data = await getLens(state.active);
+  const data = isLive(state.active) ? await liveLens(state.active) : await getLens(state.active);
   const lvl = data.levels[state.level];
   const classMode = state.metric === 'terrain';
   const values: Values | null = classMode ? null : state.metric === 'score' ? lvl.score ?? {} : lvl.metrics[state.metric] ?? {};
@@ -368,14 +384,14 @@ async function render() {
       const v = values![id];
       const isNull = v === null || v === undefined;
       map.setFeatureState({ source: src, id }, { v: isNull ? null : norm(v),
-        sp: state.level === 'h3' && isNull && hexSparse[id] });
+        sp: state.level === 'h3' && isNull && hexSparse[id] && !isLive(state.active) });
     }
     const interp: unknown[] = ['interpolate', ['linear'], ['feature-state', 'v']];
     ramp.forEach((c, i) => interp.push(i / (ramp.length - 1), c));
     map.setPaintProperty(FILL[state.level], 'fill-color',
       ['case', ['==', ['typeof', ['feature-state', 'v']], 'number'], interp, NO_DATA] as unknown as ExpressionSpecification);
   }
-  renderLegend(ramp, breaks);
+  await renderLegend(ramp, breaks);
 }
 
 // ------------------------------------------------------------------ UI: lens bar, level, legend
@@ -429,7 +445,7 @@ function bindLevel() {
     }));
 }
 
-function renderLegend(ramp: string[], breaks: number[]) {
+async function renderLegend(ramp: string[], breaks: number[]) {
   const def = defOf(state.active);
   const el = $('#legend');
   const opts = metricOptions(state.active);
@@ -449,10 +465,11 @@ function renderLegend(ramp: string[], breaks: number[]) {
     body = `<div class="bar" style="background:${grad}"></div>
       <div class="ticks">${ticks.map((t) => `<span>${t}</span>`).join('')}</div>
       ${state.metric !== 'score' ? `<div class="unit">${index.metrics[state.metric].pct ? '%' : index.metrics[state.metric].unit}</div>` : ''}
-      <p class="note">${state.metric === 'score'
+      <p class="note">${state.metric === 'score' && isLive(state.active) ? ''
+        : state.metric === 'score'
         ? 'Score 0–10 = moyenne pondérée des composantes (10 = le plus élevé). Chaque composante est soit un rang centile parmi les unités tunisiennes, soit la valeur rapportée au 99<sup>e</sup> centile (échelle linéaire, ou logarithmique pour les comptages) : 0 = rien.'
         : `Couleurs par quantiles (min, Q1, médiane, Q3, max) : les valeurs extrêmes n’écrasent pas la carte.${
-          REVERSED.has(state.metric) ? (state.metric === 'poverty_rate' ? ' Plus foncé = moins de pauvreté.' : ' Plus foncé = plus proche.') : ''}`}</p>`;
+          REVERSED.has(state.metric) ? ({ poverty_rate: ' Plus foncé = moins de pauvreté.', wave_height: ' Plus foncé = mer plus calme.' }[state.metric] ?? ' Plus foncé = plus proche.') : ''}`}</p>`;
   }
   const shown = state.metric === 'score' ? (index.lenses.find((x) => x.id === state.active)?.available ?? []) : [state.metric];
   let lensInfo = '';
@@ -463,11 +480,13 @@ function renderLegend(ramp: string[], breaks: number[]) {
       `${label(m)} (${Math.round((l.weights[m] / wsum) * 100)} %, ${SCALE_FR[index.metrics[m].scale]}${index.metrics[m].higher_is_better ? '' : ', inversé'})`).join(', ')}${
       l.missing.length ? `<br><b>Pas encore de données</b> (exclu du score) : ${l.missing.map(planned).join(', ')}` : ''}</p>`;
   }
+  const live = isLive(state.active);
+  if (live) lensInfo = await beachInfo();
   const caveats = caveatsFor(shown);
-  const sparse = state.level === 'h3' && !current!.classMode && ids.h3.some((h) => hexSparse[h] && current!.values![h] == null);
+  const sparse = !live && state.level === 'h3' && !current!.classMode && ids.h3.some((h) => hexSparse[h] && current!.values![h] == null);
   el.innerHTML = `<h2>${def.icon} ${def.label.fr} <span class="ar" dir="rtl">${def.label.ar}</span></h2>
-    ${select}${body}${lensInfo}${caveats}
-    <div class="nodata"><i style="background:${NO_DATA}"></i> aucune donnée</div>
+    ${live ? await daySelect() : ''}${select}${body}${lensInfo}${caveats}
+    <div class="nodata"><i style="background:${NO_DATA}"></i> ${live && beachData ? 'pas de littoral' : 'aucune donnée'}</div>
     ${sparse ? `<div class="nodata"><i class="hatch"></i> peu habité (&lt; ${sparseRule.min_pop} hab.) : mesure par habitant non calculée</div>` : ''}
     <p class="src">${sourcesLine(shown)}</p>
     <p class="lvl">${state.level === 'h3' ? 'Hexagones H3 (~36 km²)' : '264 délégations (COD-AB 2022)'}</p>
@@ -477,12 +496,38 @@ function renderLegend(ramp: string[], breaks: number[]) {
     state.metric = (e.target as HTMLSelectElement).value;
     render();
   });
+  $('#day')?.addEventListener('change', (e) => {
+    state.day = Number((e.target as HTMLSelectElement).value);
+    render();
+  });
   el.querySelectorAll<HTMLInputElement>('.markers input').forEach((cb) => cb.addEventListener('change', () => {
     MARKER_GROUPS[cb.dataset.group as keyof typeof MARKER_GROUPS].on = cb.checked;
     applyMarkerVisibility();
   }));
 }
 const SCALE_FR = { percentile: 'centile', linear: 'linéaire', log: 'log' } as const;
+const dayName = (date: string, k: number) => (k === 0 ? 'Aujourd’hui' : k === 1 ? 'Demain'
+  : new Date(`${date}T12:00`).toLocaleDateString('fr-FR', { weekday: 'long' }).replace(/^./, (c) => c.toUpperCase()));
+async function daySelect(): Promise<string> {
+  const b = await beach;
+  if (!b) return '';
+  return `<select id="day">${b.dates.slice(0, DAYS).map((d, k) => `<option value="${k}" ${k === state.day ? 'selected' : ''}>${
+    dayName(d, k)} · ${new Date(`${d}T12:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}</option>`).join('')}</select>`;
+}
+// how the live beach score is made (absolute comfort scale, not a ranking)
+async function beachInfo(): Promise<string> {
+  const b = await beach;
+  if (!b) return `<p class="caveat">⚠️ Prévisions Open-Meteo indisponibles pour le moment (${esc(beachError)}) : aucune valeur affichée.</p>`;
+  const l = index.lenses.find((x) => x.id === state.active)!;
+  const wsum = Object.values(l.weights).reduce((a, w) => a + w, 0);
+  const rule = { sea_temperature: 'mer 18 °C → 0, 24 °C → 1', wave_height: 'vagues 0,5 m → 1, 2 m → 0',
+    air_temperature_max: 'air max. 20 °C → 0, 27–33 °C → 1, 40 °C → 0' } as Record<keyof typeof COMFORT, string>;
+  return `<p class="note">Score 0–10 sur une échelle <b>absolue</b> de confort (pas un classement) : moyenne géométrique
+    pondérée de ${Object.entries(l.weights).map(([m, w]) => `${label(m)} (${Math.round((w / wsum) * 100)} %)`).join(', ')}.
+    Seuils : ${Object.values(rule).join(' ; ')}. Un critère à 0 met la journée à 0. Seuils choisis par TunisiaCiv.</p>
+    <p class="note">Mer : point de grille du modèle le plus proche du littoral de chaque délégation (${nf(0).format(b.snapKm.median)} km
+    en médiane, jusqu’à ${nf(0).format(b.snapKm.max)} km) : une valeur de large, pas celle d’une plage précise.</p>`;
+}
 // data-quality caveats for the metrics on screen (sources that only count what is documented)
 function caveatsFor(metrics: string[]): string {
   const sids = new Set(metrics.map((m) => index.metrics[m]?.levels[state.level]?.source_id));
@@ -522,7 +567,7 @@ function unitHTML(id: string): string {
     h += `<div class="hexinfo">Hexagone de la délégation · ${t ? `${TERRAIN_STYLE[t].glyph} ${index.terrain[t].fr}` : 'terrain : aucune donnée'}</div>`;
   }
   const sparse = lvl === 'h3' && hexSparse[id];
-  const nullText = sparse ? 'peu habité' : 'aucune donnée';
+  const nullText = isLive(state.active) && inland(id, lvl) ? 'pas de littoral' : sparse ? 'peu habité' : 'aucune donnée';
   if (isLens(state.active)) {
     const s = data.score?.[id];
     h += `<div class="score">${defOf(state.active).icon} ${defOf(state.active).label.fr} : <b>${s == null ? nullText : `${nf(1).format(s)} / 10`}</b></div>`;
@@ -660,7 +705,7 @@ const km = (a: [number, number], b: [number, number]) => {
 async function cityView(i: number): Promise<string> {
   const [fr, ar, kind, lon, lat, did] = markers.places[i];
   const d = deleg[did];
-  const lenses = index.lenses.filter((l) => l.available.length);
+  const lenses = index.lenses.filter((l) => l.available.length && !l.live);
   const [pop, ...datas] = await Promise.all([getLens('population'), ...lenses.map((l) => getLens(l.id))]);
   const yields = lenses.map((l, k) => {
     const s = datas[k].levels.admin2.score?.[did];

@@ -382,6 +382,36 @@ metrics:
 
 # Metrics referenced by lenses but not built yet (phase noted). Labels only: the UI lists them as
 # "pas encore de données" and they are excluded from scores. Move to `metrics` once a source provides them.
+  # live: values fetched by the browser at view time (no data in the repository); per coastal delegation only
+  sea_temperature:
+    label: {fr: Température de la mer, ar: حرارة البحر, en: Sea temperature}
+    unit: °C
+    period: "prévision du jour (Open-Meteo)"
+    live: true
+    source_id: open_meteo
+    method: >-
+      Open-Meteo Marine API, daily mean sea surface temperature at the model sea cell nearest to the middle of the
+      delegation's coastline (COD-AB coastline). Beach comfort: 0 at 18 °C or less, 1 at 24 °C or more.
+  wave_height:
+    label: {fr: Hauteur des vagues (max), ar: ارتفاع الأمواج, en: Wave height (max)}
+    unit: m
+    period: "prévision du jour (Open-Meteo)"
+    live: true
+    higher_is_better: false
+    source_id: open_meteo
+    method: >-
+      Open-Meteo Marine API, daily maximum significant wave height, same sea cell. Beach comfort: 1 at 0.5 m or
+      less, 0 at 2 m or more.
+  air_temperature_max:
+    label: {fr: Température de l'air (max), ar: الحرارة القصوى, en: Air temperature (max)}
+    unit: °C
+    period: "prévision du jour (Open-Meteo)"
+    live: true
+    source_id: open_meteo
+    method: >-
+      Open-Meteo Forecast API, daily maximum 2 m air temperature at the land cell nearest to the same coastline
+      point. Beach comfort: 0 at 20 °C or less, 1 from 27 to 33 °C, 0 at 40 °C or more.
+
 planned:
   ndvi_mean: {label: {fr: Végétation (NDVI), ar: مؤشر الغطاء النباتي, en: Vegetation (NDVI)}, phase: 5}
   dam_fill_rate_nearest: {label: {fr: Remplissage du barrage proche, ar: نسبة امتلاء أقرب سد, en: Nearest dam fill rate}, phase: 3}
