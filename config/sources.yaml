@@ -440,16 +440,15 @@ live:
     url: https://marine.copernicus.eu
     access: api
     notes: >-
-      free account -> secrets CMEMS_USER / CMEMS_PASS. Account created 2026-12-08. Not used: the "Plage" lens takes
+      Free account (needs credentials). Not used: the "Plage" lens takes
       sea temperature and waves from the Open-Meteo marine API in the browser (no credentials, no Action needed).
-    refresh: daily (GitHub Action)
-    status: not used (replaced by open_meteo marine)
+    status: not used (replaced by open_meteo marine); its GitHub secrets were deleted 2026-12-09
   openaq:
     name: OpenAQ air quality
     url: https://openaq.org
     access: api
     notes: >-
-      free API key -> local .env (OPENAQ_KEY). Re-checked 2026-12-09: the v3 API lists 1 location in Tunisia
+      Free API key (OPENAQ_KEY; GitHub secret deleted 2026-12-09). Re-checked 2026-12-09: the v3 API lists 1 location in Tunisia
       (iso=TN), a low-cost AirGradient sensor near Gafsa (CC BY 4.0) whose last reading is 2025-12-23. Not shown:
       the data is a year old, and a single consumer sensor named after a person is most likely at a private
       home. Re-check later if official monitoring stations (ANPE) start publishing to OpenAQ.
