@@ -156,3 +156,9 @@ Almanac › Sources. The main ones:
 | Open-Meteo | live weather, air quality, sea | CC BY 4.0 |
 
 Note: the Ookla data is licensed for non-commercial use only.
+
+## Licence
+
+The code is released under the [MIT licence](LICENSE). The data keeps the licence of its source (table above
+and `config/sources.yaml`): reuse of the built files in `web/public/data/` must credit those sources, keep
+OpenStreetMap data under the ODbL and Ookla data non-commercial.
