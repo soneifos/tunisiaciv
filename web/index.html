@@ -9,6 +9,7 @@
   <body>
     <header id="topbar">
       <h1>Tunisia<span>Civ</span></h1>
+      <div id="search" role="search"></div>
       <nav id="lenses" aria-label="Lentilles"></nav>
       <div id="level" role="group" aria-label="Niveau">
         <button data-level="h3" class="on">⬡ Hexagones</button>
@@ -16,8 +17,12 @@
       </div>
       <div id="lang" role="group" aria-label="Langue"></div>
       <button id="explorer-btn">📊 Explorateur</button>
+      <button id="share-btn">🔗 Partager</button>
       <button id="sources-btn">📜 Sources</button>
+      <button id="help-btn">?</button>
     </header>
+    <div id="share-menu" class="panel hidden"></div>
+    <dialog id="help" class="panel"></dialog>
     <div id="map"></div>
     <aside id="legend" class="panel"></aside>
     <aside id="card" class="panel hidden"></aside>

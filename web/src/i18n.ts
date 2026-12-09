@@ -149,6 +149,20 @@ const FR = {
   p_higher_d: 'plus élevé que dans {p} % des délégations', p_higher_g: 'plus élevé que dans {p} % des gouvernorats',
   rank_gov: 'rang {r} sur {n} dans le gouvernorat', rank_govs: 'rang {r} sur {n} gouvernorats',
   rank_gov_tie: 'rangs {r}–{r2} sur {n} dans le gouvernorat (ex æquo)', rank_govs_tie: 'rangs {r}–{r2} sur {n} gouvernorats (ex æquo)',
+  // lot A: histogram, search, share, shortcuts
+  n_hex: '{n} hexagones', n_deleg: '{n} délégations',
+  hist_hint: 'Survolez ou faites glisser l’échelle pour n’afficher qu’une plage de valeurs.',
+  hist_hint_touch: 'Touchez ou faites glisser l’échelle pour n’afficher qu’une plage de valeurs.',
+  hist_all: '✕ tout afficher', hist_log: '(axe logarithmique : valeurs très inégales)',
+  k_gov: 'Gouvernorat', k_deleg: 'Délégation',
+  search_ph: 'Rechercher un lieu…', search_none: 'Aucun résultat',
+  share_btn: '🔗 Partager', share_link: '🔗 Copier le lien de cette vue', share_png: '🖼️ Télécharger l’image (PNG)',
+  share_copied: 'Lien copié ✓', share_making: 'Préparation de l’image…', share_done: 'Image téléchargée ✓',
+  help_h: 'Raccourcis clavier', help_note: 'L’adresse de la page suit ce que vous regardez (lentille, niveau, sélection, vue) : copiez-la pour partager cette vue.',
+  key_search: 'rechercher une délégation, un gouvernorat ou une ville', key_lens: 'lentille suivante',
+  key_lens_back: 'lentille précédente', key_level: 'hexagones ↔ délégations', key_explorer: 'ouvrir ou fermer l’explorateur',
+  key_pan: 'déplacer la carte', key_zoom: 'zoomer, dézoomer', key_esc_k: 'Échap', key_esc: 'fermer la fiche ou l’explorateur',
+  key_help: 'cette aide',
 };
 type Key = keyof typeof FR;
 
@@ -269,6 +283,20 @@ const EN: Record<Key, string> = {
   p_higher_d: 'higher than in {p}% of delegations', p_higher_g: 'higher than in {p}% of governorates',
   rank_gov: 'rank {r} of {n} in the governorate', rank_govs: 'rank {r} of {n} governorates',
   rank_gov_tie: 'ranks {r}–{r2} of {n} in the governorate (tied)', rank_govs_tie: 'ranks {r}–{r2} of {n} governorates (tied)',
+  // lot A: histogram, search, share, shortcuts
+  n_hex: '{n} hexagons', n_deleg: '{n} delegations',
+  hist_hint: 'Hover or drag the scale to show only a range of values.',
+  hist_hint_touch: 'Tap or drag the scale to show only a range of values.',
+  hist_all: '✕ show all', hist_log: '(logarithmic axis: very uneven values)',
+  k_gov: 'Governorate', k_deleg: 'Delegation',
+  search_ph: 'Search a place…', search_none: 'No results',
+  share_btn: '🔗 Share', share_link: '🔗 Copy the link to this view', share_png: '🖼️ Download the image (PNG)',
+  share_copied: 'Link copied ✓', share_making: 'Preparing the image…', share_done: 'Image downloaded ✓',
+  help_h: 'Keyboard shortcuts', help_note: 'The page address follows what you are looking at (lens, level, selection, view): copy it to share this view.',
+  key_search: 'search a delegation, governorate or town', key_lens: 'next lens',
+  key_lens_back: 'previous lens', key_level: 'hexagons ↔ delegations', key_explorer: 'open or close the explorer',
+  key_pan: 'move the map', key_zoom: 'zoom in, zoom out', key_esc_k: 'Esc', key_esc: 'close the card or the explorer',
+  key_help: 'this help',
 };
 
 const AR: Record<Key, string> = {
@@ -388,6 +416,20 @@ const AR: Record<Key, string> = {
   p_higher_d: 'أعلى منه في {p} % من المعتمديات', p_higher_g: 'أعلى منه في {p} % من الولايات',
   rank_gov: 'الرتبة {r} من {n} في الولاية', rank_govs: 'الرتبة {r} من {n} ولاية',
   rank_gov_tie: 'الرتب {r}–{r2} من {n} في الولاية (تساوٍ)', rank_govs_tie: 'الرتب {r}–{r2} من {n} ولاية (تساوٍ)',
+  // lot A: histogram, search, share, shortcuts
+  n_hex: '{n} سداسية', n_deleg: '{n} معتمدية',
+  hist_hint: 'مرّر المؤشر على السلّم أو اسحبه لعرض مجال من القيم فقط.',
+  hist_hint_touch: 'المس السلّم أو اسحبه لعرض مجال من القيم فقط.',
+  hist_all: '✕ عرض الكل', hist_log: '(محور لوغاريتمي: قيم متفاوتة جدًا)',
+  k_gov: 'ولاية', k_deleg: 'معتمدية',
+  search_ph: 'ابحث عن مكان…', search_none: 'لا توجد نتائج',
+  share_btn: '🔗 مشاركة', share_link: '🔗 نسخ رابط هذا العرض', share_png: '🖼️ تنزيل الصورة (PNG)',
+  share_copied: 'تم نسخ الرابط ✓', share_making: 'جارٍ إعداد الصورة…', share_done: 'تم تنزيل الصورة ✓',
+  help_h: 'اختصارات لوحة المفاتيح', help_note: 'عنوان الصفحة يتبع ما تشاهده (العدسة، المستوى، الاختيار، العرض): انسخه لمشاركة هذا العرض.',
+  key_search: 'البحث عن معتمدية أو ولاية أو مدينة', key_lens: 'العدسة التالية',
+  key_lens_back: 'العدسة السابقة', key_level: 'سداسيات ↔ معتمديات', key_explorer: 'فتح المستكشف أو غلقه',
+  key_pan: 'تحريك الخريطة', key_zoom: 'تكبير، تصغير', key_esc_k: 'Esc', key_esc: 'غلق البطاقة أو المستكشف',
+  key_help: 'هذه المساعدة',
 };
 
 const DICT: Record<Lang, Record<Key, string>> = { fr: FR, en: EN, ar: AR };

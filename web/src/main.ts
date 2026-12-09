@@ -15,6 +15,10 @@ import { closeExplorer, explorerOpen, highlight as exHighlight, openExplorer } f
 import { advisorFor, renderAdvisors } from './advisors';
 import { L, LANGS, lang, locale, setLang, t, unit } from './i18n';
 import { COASTAL, CRITERIA, CULTURE, defaultWeights, livabilityLens, loadLivability, loadWeights, saveWeights, weightText } from './livability';
+import { readUrl, writeUrl } from './urlstate';
+import { setupSearch, type Entry } from './search';
+import { drawHistogram } from './histogram';
+import { download, grab, mapPNG } from './share';
 import './style.css';
 
 setWorkerUrl(workerUrl);
@@ -62,6 +66,9 @@ let weather: Weather[] = [];
 let air: Air[] = [];
 const MARKER_LAYERS = Object.values(MARKER_GROUPS).flatMap((g) => g.layers);
 let current: { data: LensData; values: Values | null; classMode: boolean } | null = null;
+let selected: string | null = null; // unit whose card is open (kept in the URL)
+let legendScale: { ramp: string[]; ticks: string[] } | null = null; // for the PNG caption
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ------------------------------------------------------------------ formatting
 function fmt(metric: string, v: number | null | undefined, withUnit = true): string {
@@ -398,8 +405,10 @@ async function init() {
 
   map.addLayer({ id: 'outline-glow', type: 'line', source: 'outline',
     paint: { 'line-color': '#f3e3b8', 'line-width': 10, 'line-blur': 8, 'line-opacity': 0.55 } });
-  map.addLayer({ id: 'deleg-fill', type: 'fill', source: 'deleg', paint: { 'fill-color': NO_DATA, 'fill-opacity': 0.95 } });
-  map.addLayer({ id: 'hex-fill', type: 'fill', source: 'hex', paint: { 'fill-color': NO_DATA, 'fill-opacity': 0.95 } });
+  // units outside the range picked on the legend histogram fade (feature-state 'out')
+  const fade: ExpressionSpecification = ['case', ['boolean', ['feature-state', 'out'], false], 0.16, 0.95];
+  map.addLayer({ id: 'deleg-fill', type: 'fill', source: 'deleg', paint: { 'fill-color': NO_DATA, 'fill-opacity': fade } });
+  map.addLayer({ id: 'hex-fill', type: 'fill', source: 'hex', paint: { 'fill-color': NO_DATA, 'fill-opacity': fade } });
   // hatching over sparse hexes whose current value is null by design (feature-state 'sp')
   map.addImage('hatch', hatchImage(), { pixelRatio: 2 });
   map.addLayer({ id: 'hex-sparse', type: 'fill', source: 'hex',
@@ -426,8 +435,13 @@ async function init() {
   bindLevel();
   bindHover();
   buildSources();
+  buildSearch();
+  bindShare();
+  bindKeys();
   $('#explorer-btn').addEventListener('click', toggleExplorer);
+  const url = restoreUrl();
   await render();
+  return url;
 }
 
 // ------------------------------------------------------------------ rendering
@@ -447,7 +461,12 @@ function quantiles(vals: number[]): number[] {
   return [0, 0.25, 0.5, 0.75, 1].map((q) => s[Math.round(q * (s.length - 1))]);
 }
 
+let rendered = false;
+let scale: { ramp: string[]; norm: (v: number) => number } | null = null;
 async function render(legend = true) {
+  // lens, metric or level change: the old map fades out over the new one
+  const fadeOut = legend && rendered && !reduceMotion ? await crossfade() : null;
+  rendered = true;
   const data = isLive(state.active) ? await liveLens(state.active)
     : isClient(state.active) ? livabilityLens(await loadLivability(index), livW, hexDeleg) : await getLens(state.active);
   const lvl = data.levels[state.level];
@@ -472,15 +491,17 @@ async function render(legend = true) {
     for (const [t, s] of Object.entries(TERRAIN_STYLE)) m.push(t, s.color);
     m.push(NO_DATA);
     map.setPaintProperty('hex-fill', 'fill-color', m as ExpressionSpecification);
-    for (const id of ids.h3) map.setFeatureState({ source: 'hex', id }, { sp: false });
+    for (const id of ids.h3) map.setFeatureState({ source: 'hex', id }, { sp: false, out: false });
+    scale = null;
   } else {
     const present = Object.values(values!).filter((v): v is number => v !== null);
     const norm = state.metric === 'score' ? (v: number) => v / 10 : percentileNormalizer(present);
     if (state.metric !== 'score') breaks = quantiles(present);
+    scale = { ramp, norm };
     for (const id of ids[state.level]) {
       const v = values![id];
       const isNull = v === null || v === undefined;
-      map.setFeatureState({ source: src, id }, { v: isNull ? null : norm(v),
+      map.setFeatureState({ source: src, id }, { v: isNull ? null : norm(v), out: false,
         sp: state.level === 'h3' && isNull && hexSparse[id] && !isLive(state.active) && !isClient(state.active) });
     }
     const interp: unknown[] = ['interpolate', ['linear'], ['feature-state', 'v']];
@@ -488,8 +509,52 @@ async function render(legend = true) {
     map.setPaintProperty(FILL[state.level], 'fill-color',
       ['case', ['==', ['typeof', ['feature-state', 'v']], 'number'], interp, NO_DATA] as unknown as ExpressionSpecification);
   }
-  if (legend) await renderLegend(ramp, breaks);
-  else livTop();
+  legendScale = classMode ? null : { ramp, ticks: state.metric === 'score'
+    ? [0, 2.5, 5, 7.5, 10].map((x) => nf(1).format(x)) : breaks.map((b) => fmt(state.metric, b, false)) };
+  if (legend) await renderLegend();
+  else { livTop(); drawHist(); }
+  fadeOut?.();
+  syncUrl();
+}
+// snapshot of the current map laid over it; the returned function fades it out once the new colours are drawn
+async function crossfade(): Promise<() => void> {
+  const shot = await grab(map);
+  shot.className = 'fade';
+  $('#map').appendChild(shot);
+  return () => map.once('render', () => requestAnimationFrame(() => {
+    shot.style.opacity = '0';
+    setTimeout(() => shot.remove(), 500);
+  }));
+}
+// colour of a normalised value (0–1) on a ramp, as MapLibre interpolates it (linear RGB)
+function rampColor(ramp: string[], x: number): string {
+  const p = Math.min(Math.max(x, 0), 1) * (ramp.length - 1);
+  const i = Math.min(Math.floor(p), ramp.length - 2), f = p - i;
+  const rgb = (h: string) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16));
+  const [a, b] = [rgb(ramp[i]), rgb(ramp[i + 1])];
+  return `rgb(${a.map((v, k) => Math.round(v + (b[k] - v) * f)).join(',')})`;
+}
+// legend histogram (histogram.ts) of the values on screen; picking a range fades the other units
+function drawHist() {
+  const box = document.querySelector<HTMLElement>('#hist');
+  if (!box || !current || current.classMode || !scale) return;
+  const { ramp, norm } = scale;
+  const vals = ids[state.level].map((id) => current!.values![id]).filter((v): v is number => v != null);
+  const score = state.metric === 'score';
+  drawHistogram(box, {
+    values: vals, score,
+    colorAt: (v) => rampColor(ramp, norm(v)),
+    fmt: (v) => (score ? nf(1).format(v) : fmt(state.metric, v, false)),
+    count: (n) => t(state.level === 'h3' ? 'n_hex' : 'n_deleg', { n: nf(0).format(n) }),
+    text: { hint: t(noHover ? 'hist_hint_touch' : 'hist_hint'), all: t('hist_all'), log: t('hist_log') },
+    onFilter: (inRange) => {
+      const src = SRC[state.level];
+      for (const id of ids[state.level]) {
+        const v = current!.values![id];
+        map.setFeatureState({ source: src, id }, { out: !!inRange && (v == null || !inRange(v)) });
+      }
+    },
+  });
 }
 
 // ------------------------------------------------------------------ UI: lens bar, level, legend
@@ -543,7 +608,7 @@ function bindLevel() {
     }));
 }
 
-async function renderLegend(ramp: string[], breaks: number[]) {
+async function renderLegend() {
   const def = defOf(state.active);
   const el = $('#legend');
   const opts = metricOptions(state.active);
@@ -556,12 +621,7 @@ async function renderLegend(ramp: string[], breaks: number[]) {
       `<li><i style="background:${s.color}"></i>${s.glyph} ${L(index.terrain[k])}${lang === 'ar' ? '' : ` <span class="ar" dir="rtl">${index.terrain[k].ar}</span>`}</li>`).join('')}</ul>
       <p class="note">${t('terrain_note')}</p>`;
   } else {
-    const grad = `linear-gradient(90deg, ${ramp.join(',')})`;
-    const ticks = state.metric === 'score'
-      ? [0, 2.5, 5, 7.5, 10].map((x) => nf(1).format(x))
-      : breaks.map((b) => fmt(state.metric, b, false));
-    body = `<div class="bar" style="background:${grad}"></div>
-      <div class="ticks">${ticks.map((t) => `<span>${t}</span>`).join('')}</div>
+    body = `<div id="hist" dir="ltr"></div>
       ${state.metric !== 'score' ? `<div class="unit">${index.metrics[state.metric].pct ? '%' : unit(index.metrics[state.metric].unit)}</div>` : ''}
       <p class="note">${state.metric === 'score' && (isLive(state.active) || isClient(state.active)) ? ''
         : state.metric === 'score'
@@ -597,6 +657,7 @@ async function renderLegend(ramp: string[], breaks: number[]) {
     render();
   });
   if (isClient(state.active)) bindLivPanel();
+  drawHist();
   el.classList.toggle('folded', narrow() && !legendOpen);
   el.querySelector('h2')!.addEventListener('click', () => { if (narrow()) setLegendOpen(!legendOpen); });
   $('#day')?.addEventListener('change', (e) => {
@@ -744,13 +805,15 @@ function bindHover() {
 }
 // unit card (hexagon or delegation) + the advisors of its delegation (advisors.ts, filled asynchronously)
 function openUnitCard(id: string) {
-  openCard(`${unitHTML(id)}<div class="advisors"></div>`);
+  openCard(`${unitHTML(id)}<div class="advisors"></div>`, id);
   const did = state.level === 'h3' ? hexDeleg[id] : id;
   renderAdvisors($('#card .advisors'), {
     index, deleg, label, fmt: (m, v) => fmt(m, v), sources: (ms) => sourcesLine(ms, 'admin2'),
   }, did, advisorFor(state.active));
 }
-function openCard(html: string) {
+function openCard(html: string, unitId: string | null = null) {
+  selected = unitId;
+  syncUrl();
   const card = $('#card');
   card.innerHTML = `<button class="close" aria-label="${t('close')}">✕</button>${html}`;
   card.classList.remove('hidden');
@@ -886,6 +949,7 @@ async function cityView(i: number): Promise<string> {
 }
 function closeCard() {
   $('#card').classList.add('hidden');
+  if (selected) { selected = null; syncUrl(); }
 }
 
 // ------------------------------------------------------------------ explorer panel (explorer.ts)
@@ -900,6 +964,9 @@ function setLevel(lv: Level) {
   if (state.level !== lv) $<HTMLButtonElement>(`#level button[data-level="${lv}"]`).click();
 }
 function fitDelegation(did: string) {
+  fitDelegations([did]);
+}
+function fitDelegations(dids: string[]) {
   let [w, s, e, n] = [180, 90, -180, -90];
   const walk = (c: unknown): void => {
     if (typeof (c as number[])[0] === 'number') {
@@ -907,7 +974,7 @@ function fitDelegation(did: string) {
       [w, s, e, n] = [Math.min(w, x), Math.min(s, y), Math.max(e, x), Math.max(n, y)];
     } else (c as unknown[]).forEach(walk);
   };
-  walk(delegGeom[did].geometry.coordinates);
+  for (const did of dids) walk(delegGeom[did].geometry.coordinates);
   // keep the delegation clear of the explorer (inline-start) and the legend (inline-end);
   // on phones, above the card (bottom sheet, up to 55 % of the height)
   const top = $('#topbar').getBoundingClientRect().bottom + 10;
@@ -995,6 +1062,135 @@ function livTop() {
   });
 }
 
+// ------------------------------------------------------------------ address bar (urlstate.ts)
+function restoreUrl() {
+  const u = readUrl();
+  const btn = document.querySelector<HTMLButtonElement>(`#lenses .lens[data-id="${CSS.escape(u.l ?? '')}"]`);
+  if (btn && !btn.disabled) state.active = u.l!;
+  if (u.lv === 'h3' || u.lv === 'admin2') {
+    state.level = u.lv;
+    document.querySelectorAll('#level button').forEach((x) => x.classList.toggle('on', (x as HTMLElement).dataset.level === u.lv));
+  }
+  const opts = metricOptions(state.active);
+  state.metric = u.m && opts.includes(u.m) ? u.m : opts[0];
+  markActive();
+  return u;
+}
+function syncUrl() {
+  if (!rendered) return;
+  const c = map.getCenter();
+  writeUrl({ l: state.active, m: state.metric === metricOptions(state.active)[0] ? undefined : state.metric,
+    lv: state.level === 'h3' ? undefined : state.level, u: selected ?? undefined,
+    v: [Number(c.lng.toFixed(4)), Number(c.lat.toFixed(4)), Number(map.getZoom().toFixed(2))] });
+}
+
+// ------------------------------------------------------------------ search (search.ts)
+let searchFocus = () => {};
+function buildSearch() {
+  const govs = new Map<string, Entry>();
+  const entries: Entry[] = [];
+  for (const d of Object.values(deleg)) {
+    if (!govs.has(d.gov)) govs.set(d.gov, { kind: 'gov', id: d.gov, fr: d.gov_fr, ar: d.gov_ar, sub: '', kindText: t('k_gov') });
+    entries.push({ kind: 'deleg', id: d.id, fr: d.name_fr, ar: d.name_ar, sub: nm(d.gov_fr, d.gov_ar), kindText: t('k_deleg') });
+  }
+  markers.places.forEach(([fr, ar, kind, , , did], i) =>
+    entries.push({ kind: 'place', id: String(i), fr, ar, sub: govOf(did), kindText: kind === 'city' ? t('city') : t('town') }));
+  searchFocus = setupSearch($('#search'), [...govs.values(), ...entries], t('search_ph'), t('search_none'),
+    (e) => nm(e.fr, e.ar), pickResult).focus;
+}
+async function pickResult(e: Entry) {
+  if (e.kind === 'deleg') return selectDeleg(e.id);
+  if (e.kind === 'gov') {
+    closeCard();
+    return fitDelegations(Object.keys(deleg).filter((d) => deleg[d].gov === e.id));
+  }
+  const i = Number(e.id);
+  const [, , , lon, lat] = markers.places[i];
+  if (narrow()) setLegendOpen(false);
+  // phones: keep the town above the card (bottom sheet)
+  map.flyTo({ center: [lon, lat], zoom: Math.max(map.getZoom(), 10), duration: 800, offset: [0, narrow() ? -innerHeight * 0.25 : 0] });
+  openCard(await cityView(i));
+}
+
+// ------------------------------------------------------------------ share (share.ts)
+const plain = (html: string) => html.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/\s+/g, ' ').trim();
+function bindShare() {
+  const menu = $('#share-menu');
+  menu.innerHTML = `<button type="button" data-a="link">${t('share_link')}</button>
+    <button type="button" data-a="png">${t('share_png')}</button><p class="note" aria-live="polite"></p>`;
+  const note = menu.querySelector('.note')!;
+  $('#share-btn').addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    menu.classList.toggle('hidden');
+    note.textContent = '';
+    const r = $('#share-btn').getBoundingClientRect();
+    menu.style.top = `${r.bottom + 6}px`;
+    menu.style.left = `${Math.min(Math.max(8, rtl ? r.left : r.right - 260), innerWidth - 268)}px`;
+  });
+  addEventListener('click', (ev) => { if (!menu.contains(ev.target as Node)) menu.classList.add('hidden'); });
+  menu.querySelector('[data-a="link"]')!.addEventListener('click', async () => {
+    syncUrl();
+    try {
+      await navigator.clipboard.writeText(location.href);
+      note.textContent = t('share_copied');
+    } catch {
+      note.textContent = location.href;
+    }
+  });
+  menu.querySelector('[data-a="png"]')!.addEventListener('click', async () => {
+    note.textContent = t('share_making');
+    syncUrl();
+    const def = defOf(state.active);
+    const metrics = isClient(state.active) ? CRITERIA.filter((c) => livW[c.id] !== 0).map((c) => c.key)
+      : state.metric === 'score' ? (index.lenses.find((x) => x.id === state.active)?.available ?? []) : [state.metric];
+    const blob = await mapPNG(map, {
+      title: `TunisiaCiv — ${L(def.label)}`,
+      subtitle: `${label(state.metric)} · ${state.level === 'h3' ? t('level_h3') : t('level_admin2')}`,
+      ramp: legendScale?.ramp ?? null,
+      ticks: legendScale?.ticks ?? [],
+      lines: [plain(sourcesLine(metrics)), plain(t('attribution')), location.href],
+      rtl,
+    });
+    download(blob, `tunisiaciv-${state.active}-${state.metric}.png`);
+    note.textContent = t('share_done');
+  });
+}
+
+// ------------------------------------------------------------------ keyboard shortcuts and help
+function cycleLens(dir: number) {
+  const ok = [...document.querySelectorAll<HTMLButtonElement>('#lenses .lens:not(:disabled)')].map((b) => b.dataset.id!);
+  selectLens(ok[(ok.indexOf(state.active) + dir + ok.length) % ok.length]);
+}
+function bindKeys() {
+  const help = $('#help') as HTMLDialogElement;
+  const keys: [string, string][] = [['/', t('key_search')], ['L', t('key_lens')], ['⇧ L', t('key_lens_back')],
+    ['H', t('key_level')], ['E', t('key_explorer')], ['← ↑ → ↓', t('key_pan')], ['+ −', t('key_zoom')],
+    [t('key_esc_k'), t('key_esc')], ['?', t('key_help')]];
+  help.innerHTML = `<button class="close" aria-label="${t('close')}">✕</button><h2>${t('help_h')}</h2>
+    <table class="keys">${keys.map(([k, v]) => `<tr><td><kbd>${k}</kbd></td><td>${v}</td></tr>`).join('')}</table>
+    <p class="note">${t('help_note')}</p>`;
+  help.querySelector('.close')!.addEventListener('click', () => help.close());
+  $('#help-btn').addEventListener('click', () => help.showModal());
+  const pan: Record<string, [number, number]> = { ArrowLeft: [-120, 0], ArrowRight: [120, 0], ArrowUp: [0, -120], ArrowDown: [0, 120] };
+  addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); searchFocus(); return; }
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const tgt = e.target as HTMLElement;
+    if (tgt.closest('input, select, textarea, [contenteditable]') || document.querySelector('dialog[open]')) return;
+    const onMap = tgt === map.getCanvas(); // MapLibre already handles arrows and +/- there
+    if (e.key === '/') { e.preventDefault(); searchFocus(); }
+    else if (e.key === '?') help.showModal();
+    else if (e.key === 'Escape') { closeCard(); closeExplorer(); $('#share-menu').classList.add('hidden'); }
+    else if (e.code === 'KeyL') cycleLens(e.shiftKey ? -1 : 1);
+    else if (e.code === 'KeyH') setLevel(state.level === 'h3' ? 'admin2' : 'h3');
+    else if (e.code === 'KeyE') toggleExplorer();
+    else if (onMap) return;
+    else if (pan[e.key]) { e.preventDefault(); map.panBy(pan[e.key]); }
+    else if (e.key === '+' || e.key === '=') map.zoomIn();
+    else if (e.key === '-') map.zoomOut();
+  });
+}
+
 // ------------------------------------------------------------------ sources panel
 function buildSources() {
   const dlg = $('#sources') as HTMLDialogElement;
@@ -1029,6 +1225,9 @@ function setupPage() {
   const iconLabel = (s: string) => { const i = s.indexOf(' '); return `${s.slice(0, i)}<span class="bl">${s.slice(i)}</span>`; };
   $('#sources-btn').innerHTML = iconLabel(t('sources_btn'));
   $('#explorer-btn').innerHTML = iconLabel(t('explorer_btn'));
+  $('#share-btn').innerHTML = iconLabel(t('share_btn'));
+  $('#help-btn').setAttribute('aria-label', t('help_h'));
+  $('#help-btn').title = t('help_h');
   const box = $('#lang');
   box.setAttribute('aria-label', t('lang_aria'));
   box.innerHTML = LANGS.map(([l, txt]) => `<button data-lang="${l}" class="${l === lang ? 'on' : ''}" lang="${l}">${txt}</button>`).join('');
@@ -1057,7 +1256,19 @@ function foldAttribution() {
   el?.classList.remove('maplibregl-compact-show');
   el?.removeAttribute('open');
 }
-init().then(() => { placeBelowBar(); fitTunisia(); foldAttribution(); }).catch((err) => {
+init().then((url) => {
+  placeBelowBar();
+  if (url.v) map.jumpTo({ center: [url.v[0], url.v[1]], zoom: url.v[2] });
+  else fitTunisia();
+  // a shared link reopens the unit's card, outlined
+  if (url.u && ids[state.level].includes(url.u)) {
+    openUnitCard(url.u);
+    map.setFeatureState({ source: SRC[state.level], id: (hovered = url.u) }, { hover: true });
+  }
+  foldAttribution();
+  map.on('moveend', syncUrl);
+  syncUrl();
+}).catch((err) => {
   console.error(err);
   $('#legend').innerHTML = `<p class="error">${t('load_error', { e: err.message })}</p>`;
 });
