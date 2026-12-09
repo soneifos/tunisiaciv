@@ -76,7 +76,9 @@ transport (data.transport.tn not answering).
 - [ ] Client-side: Open-Meteo weather/forecast per governorate capital
 - [ ] Copernicus Marine: sea temperature + waves along the coast → "Beach day" lens
 - [ ] OpenAQ air quality where sensors exist
-- [ ] Ookla open data (quarterly) → internet speed lens
+- [x] Ookla open data (quarterly) → "Internet" view: fixed and mobile download speed per delegation
+      (2025 Q4 – 2026 Q3, 1.42 M tests, read remotely with DuckDB); kept out of the Science score (few-test
+      delegations would void it); CC BY-NC-SA 4.0
 
 ## Phase 5 — Game layer & polish
 - [ ] Advisors (Water, Economy, Culture, Science, Tourism…) generating short text from the data

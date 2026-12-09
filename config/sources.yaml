@@ -338,10 +338,18 @@ global_vector:
     access: download
     status: todo
   ookla:
-    name: Ookla Open Data speed tiles
+    name: Speedtest by Ookla — Global Fixed and Mobile Network Performance Maps (Ookla Open Data)
     url: https://github.com/teamookla/ookla-open-data
     access: download
-    status: todo
+    license: CC BY-NC-SA 4.0 (non-commercial, share-alike; attribution "Speedtest® by Ookla® Global Fixed and Mobile Network Performance Maps")
+    accessed: 2026-12-08
+    refresh: quarterly
+    notes: >-
+      Quarterly Parquet tiles on s3://ookla-open-data, read remotely with DuckDB (only Tunisia's bounding box is
+      downloaded). Quarters 2025 Q4 - 2026 Q3: 76,121 tiles and 1.42 M tests inside Tunisia. Crowd-sourced (users who
+      run a test), so it measures speeds people get, not network coverage. The licence is non-commercial and
+      share-alike: derived web data carry the same licence.
+    status: processed
   world_bank:
     name: World Bank Indicators API (national panel)
     url: https://api.worldbank.org/v2/country/TUN/indicator/

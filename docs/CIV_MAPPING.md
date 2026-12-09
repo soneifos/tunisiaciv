@@ -187,3 +187,14 @@ terrain also has a glyph on the map (zoom ≥ 7) and its name in the legend and 
   (normalised: 38 / 23 / 23 / 15 %). The two heritage measures overlap on purpose: Wikidata is broader (ksour,
   archaeological sites) but uneven, the INP register is official but limited to classified buildings.
 - Top: Tunis Médina (75), Kairouan Nord (54), Téboursouk (50, Dougga).
+
+### Phase 4 — internet speed (view, not a yield)
+- `internet_fixed_mbps`, `internet_mobile_mbps`: mean download speed of Speedtest by Ookla tests, weighted by
+  number of tests, over 4 quarters; fixed and mobile kept apart (medians 21 vs 62 Mbit/s: a merged figure would
+  mostly reflect the mix of the two). Null below 30 tests (7 delegations fixed, 5 mobile, listed as known gaps).
+- Hexes carry their delegation's value: most inhabited hexes have fewer than 30 tests a year.
+- Shown as an "Internet" view. It was planned in Science, but the score is never partially filled, so a few
+  delegations without enough tests would lose their whole Science score; Science stays higher education +
+  public schools + bac (44 / 33 / 22 %, unchanged).
+- Crowd-sourced: small delegations can be pulled up by a few fibre or 5G users (Douz Sud fixed 68 Mbit/s from
+  125 devices). Licence CC BY-NC-SA 4.0 (non-commercial, share-alike).

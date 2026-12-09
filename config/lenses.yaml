@@ -19,7 +19,8 @@ lenses:
     label: {fr: Science, ar: العلوم, en: Science}
     icon: "🔬"
     # bac_pass_rate is a governorate value (same for every delegation of a governorate), hence the smaller weight
-    metrics: {higher_education_share: 0.4, internet_speed: 0.3, schools_per_1000: 0.3, bac_pass_rate: 0.2}
+    # internet speed is a separate view: a missing measurement (few tests) would void the whole score
+    metrics: {higher_education_share: 0.4, schools_per_1000: 0.3, bac_pass_rate: 0.2}
   culture:
     label: {fr: Culture, ar: الثقافة, en: Culture}
     icon: "🎭"
@@ -65,3 +66,7 @@ views:
     label: {fr: Agriculture, ar: الفلاحة, en: Farming}
     icon: "🫒"
     metrics: [olive_production, citrus_production, irrigated_area]
+  internet:
+    label: {fr: Internet, ar: الإنترنت, en: Internet}
+    icon: "📶"
+    metrics: [internet_mobile_mbps, internet_fixed_mbps]

@@ -348,6 +348,30 @@ metrics:
       h3: {source_id: moe_bac, from_level: admin1,
            method: "Value of the hexagon's governorate (published by regional education office)"}
 
+  internet_fixed_mbps:
+    label: {fr: Débit internet fixe, ar: سرعة الإنترنت القار, en: Fixed internet speed}
+    unit: Mbit/s
+    period: "T4 2025 – T3 2026"
+    known_gaps: "Joumine, Goubellat, Hassi El Ferid, Jedeliane, Ayoun, Menzel Habib, Belkhir: fewer than 30 fixed-line tests in a year"
+    by_level:
+      admin2: {source_id: ookla,
+               method: "Mean download speed of Speedtest by Ookla fixed broadband tests (tiles of ~600 m whose centre lies in the delegation, weighted by number of tests, 4 quarters); null below 30 tests. Measured by users who chose to run a test: not a coverage map"}
+      admin1: {source_id: ookla, method: "Same, per governorate"}
+      h3: {source_id: ookla, from_level: admin2,
+           method: "Value of the hexagon's delegation (most hexes have too few tests for their own value)"}
+
+  internet_mobile_mbps:
+    label: {fr: Débit internet mobile, ar: سرعة الإنترنت الجوال, en: Mobile internet speed}
+    unit: Mbit/s
+    period: "T4 2025 – T3 2026"
+    known_gaps: "Bourouis, Hassi El Ferid, Jedeliane, Ayoun, Belkhir: fewer than 30 mobile tests in a year"
+    by_level:
+      admin2: {source_id: ookla,
+               method: "Mean download speed of Speedtest by Ookla mobile network tests (tiles of ~600 m whose centre lies in the delegation, weighted by number of tests, 4 quarters); null below 30 tests. Measured by users who chose to run a test: not a coverage map"}
+      admin1: {source_id: ookla, method: "Same, per governorate"}
+      h3: {source_id: ookla, from_level: admin2,
+           method: "Value of the hexagon's delegation (most hexes have too few tests for their own value)"}
+
   mines_energy_sites:
     label: {fr: "Mines, carrières et énergie", ar: "المناجم والمقاطع والطاقة", en: "Mines, quarries & energy"}
     unit: sites
@@ -360,5 +384,4 @@ metrics:
 # "pas encore de données" and they are excluded from scores. Move to `metrics` once a source provides them.
 planned:
   ndvi_mean: {label: {fr: Végétation (NDVI), ar: مؤشر الغطاء النباتي, en: Vegetation (NDVI)}, phase: 5}
-  internet_speed: {label: {fr: Débit internet, ar: سرعة الإنترنت, en: Internet speed}, phase: 4}
   dam_fill_rate_nearest: {label: {fr: Remplissage du barrage proche, ar: نسبة امتلاء أقرب سد, en: Nearest dam fill rate}, phase: 3}
