@@ -198,3 +198,10 @@ terrain also has a glyph on the map (zoom ≥ 7) and its name in the legend and 
   public schools + bac (44 / 33 / 22 %, unchanged).
 - Crowd-sourced: small delegations can be pulled up by a few fibre or 5G users (Douz Sud fixed 68 Mbit/s from
   125 devices). Licence CC BY-NC-SA 4.0 (non-commercial, share-alike).
+
+### Phase 4 — live weather (markers, not a yield)
+- Open-Meteo forecast API, called by the visitor's browser at page load (no key, nothing stored): current
+  temperature, WMO weather code, wind, and 3 days of min/max temperature and precipitation for the 24 governorate
+  seats. Seats = the OSM place in each governorate whose Arabic name equals the governorate's (24/24 unique).
+- Shown as "☀️ 23°" pills above each seat; hover for the forecast. Not in any score: a forecast changes hourly
+  and would make yields jump. If the request fails, no pill is drawn and the legend says the layer is unavailable.

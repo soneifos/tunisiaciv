@@ -361,8 +361,14 @@ live:
     name: Open-Meteo weather & forecast (no key, CORS ok)
     url: https://open-meteo.com
     access: api
+    license: CC BY 4.0 (attribution "Weather data by Open-Meteo.com"); the free API is for non-commercial use, < 10,000 calls/day
+    accessed: 2026-12-08
     refresh: client-side
-    status: todo
+    notes: >-
+      Fetched by the visitor's browser at page load: one /v1/forecast call for the 24 governorate seats (current
+      temperature, weather code, wind, and a 3-day daily forecast). Nothing is stored in the repository. Seat
+      coordinates come from OpenStreetMap places (markers.json "capitals"). If the call fails the layer stays empty.
+    status: live (client-side)
   nasa_firms:
     name: NASA FIRMS active fires
     url: https://firms.modaps.eosdis.nasa.gov

@@ -73,7 +73,8 @@ transport (data.transport.tn not answering).
 
 ## Phase 4 — Live layers
 - [ ] GitHub Action (daily) refreshing: ONAGRI dam levels, NASA FIRMS fires, GDELT news counts
-- [ ] Client-side: Open-Meteo weather/forecast per governorate capital
+- [x] Client-side: Open-Meteo weather/forecast per governorate capital (24 seats from OSM; one browser request
+      at page load: current conditions + 3 days; legend shows "indisponible" if the call fails; CC BY 4.0)
 - [ ] Copernicus Marine: sea temperature + waves along the coast → "Beach day" lens
 - [ ] OpenAQ air quality where sensors exist
 - [x] Ookla open data (quarterly) → "Internet" view: fixed and mobile download speed per delegation

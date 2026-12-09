@@ -20,6 +20,7 @@ from pipeline.build.terrain import REQUIRED as TERRAIN_INPUTS
 from pipeline.build.terrain import classify
 from pipeline.common.paths import CENSUS_2024_TOTAL, PROCESSED, WEB_DATA, load_yaml
 from pipeline.common.units import load_units
+from pipeline.process.isie import norm_ar
 
 LEVELS = ("admin2", "h3")  # levels shown in the web app (admin1 is kept in data/processed)
 MAX_BYTES = 2_000_000
@@ -137,6 +138,17 @@ def build_markers() -> None:
     pois = pd.read_parquet(PROCESSED / "osm_pois.parquet")
     res = pois[pois.category.isin(["mine_quarry", "energy_site"])]
     plants = pd.read_parquet(PROCESSED / "industrie_sites.parquet")
+    # Governorate seats (for client-side Open-Meteo weather): the OSM place in the governorate whose
+    # Arabic name equals the governorate's Arabic name.
+    govs = load_units("admin1")
+    pg = places.merge(load_units("admin2")[["unit_id", "gov_id"]], left_on="deleg_id", right_on="unit_id")
+    pg["k"] = pg.name_ar.fillna("").map(norm_ar)
+    capitals = []
+    for g in govs.itertuples():
+        m = pg[(pg.gov_id == g.unit_id) & (pg.k == norm_ar(g.name_ar))]
+        assert len(m) == 1, f"governorate seat of {g.name_fr}: {len(m)} OSM matches"
+        r = m.iloc[0]
+        capitals.append([g.unit_id, txt(r.name_fr) or r["name"], txt(r.name_ar), c(r.lon), c(r.lat), r.deleg_id])
     births = []
     for (place, lon, lat, did), g in people.groupby(["place", "lon", "lat", "deleg_id"], sort=False):
         births.append([place, c(lon), c(lat), did, [[r.qid, r.name_fr, txt(r.name_ar), None if pd.isna(r.birth_year)
@@ -147,9 +159,10 @@ def build_markers() -> None:
                    "sites": ["qid", "kind", "fr", "ar", "lon", "lat", "sitelinks", "deleg"],
                    "births": ["place_qid", "lon", "lat", "deleg", "people[qid, fr, ar, birth, death]"],
                    "places": ["fr", "ar", "kind", "lon", "lat", "deleg"],
-                   "resources": ["kind (mine|energy|phosphate)", "name", "lon", "lat", "deleg", "source"]},
+                   "resources": ["kind (mine|energy|phosphate)", "name", "lon", "lat", "deleg", "source"],
+                   "capitals": ["gov", "fr", "ar", "lon", "lat", "deleg"]},
         "sources": {"wonders": "wikidata", "sites": "wikidata", "births": "wikidata", "places": "osm",
-                    "resources": "osm, industrie_open_data"},
+                    "resources": "osm, industrie_open_data", "capitals": "osm (weather: open_meteo, live)"},
         "wonders": [[r.qid, r.name_fr, txt(r.name_ar), c(r.lon), c(r.lat), r.deleg_id]
                     for r in sites[sites.kind == "wonder"].itertuples()],
         "sites": [[r.qid, r.kind[0], txt(r.name_fr) or r.qid, txt(r.name_ar), c(r.lon), c(r.lat), int(r.sitelinks), r.deleg_id]
@@ -161,10 +174,11 @@ def build_markers() -> None:
                        c(r.lon), c(r.lat), r.deleg_id, "osm"] for r in res.itertuples()]
                      + [["phosphate", r.name, c(r.lon), c(r.lat), r.deleg_id, "industrie_open_data"]
                         for r in plants.itertuples()],
+        "capitals": capitals,
     }
     write_json("markers.json", out)
     print(f"  markers: {len(out['wonders'])} wonders, {len(out['sites'])} sites, {len(people)} people at "
-          f"{len(births)} birthplaces, {len(out['places'])} places, {len(out['resources'])} resources")
+          f"{len(births)} birthplaces, {len(out['places'])} places, {len(out['resources'])} resources, {len(capitals)} capitals")
 
 
 # ---------------------------------------------------------------- main
@@ -263,6 +277,7 @@ def main() -> None:
         prov["metrics"][name] = {"label": m["label"]["en"], "period": m["period"], "levels": levels}
         used_sources |= {v["source_id"] for v in levels.values()}
     used_sources |= {"wikidata", "osm", "industrie_open_data"}  # markers.json
+    used_sources |= {"open_meteo"}  # live weather fetched by the browser
     for sid in sorted(used_sources):
         s = sources[sid]
         prov["sources"][sid] = {k: (str(s[k]) if s.get(k) is not None else None)

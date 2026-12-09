@@ -67,6 +67,7 @@ export interface Markers {
   births: [string, number, number, string, [string, string, string | null, number | null, number | null][]][];
   places: [string, string, 'city' | 'town', number, number, string][];
   resources: ['mine' | 'energy' | 'phosphate', string | null, number, number, string, string][];
+  capitals: [string, string, string | null, number, number, string][]; // gov, fr, ar, lon, lat, deleg
 }
 export interface Source {
   name: string;

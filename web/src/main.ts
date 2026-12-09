@@ -1,4 +1,4 @@
-import { Map as MLMap, setWorkerUrl, type ExpressionSpecification, type MapGeoJSONFeature } from 'maplibre-gl';
+import { Map as MLMap, setWorkerUrl, type ExpressionSpecification, type GeoJSONSource, type MapGeoJSONFeature } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { cellToBoundary, cellToLatLng } from 'h3-js';
@@ -9,6 +9,7 @@ import { FOG, INK, NO_DATA, REVERSED, TERRAIN_STYLE, rampFor } from './colors';
 import {
   getJSON, getLens, type Hexes, type Index, type LensData, type Level, type Markers, type Provenance, type Values,
 } from './data';
+import { describe, fetchWeather, type Weather } from './weather';
 import './style.css';
 
 setWorkerUrl(workerUrl);
@@ -37,7 +38,9 @@ const MARKER_GROUPS = {
   people: { label: '⭐ Personnalités (lieu de naissance)', layers: ['births'], on: false },
   resources: { label: '⛏️ Mines, énergie & phosphate', layers: ['resources'], on: true },
   places: { label: '🏙️ Villes', layers: ['places-city', 'places-town'], on: true },
+  weather: { label: '🌤️ Météo en direct (chefs-lieux)', layers: ['weather'], on: true },
 };
+let weather: Weather[] = [];
 const MARKER_LAYERS = Object.values(MARKER_GROUPS).flatMap((g) => g.layers);
 let current: { data: LensData; values: Values | null; classMode: boolean } | null = null;
 
@@ -127,6 +130,37 @@ function labelImage(fr: string, ar: string, big: boolean): ImageData {
   if (sep) draw(ar, pad + w1, f2);
   return ctx.getImageData(0, 0, c.width, c.height);
 }
+// weather badge "☀️ 23°" (parchment pill)
+function weatherImage(icon: string, temp: number | null): ImageData {
+  const r = 2, h = 22;
+  const t = temp == null ? '–' : `${Math.round(temp)}°`;
+  const c = document.createElement('canvas');
+  const ctx = c.getContext('2d')!;
+  const fe = '15px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+  const ft = 'bold 13px Palatino, "Book Antiqua", Georgia, serif';
+  ctx.font = fe;
+  const we = ctx.measureText(icon).width;
+  ctx.font = ft;
+  const wt = ctx.measureText(t).width;
+  const w = Math.ceil(we + wt + 16);
+  c.width = w * r;
+  c.height = h * r;
+  ctx.scale(r, r);
+  ctx.beginPath();
+  ctx.roundRect(1, 1, w - 2, h - 2, 10);
+  ctx.fillStyle = 'rgba(246, 236, 208, 0.95)';
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = '#3d7ea6';
+  ctx.stroke();
+  ctx.textBaseline = 'middle';
+  ctx.font = fe;
+  ctx.fillText(icon, 6, h / 2 + 1);
+  ctx.font = ft;
+  ctx.fillStyle = INK;
+  ctx.fillText(t, 8 + we, h / 2 + 1);
+  return ctx.getImageData(0, 0, c.width, c.height);
+}
 function hatchImage(): ImageData {
   const c = document.createElement('canvas');
   c.width = c.height = 16;
@@ -162,6 +196,7 @@ function addMarkerLayers() {
   map.addSource('births', { type: 'geojson', data: pointFC(markers.births, ([, lon, lat, , ppl], i) => [lon, lat, { i, n: ppl.length }]) });
   map.addSource('resources', { type: 'geojson', data: pointFC(markers.resources, ([k, , lon, lat], i) => [lon, lat, { i, k }]) });
   map.addSource('places', { type: 'geojson', data: pointFC(markers.places, ([, , kind, lon, lat], i) => [lon, lat, { i, kind }]) });
+  map.addSource('weather', { type: 'geojson', data: pointFC([], () => [0, 0, {}]) }); // filled by loadWeather()
 
   map.addLayer({ id: 'sites', type: 'symbol', source: 'sites', minzoom: 7.5,
     layout: { 'icon-image': ['match', ['get', 'k'], 'r', 'm-religious', 'm-heritage'],
@@ -182,7 +217,27 @@ function addMarkerLayers() {
     layout: { 'icon-image': ['concat', 'pl-', ['to-string', ['get', 'i']]], 'icon-anchor': 'top', 'icon-offset': [0, 6] } });
   map.addLayer({ id: 'places-city', type: 'symbol', source: 'places', minzoom: 5.5, filter: ['==', ['get', 'kind'], 'city'],
     layout: { 'icon-image': ['concat', 'pl-', ['to-string', ['get', 'i']]], 'icon-anchor': 'top', 'icon-offset': [0, 6] } });
+  // weather pill sits just above the seat, its city label just below. Inserted under the labels so it is placed
+  // after them: pills give way to city names and to each other (Grand Tunis shows one pill until zoomed in).
+  map.addLayer({ id: 'weather', type: 'symbol', source: 'weather', minzoom: 5.5,
+    layout: { 'icon-image': ['concat', 'w-', ['to-string', ['get', 'i']]], 'icon-anchor': 'bottom', 'icon-offset': [0, -2] } },
+  'places-town');
   applyMarkerVisibility();
+}
+// live weather: one Open-Meteo request at page load; if it fails the layer stays empty (no invented values)
+async function loadWeather() {
+  try {
+    weather = await fetchWeather(markers.capitals.map(([, , , lon, lat]) => [lon, lat]));
+  } catch (err) {
+    console.warn('weather unavailable:', err);
+    MARKER_GROUPS.weather.label = '🌤️ Météo en direct : indisponible';
+    const lbl = document.querySelector('.markers input[data-group="weather"]')?.parentElement;
+    if (lbl) lbl.lastChild!.textContent = ` ${MARKER_GROUPS.weather.label}`;
+    return;
+  }
+  weather.forEach((w, i) => map.addImage(`w-${i}`, weatherImage(describe(w.code, w.isDay).icon, w.temp), { pixelRatio: 2 }));
+  (map.getSource('weather') as GeoJSONSource).setData(
+    pointFC(markers.capitals, ([, , , lon, lat], i) => [lon, lat, { i }]));
 }
 function applyMarkerVisibility() {
   for (const g of Object.values(MARKER_GROUPS))
@@ -254,6 +309,7 @@ async function init() {
         'line-opacity': ['case', ['boolean', ['feature-state', 'hover'], false], 1, 0] } });
   }
   addMarkerLayers();
+  loadWeather();
 
   buildLensBar();
   bindLevel();
@@ -570,9 +626,28 @@ function markerHTML(layer: string, i: number, full: boolean): string {
     return `<div class="kind">${kind}</div>${name ? names(name, null) : ''}<div class="gov">${where(did)}</div>
       <div class="src">Source : ${src === 'osm' ? 'OpenStreetMap (ODbL) — sites cartographiés seulement' : 'Ministère de l’Industrie, des Mines et de l’Énergie (data.gov.tn)'}</div>`;
   }
+  if (layer === 'weather') return weatherHTML(i);
   const [fr, ar, kind, , , did] = markers.places[i];
   return `<div class="kind">${kind === 'city' ? '🏙️ Ville' : '🏘️ Localité'}</div>${names(fr, ar)}<div class="gov">${where(did)}</div>
     <p class="note">Cliquer pour la vue de la ville.</p><div class="src">Source : OpenStreetMap (ODbL)</div>`;
+}
+const nf0 = (v: number | null, unit: string) => (v == null ? '–' : `${nf(0).format(v)}${unit}`);
+function weatherHTML(i: number): string {
+  const [, fr, ar, , , did] = markers.capitals[i];
+  const w = weather[i];
+  const now = describe(w.code, w.isDay);
+  const day = (date: string, k: number) => (k === 0 ? 'Aujourd’hui' : k === 1 ? 'Demain'
+    : new Date(`${date}T12:00`).toLocaleDateString('fr-FR', { weekday: 'long' }).replace(/^./, (c) => c.toUpperCase()));
+  const rows = w.days.map((d, k) => {
+    const x = describe(d.code);
+    return `<tr><td>${day(d.date, k)}</td><td title="${x.text}">${x.icon}</td><td>${nf0(d.tmin, '°')} / ${nf0(d.tmax, '°')}</td>
+      <td>${d.rain == null ? '–' : `${nf(d.rain < 10 ? 1 : 0).format(d.rain)} mm`}</td></tr>`;
+  }).join('');
+  return `<div class="kind">🌤️ Météo en direct — chef-lieu du gouvernorat ${esc(deleg[did]?.gov_fr)}</div>${names(fr, ar)}
+    <p><b>${now.icon} ${now.text} · ${nf0(w.temp, ' °C')}</b> · vent ${nf0(w.wind, ' km/h')}</p>
+    <table><tr><th></th><th></th><th>min / max</th><th>pluie</th></tr>${rows}</table>
+    <div class="src">Source : <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a>
+    (CC BY 4.0) — prévision de modèles météo, heure locale ${w.time.slice(11, 16)}</div>`;
 }
 const km = (a: [number, number], b: [number, number]) => {
   const R = 6371, r = Math.PI / 180;
